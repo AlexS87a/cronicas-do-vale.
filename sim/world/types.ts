@@ -326,12 +326,17 @@ export interface ItemDrop {
   readonly item: ItemInstance;
 }
 
+export interface PartyState {
+  readonly members: number[];
+}
+
 export interface GroundItem {
   readonly id: number;
   pos: Vec2;
   from: Vec2;
   content: GoldDrop | ItemDrop;
   readonly find: string | null;
+  owner?: number;
   age: number;
   discarded?: boolean;
   kept: boolean;
@@ -424,8 +429,8 @@ export type WorldEvent =
   | { readonly type: 'drop'; readonly ground: GroundItem }
   | { readonly type: 'pickup'; readonly ground: GroundItem }
   | { readonly type: 'item_found'; readonly rarity: string }
-  | { readonly type: 'xp'; readonly amount: number; readonly reduced: XpReduction | null }
-  | { readonly type: 'level_up'; readonly level: number }
+  | { readonly type: 'xp'; readonly hero: number; readonly amount: number; readonly reduced: XpReduction | null }
+  | { readonly type: 'level_up'; readonly hero: number; readonly level: number }
   | { readonly type: 'skill_unlocked'; readonly skill: string; readonly slot: number | null }
   | { readonly type: 'chart_point'; readonly source: string; readonly points: number }
   | { readonly type: 'surge'; readonly surge: number }
@@ -514,6 +519,7 @@ export interface World {
   time: number;
   readonly player: PlayerState;
   readonly heroes: PlayerState[];
+  party: PartyState | null;
   setAside: Equipment | null;
   monsters: MonsterState[];
   spawnedPacks: ZonePack[];

@@ -542,6 +542,7 @@ function zoneSize(value: unknown, where: string, tiles: readonly string[]): Zone
 export function worldDef(value: unknown, where: string): WorldDef {
   const source: Fields = fields(value, where);
   const scaling: Fields = fields(source['scaling'], `${where}.scaling`);
+  const party: Fields = fields(source['party'], `${where}.party`);
   return {
     acts: [...byId(each(source['acts'], `${where}.acts`, act), `${where}.acts`).values()],
     start: text(source, 'start', where),
@@ -552,6 +553,11 @@ export function worldDef(value: unknown, where: string): WorldDef {
     withheld: source['withheld'] === undefined ? [] : textList(source, 'withheld', where),
     restraint: source['restraint'] === undefined ? [] : each(source['restraint'], `${where}.restraint`, restraintMark),
     recovery: recoveryDef(source['recovery'], `${where}.recovery`),
+    party: {
+      range: positive(party, 'range', `${where}.party`),
+      xpPerMember: nonNegative(party, 'xpPerMember', `${where}.party`),
+      lifePerMember: nonNegative(party, 'lifePerMember', `${where}.party`),
+    },
     scaling: {
       lifePerLevel: numeric(scaling, 'lifePerLevel', `${where}.scaling`),
       damagePerLevel: numeric(scaling, 'damagePerLevel', `${where}.scaling`),

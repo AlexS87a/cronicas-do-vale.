@@ -17,7 +17,7 @@ void test('sim events become zone, level, death, boss, quest, skill, flask, wayp
   const world: World = hideout();
   const events: WorldEvent[] = [
     { type: 'zone_changed', from: 'between', to: 'hideout' },
-    { type: 'level_up', level: 4 },
+    { type: 'level_up', hero: world.player.id, level: 4 },
     { type: 'death', actorId: world.player.id, team: 'player', pos: { x: 0, z: 0 }, direction: { x: 0, z: 1 } },
     { type: 'death', actorId: world.player.id + 1, team: 'monster', pos: { x: 0, z: 0 }, direction: { x: 0, z: 1 } },
     { type: 'boss_defeated', monsterId: 3, monster: 'keeper', first: true, yielded: false },

@@ -3,6 +3,7 @@ import type { Vec2 } from '../math.ts';
 import { nearestWalkable, routedGrid } from '../nav/grid.ts';
 import type { MonsterScale } from './monster-scale.ts';
 import { monsterScale } from './monster-scale.ts';
+import { partyLifeTimes } from './party.ts';
 import type { MonsterState, World } from './types.ts';
 
 export const SPAWN = {
@@ -50,7 +51,9 @@ export function spawnMonster(world: World, def: MonsterDef, packId: number, cent
   const reach: number = world.rng.range(0, origin.scatter);
   const wanted: Vec2 = { x: center.x + Math.cos(angle) * reach, z: center.z + Math.sin(angle) * reach };
   const pos: Vec2 = nearestWalkable(routedGrid(world.grid), wanted, SPAWN.spawnSnap) ?? { x: center.x, z: center.z };
-  const life: number = def.scalesLife ? Math.round(def.life * scale.life) : def.life;
+  const alone: number = def.scalesLife ? Math.round(def.life * scale.life) : def.life;
+  const together: number = partyLifeTimes(world);
+  const life: number = together === 1 ? alone : Math.round(alone * together);
   const monster: MonsterState = {
     kind: 'monster',
     unison: { seen: false, lookUntil: 0, flinchUntil: 0 },

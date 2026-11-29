@@ -163,7 +163,7 @@ void test('drops sound at the loot by rarity and pickups sound at the hero by ki
 
 void test('level ups, surges, notices and footsteps have sounds, and bookkeeping events do not', (): void => {
   const world: World = fresh();
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'level_up', level: 2 })), ['level_up']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'level_up', hero: 1, level: 2 })), ['level_up']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'surge', surge: 2 })), ['wave_arrival']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'notice', reason: 'no_mana' })), ['ui_error']);
   const step: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', pos: AWAY });
@@ -172,7 +172,7 @@ void test('level ups, surges, notices and footsteps have sounds, and bookkeeping
   const thrall: MonsterState = monster(world, 'mended');
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'aggro', monsterId: thrall.id })), ['bones_rattle']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'monster_spawn', monsterId: thrall.id })), ['monsters_rising']);
-  for (const event of [{ type: 'xp', amount: 4, reduced: null }, { type: 'character_changed' }, { type: 'skill_interrupt', actorId: 1 }, { type: 'monster_remove', monsterId: 1 }] as const) {
+  for (const event of [{ type: 'xp', hero: 1, amount: 4, reduced: null }, { type: 'character_changed' }, { type: 'skill_interrupt', actorId: 1 }, { type: 'monster_remove', monsterId: 1 }] as const) {
     assert.deepEqual(cuesForEvent(audio, world, event), [], event.type);
   }
 });

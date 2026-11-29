@@ -361,12 +361,19 @@ export interface RestraintMark {
   readonly when: readonly Condition[];
 }
 
+export interface PartyRules {
+  readonly range: number;
+  readonly xpPerMember: number;
+  readonly lifePerMember: number;
+}
+
 export interface WorldDef {
   readonly start: string;
   readonly town: string;
   readonly opening: string | null;
   readonly legacyFlags: StoryFlags;
   readonly scaling: MonsterScaling;
+  readonly party: PartyRules;
   readonly recovery: RecoveryDef;
   readonly acts: readonly ActDef[];
   readonly retired: RetiredZones | null;

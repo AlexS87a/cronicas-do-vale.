@@ -52,29 +52,28 @@ export function bountyReduction(bounty: number, full: number, last: XpReduction 
   return { side: last.side, share: bounty / full };
 }
 
-export function killReduction(world: World, level: number): XpReduction | null {
-  return xpReduction(world.content.player.xp.gap, world.player.level, level);
+export function killReduction(world: World, level: number, hero: PlayerState = world.player): XpReduction | null {
+  return xpReduction(world.content.player.xp.gap, hero.level, level);
 }
 
-export function grantXp(world: World, amount: number, reduced: XpReduction | null = null): void {
-  const player: PlayerState = world.player;
+export function grantXp(world: World, amount: number, reduced: XpReduction | null = null, player: PlayerState = world.player): void {
   const result: XpResult = applyXp(world.content.player.xp, player.level, player.xp, amount);
   player.xp = result.xp;
-  world.events.push({ type: 'xp', amount, reduced });
+  world.events.push({ type: 'xp', hero: player.id, amount, reduced });
   if (result.levelsGained === 0) return;
   player.level = result.level;
   const points: number = result.levelsGained * world.content.chart.pointsPerLevel;
   player.skillPoints += points;
   world.events.push({ type: 'chart_point', source: 'level', points });
-  refreshPlayer(world);
+  refreshHero(world, player);
   player.life = player.maxLife;
   player.mana = player.stats.maxMana;
-  world.events.push({ type: 'level_up', level: player.level });
+  world.events.push({ type: 'level_up', hero: player.id, level: player.level });
 }
 
-export function addToInventory(world: World, item: ItemInstance): boolean {
-  if (!fits(world.content, world.player.inventory, item)) return false;
-  placeIn(world.content, world.player.inventory, item);
+export function addToInventory(world: World, item: ItemInstance, hero: PlayerState = world.player): boolean {
+  if (!fits(world.content, hero.inventory, item)) return false;
+  placeIn(world.content, hero.inventory, item);
   return true;
 }
 

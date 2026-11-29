@@ -33,7 +33,7 @@ void test('walking adds a mark every stride and notable moments add their own', 
   world.player.pos = { x: world.player.pos.x + PATH_LOG.stride + 0.1, z: world.player.pos.z };
   recordPath(world, 0.5);
   assert.equal(world.path.entries.at(-1)?.act, 'step');
-  world.events = [{ type: 'level_up', level: 2 }, { type: 'death', actorId: 9, team: 'monster', pos: { x: 0, z: 0 }, direction: { x: 0, z: 1 } }];
+  world.events = [{ type: 'level_up', hero: 1, level: 2 }, { type: 'death', actorId: 9, team: 'monster', pos: { x: 0, z: 0 }, direction: { x: 0, z: 1 } }];
   recordPath(world, 0.5);
   assert.deepEqual(world.path.entries.slice(-2).map((entry: PathEntry): string => entry.act), ['level', 'kill']);
   assert.equal(world.events.filter((event): boolean => event.type === 'path_marked').length, 2);

@@ -7,7 +7,7 @@ import type { SkillVfx, VfxGather } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { DEGREES_TO_RADIANS, facingOf } from '../../sim/math.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
-import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { disposeObject, glow, neverCulled, programKeepers, rekey, showKeepers, slashMesh } from './effect-shapes.ts';
 import { lightCensus } from './light-census.ts';
 import type { MendPulses } from './mend-pulse.ts';
@@ -500,9 +500,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'projectile_end':
             shots.end(event);
             break;
-          case 'level_up':
-            levelUp(world.player.pos.x, world.player.pos.z);
+          case 'level_up': {
+            const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
+            if (hero !== undefined) levelUp(hero.pos.x, hero.pos.z);
             break;
+          }
           case 'monster_spawn': {
             const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
             if (monster !== undefined) spray(monster.pos.x, 0.2, monster.pos.z, colorOf(monster.def.color), 16, { speed: { min: 0.5, max: 2.5 }, lift: { min: 2, max: 8 }, life: { min: 0.4, max: 1 }, gravity: 2, jitter: 0.8 });

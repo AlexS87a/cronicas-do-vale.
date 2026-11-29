@@ -5,12 +5,12 @@ import { removeGround } from './ground.ts';
 import { countOf, placeIn } from '../stacks.ts';
 import type { GroundItem, ItemInstance, PlayerState, World } from './types.ts';
 
-export function pickUp(world: World, ground: GroundItem): void {
-  const player: PlayerState = world.player;
+export function pickUp(world: World, ground: GroundItem, player: PlayerState = world.player): void {
+  if (!yoursToTake(ground, player)) return;
   if (ground.content.kind === 'gold') {
     player.gold += ground.content.amount;
-  } else if (!addToInventory(world, ground.content.item)) {
-    takePart(world, ground, ground.content.item);
+  } else if (!addToInventory(world, ground.content.item, player)) {
+    takePart(world, ground, ground.content.item, player);
     return;
   }
   removeGround(world, ground.id);
@@ -18,15 +18,19 @@ export function pickUp(world: World, ground: GroundItem): void {
   if (ground.content.kind === 'item') world.events.push({ type: 'character_changed' });
 }
 
-function tossBack(world: World, ground: GroundItem): void {
-  ground.from = { x: world.player.pos.x, z: world.player.pos.z };
+export function yoursToTake(ground: GroundItem, player: PlayerState): boolean {
+  return ground.owner === undefined || ground.owner === player.id;
+}
+
+function tossBack(ground: GroundItem, player: PlayerState): void {
+  ground.from = { x: player.pos.x, z: player.pos.z };
   ground.age = 0;
 }
 
-function takePart(world: World, ground: GroundItem, item: ItemInstance): void {
+function takePart(world: World, ground: GroundItem, item: ItemInstance, player: PlayerState): void {
   world.events.push({ type: 'notice', reason: 'inventory_full' });
-  tossBack(world, ground);
-  const rest: ItemInstance | null = placeIn(world.content, world.player.inventory, item);
+  tossBack(ground, player);
+  const rest: ItemInstance | null = placeIn(world.content, player.inventory, item);
   if (rest === null || countOf(rest) === countOf(item)) return;
   ground.content = { kind: 'item', item: rest };
   world.events.push({ type: 'character_changed' });

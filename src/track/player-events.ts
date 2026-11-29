@@ -25,7 +25,7 @@ export function playerEvent(kind: PlayerEventKind, world: World, at: number, fie
 
 function fromWorldEvent(event: WorldEvent, world: World, at: number): PlayerEventBody | null {
   if (event.type === 'zone_changed') return playerEvent('zone', world, at, { from: event.from, to: event.to });
-  if (event.type === 'level_up') return playerEvent('level', world, at, { level: event.level });
+  if (event.type === 'level_up') return event.hero !== world.player.id ? null : playerEvent('level', world, at, { level: event.level });
   if (event.type === 'death') return event.team === 'player' && event.actorId === world.player.id ? playerEvent('died', world, at, { level: world.player.level }) : null;
   if (event.type === 'boss_defeated') return playerEvent('boss', world, at, { monster: event.monster, first: event.first });
   if (event.type === 'quest_started') return playerEvent('quest', world, at, { quest: event.quest, stage: 'started' });

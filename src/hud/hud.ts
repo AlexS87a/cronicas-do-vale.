@@ -457,6 +457,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             banners.show(api.world.content.skills.get(event.skill)?.name ?? event.skill, event.slot === null ? 'New skill · bar full' : 'New skill', 'quest');
             break;
           case 'level_up':
+            if (event.hero !== api.world.player.id) break;
             banners.show(`LEVEL ${event.level}`, 'Skill point gained', 'level');
             refreshOpen('character');
             break;
@@ -470,7 +471,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             if (event.reason === 'flask_empty') flasks.refused(api.world.player);
             break;
           case 'xp':
-            xp.gained(event.reduced);
+            if (event.hero === api.world.player.id) xp.gained(event.reduced);
             break;
           case 'character_changed':
             characterChanged = true;

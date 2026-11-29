@@ -20,7 +20,7 @@ import { bufferPress, takePress } from './press-buffer.ts';
 import { respawnPlayer } from './death.ts';
 import { leaveDuel } from './duel-zone.ts';
 import { advanceDialogue, closeDialogue, DIALOGUE, replayDialogue, talkable } from './dialogue.ts';
-import { pickUp } from './finds.ts';
+import { pickUp, yoursToTake } from './finds.ts';
 import { useFlask } from './flasks.ts';
 import type { Steering, SteerStep } from './movement.ts';
 import { beingKnocked, faceToward, steerAlong, stepKnock, stepTimers } from './movement.ts';
@@ -492,7 +492,7 @@ function stepIntent(world: World, player: PlayerState, dt: number): void {
       if (distance(player.pos, ground.pos) <= world.content.player.pickupRadius) {
         player.intent = { type: 'idle' };
         player.path = [];
-        pickUp(world, ground);
+        pickUp(world, ground, player);
         return;
       }
       pursue(world, player, ground.pos, dt);
@@ -597,7 +597,7 @@ function useProp(world: World, player: PlayerState, index: number, dt: number): 
 function collectGold(world: World, player: PlayerState): void {
   for (const ground of world.ground) {
     if (ground.content.kind !== 'gold' || ground.age < PLAYER.goldDelay) continue;
-    if (distance(player.pos, ground.pos) <= world.content.player.goldMagnetRadius) pickUp(world, ground);
+    if (yoursToTake(ground, player) && distance(player.pos, ground.pos) <= world.content.player.goldMagnetRadius) pickUp(world, ground, player);
   }
 }
 

@@ -23,6 +23,7 @@
     "leechBoss": 0.25,
     "leechCap": 0.12
   },
+  "party": { "range": 24, "xpPerMember": 0.05, "lifePerMember": 0.6 },
   "scaling": {
     "lifePerLevel": 0.3,
     "damagePerLevel": 0.28,
