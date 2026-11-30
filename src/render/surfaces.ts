@@ -6,6 +6,8 @@ import { shrinkTexture } from '../mobile/textures.ts';
 import type { BitmapTextures } from './bitmap-texture.ts';
 import { browserBitmaps, browserImageLoad, createBitmapTextures } from './bitmap-texture.ts';
 import { assetUrl } from './asset-url.ts';
+import type { SharedImage, SharedImages } from './shared-images.ts';
+import { createSharedImages } from './shared-images.ts';
 import { TEXTURE_SET } from './texture-set.ts';
 import { PROP_SURFACE, withPropLook } from './prop-surface.ts';
 import { glowingGround } from './surface-glow.ts';
@@ -42,6 +44,10 @@ interface Loading {
 
 const textures: Map<string, Loading> = new Map<string, Loading>();
 const bitmaps: BitmapTextures = createBitmapTextures(browserBitmaps(), browserImageLoad);
+const images: SharedImages = createSharedImages(
+  (url: string, loaded: (texture: Texture) => void, failed: () => void): Texture => bitmaps.load(url, loaded, failed),
+  (loaded: Texture): void => void shrinkTexture(loaded, renderBudget().maxTextureSize),
+);
 interface Made {
   readonly surface: string;
   readonly material: MeshStandardMaterial;
@@ -59,21 +65,7 @@ function loadTexture(path: string, metres: number, colour: boolean): Texture {
   const key: string = textureKey(path, metres);
   const cached: Loading | undefined = textures.get(key);
   if (cached !== undefined) return cached.texture;
-  const started: Texture[] = [];
-  const done: Promise<void> = new Promise<void>((resolve: () => void): void => {
-    started.push(
-      bitmaps.load(
-        assetUrl(texturePath(path, TEXTURE_SET.halfOnly || renderBudget().halfTextures)),
-        (loaded: Texture): void => {
-          shrinkTexture(loaded, renderBudget().maxTextureSize);
-          resolve();
-        },
-        resolve,
-      ),
-    );
-  });
-  const texture: Texture | undefined = started[0];
-  if (texture === undefined) throw new Error(`Texture ${path} did not start loading`);
+  const { texture, done }: SharedImage = images.use(assetUrl(texturePath(path, TEXTURE_SET.halfOnly || renderBudget().halfTextures)));
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   texture.repeat.set(1 / metres, 1 / metres);
