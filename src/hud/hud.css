@@ -351,6 +351,7 @@ body.touch .hud-gold-waiting.shown {
   background: conic-gradient(rgba(4, 6, 10, 0) 0deg, rgba(4, 6, 10, 0) var(--cd, 0deg), rgba(4, 6, 10, 0.74) var(--cd, 0deg), rgba(4, 6, 10, 0.74) 360deg);
   opacity: 0;
   transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+  will-change: transform;
 }
 
 .slot.cooling .slot-cd {

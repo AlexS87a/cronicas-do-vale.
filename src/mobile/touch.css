@@ -148,6 +148,7 @@ body.touch .tree-viewport {
   opacity: 0;
   background: conic-gradient(rgba(0, 0, 0, 0) var(--cd, 360deg), rgba(4, 8, 14, 0.62) var(--cd, 360deg));
   transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+  will-change: transform;
 }
 
 .tc-btn.cooling .tc-cd {
