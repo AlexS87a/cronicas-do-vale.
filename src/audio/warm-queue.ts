@@ -1,0 +1,124 @@
+import type { AssetManifest } from './manifest.ts';
+import { warmPaths, warmVoicePaths } from './warm.ts';
+
+export interface WarmQueueOptions {
+  readonly lanes: number;
+  readonly full: () => boolean;
+  readonly load: (path: string) => Promise<unknown>;
+}
+
+export interface WarmQueue {
+  main(paths: readonly string[]): void;
+  first(paths: readonly string[]): void;
+  readonly running: number;
+}
+
+export function createWarmQueue(options: WarmQueueOptions): WarmQueue {
+  const urgent: string[] = [];
+  let rest: readonly string[] = [];
+  let next: number = 0;
+  let running: number = 0;
+
+  const restWaiting = (): boolean => next < rest.length && !options.full();
+
+  const take = (): string | null => {
+    const first: string | undefined = urgent.shift();
+    if (first !== undefined) return first;
+    if (!restWaiting()) return null;
+    const path: string | undefined = rest[next];
+    next += 1;
+    return path ?? null;
+  };
+
+  const lane = (): void => {
+    const path: string | null = take();
+    if (path === null) {
+      running -= 1;
+      return;
+    }
+    options.load(path).then(lane, lane);
+  };
+
+  const fill = (): void => {
+    while (running < options.lanes && (urgent.length > 0 || restWaiting())) {
+      running += 1;
+      lane();
+    }
+  };
+
+  return {
+    main(paths: readonly string[]): void {
+      rest = paths;
+      next = 0;
+      fill();
+    },
+    first(paths: readonly string[]): void {
+      for (const path of paths) {
+        if (!urgent.includes(path)) urgent.push(path);
+      }
+      fill();
+    },
+    get running(): number {
+      return running;
+    },
+  };
+}
+
+export interface AssetWarmerOptions<T> {
+  readonly lanes: number;
+  readonly full: () => boolean;
+  readonly manifest: () => AssetManifest | null;
+  readonly load: (path: string) => Promise<T | null>;
+  readonly voiceLoaded: (item: T) => void;
+}
+
+export interface AssetWarmer {
+  warm(ids: readonly string[], voices: readonly string[]): void;
+  first(ids: readonly string[]): void;
+  start(): void;
+}
+
+export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarmer {
+  let ids: readonly string[] = [];
+  let voices: readonly string[] = [];
+  let voicePaths: ReadonlySet<string> = new Set<string>();
+  let firstIds: readonly string[] = [];
+  let started: boolean = false;
+  const queue: WarmQueue = createWarmQueue({
+    lanes: options.lanes,
+    full: options.full,
+    load: (path: string): Promise<boolean> =>
+      options.load(path).then((item: T | null): boolean => {
+        if (item === null || !voicePaths.has(path)) return false;
+        options.voiceLoaded(item);
+        return true;
+      }),
+  });
+  const start = (): void => {
+    const manifest: AssetManifest | null = options.manifest();
+    if (manifest === null) return;
+    if (firstIds.length > 0) {
+      queue.first(warmPaths(firstIds, manifest));
+      firstIds = [];
+    }
+    if (started) return;
+    const voiceList: readonly string[] = warmVoicePaths(voices, manifest);
+    const rest: readonly string[] = [...voiceList, ...warmPaths(ids, manifest)];
+    if (rest.length === 0) return;
+    started = true;
+    voicePaths = new Set<string>(voiceList);
+    queue.main(rest);
+  };
+  return {
+    warm(nextIds: readonly string[], nextVoices: readonly string[]): void {
+      ids = nextIds;
+      voices = nextVoices;
+      start();
+    },
+    first(more: readonly string[]): void {
+      firstIds = [...new Set<string>([...firstIds, ...more])];
+      start();
+    },
+    start,
+  };
+}

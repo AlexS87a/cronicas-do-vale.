@@ -32,7 +32,8 @@ import type { VoiceLimiter } from './voices.ts';
 import { createVoiceLimiter } from './voices.ts';
 import type { VoiceMeasure } from './loudness.ts';
 import { measureVoice, spokenSeconds, voiceGain } from './loudness.ts';
-import { warmPaths, warmVoicePaths } from './warm.ts';
+import type { AssetWarmer } from './warm-queue.ts';
+import { createAssetWarmer } from './warm-queue.ts';
 import type { IdleQueue } from './idle-queue.ts';
 import { createIdleQueue } from './idle-queue.ts';
 
@@ -87,6 +88,7 @@ export interface AudioSystem {
   playEcho(audio: ArrayBuffer): Promise<void>;
   playSpoken(audio: ArrayBuffer, place: Placement): Promise<void>;
   warm(ids: readonly string[], voices: readonly string[]): void;
+  warmFirst(ids: readonly string[]): void;
   stopVoice(): void;
   speaking(): readonly string[];
   startAmbience(zone: ZoneAmbience, locate: StingerLocator, fadeIn: number, fadeOut: number): void;
@@ -205,9 +207,6 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   let echoes: number = 0;
   const zoneLoops: AmbienceTracker<AmbienceLoop> = createAmbienceTracker<AmbienceLoop>();
   let loopRetryLeft: number = 0;
-  let warmIds: readonly string[] = [];
-  let warmVoices: readonly string[] = [];
-  let warming: boolean = false;
 
   const report = (cue: SoundCue, place: Placement): void => {
     const trigger: Trigger = { sound: cue.sound, time: clock(), volume: cue.volume, gain: place.gain, pan: place.pan };
@@ -453,26 +452,13 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     whenIdle,
   );
 
-  const startWarm = (): void => {
-    const manifest: AssetManifest | null = loader.current();
-    if (manifest === null || graph === null || warming) return;
-    const voicePaths: readonly string[] = warmVoicePaths(warmVoices, manifest);
-    const queue: readonly string[] = [...voicePaths, ...warmPaths(warmIds, manifest)];
-    if (queue.length === 0) return;
-    warming = true;
-    let next: number = 0;
-    const lane = (): Promise<void> => {
-      if (next >= queue.length || cache.bytes >= SYSTEM.cacheBytes * SYSTEM.warmFill) return Promise.resolve();
-      const path: string | undefined = queue[next];
-      next += 1;
-      if (path === undefined) return lane();
-      return load(path, WARM_LOAD).then((buffer: AudioBuffer | null): Promise<void> => {
-        if (buffer !== null && voicePaths.includes(path)) measureLater.add(buffer);
-        return lane();
-      });
-    };
-    Promise.all(Array.from({ length: SYSTEM.warmLanes }, lane)).catch((): void => undefined);
-  };
+  const warmer: AssetWarmer = createAssetWarmer<AudioBuffer>({
+    lanes: SYSTEM.warmLanes,
+    full: (): boolean => cache.bytes >= SYSTEM.cacheBytes * SYSTEM.warmFill,
+    manifest: (): AssetManifest | null => (graph === null ? null : loader.current()),
+    load: (path: string): Promise<AudioBuffer | null> => load(path, WARM_LOAD),
+    voiceLoaded: (buffer: AudioBuffer): void => measureLater.add(buffer),
+  });
 
 
   const speak = (buffer: AudioBuffer, current: Graph): SpokenClip => {
@@ -548,7 +534,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   loader.onLoaded((): void => {
     health.note(true);
     attemptLoops();
-    startWarm();
+    warmer.start();
   });
 
   return {
@@ -635,9 +621,10 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       return graph === null ? Promise.resolve() : playPlaced({ context: graph.context, bus: graph.voice, gainOf: (buffer: AudioBuffer): number => voiceGain(measureOf(buffer)), duck }, audio, place);
     },
     warm(ids: readonly string[], voices: readonly string[]): void {
-      warmIds = ids;
-      warmVoices = voices;
-      startWarm();
+      warmer.warm(ids, voices);
+    },
+    warmFirst(ids: readonly string[]): void {
+      warmer.first(ids);
     },
     stopVoice(): void {
       lines.hush();

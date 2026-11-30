@@ -313,6 +313,53 @@ export function channelSound(event: WorldEvent): ChannelSound | null {
   return null;
 }
 
+const SKILL_TABLES: readonly CueTableName[] = ['skillStart', 'skillImpact', 'skillHit', 'projectileSpawn', 'projectileExpire', 'areaStart', 'areaPulse', 'areaStrike', 'areaEnd', 'brand'];
+
+function wordsIn(value: unknown, found: string[]): void {
+  if (typeof value === 'string') {
+    found.push(value);
+    return;
+  }
+  if (typeof value !== 'object' || value === null) return;
+  for (const inner of Object.values(value)) {
+    const part: unknown = inner;
+    wordsIn(part, found);
+  }
+}
+
+function skillsReachedFrom(skills: ReadonlyMap<string, SkillDef>, held: readonly SkillDef[]): ReadonlySet<string> {
+  const reached: Set<string> = new Set<string>();
+  const waiting: string[] = held.flatMap((skill: SkillDef): string[] => [skill.id, skill.form]);
+  const named: string[] = [];
+  for (const skill of held) wordsIn(skill, named);
+  for (const word of named) {
+    if (skills.has(word)) waiting.push(word);
+  }
+  for (let key: string | undefined = waiting.pop(); key !== undefined; key = waiting.pop()) {
+    if (reached.has(key)) continue;
+    reached.add(key);
+    const skill: SkillDef | undefined = skills.get(key);
+    if (skill === undefined) continue;
+    const words: string[] = [];
+    wordsIn(skill, words);
+    for (const word of words) {
+      if (skills.has(word) && !reached.has(word)) waiting.push(word);
+    }
+  }
+  return reached;
+}
+
+export function skillSoundIds(audio: AudioDef, skills: ReadonlyMap<string, SkillDef>, held: readonly SkillDef[]): readonly string[] {
+  const ids: Set<string> = new Set<string>();
+  const reached: ReadonlySet<string> = skillsReachedFrom(skills, held);
+  for (const name of SKILL_TABLES) {
+    for (const key of reached) {
+      for (const cue of audio[name].get(key) ?? []) ids.add(cue.sound);
+    }
+  }
+  return [...ids];
+}
+
 export function warmSoundIds(audio: AudioDef): readonly string[] {
   const ids: Set<string> = new Set<string>();
   for (const name of WARM_TABLES) {

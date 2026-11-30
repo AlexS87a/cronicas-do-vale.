@@ -1,8 +1,8 @@
-import { channelSound, cuesForEvent, cuesForUi, warmSoundIds } from '../sim/audio.ts';
+import { channelSound, cuesForEvent, cuesForUi, skillSoundIds, warmSoundIds } from '../sim/audio.ts';
 import type { SoundCue } from '../sim/audio.ts';
 import type { AudioDef, UiAction, ZoneAmbience } from '../sim/content/audio.ts';
 import { loadAudio } from '../sim/content/audio.ts';
-import type { Content, LineDef } from '../sim/content/types.ts';
+import type { Content, LineDef, SkillDef } from '../sim/content/types.ts';
 import type { Vec2 } from '../sim/math.ts';
 import type { World, WorldEvent } from '../sim/world/types.ts';
 import type { Bed, BedChange, Beds } from './audio/beds.ts';
@@ -45,6 +45,7 @@ export interface GameAudio {
   readonly voice: VoicePlayer;
   readonly playCues: (cues: readonly SoundCue[]) => void;
   readonly playEvent: (event: WorldEvent) => void;
+  readonly updateAudio: (dt: number) => void;
   readonly releaseHeld: () => void;
   readonly playUi: (action: UiAction) => void;
   readonly startZoneAmbience: () => void;
@@ -83,6 +84,13 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   };
   const held: HeldSounds = createHeldSounds();
   const playEvent = (event: WorldEvent): void => playChannelled(held, channelSound(event), cuesForEvent(audioDef, world, event), cuePlayer);
+  let warmedBar: readonly (SkillDef | null)[] | null = null;
+  const updateAudio = (dt: number): void => {
+    const bar: readonly (SkillDef | null)[] = world.player.skills;
+    if (bar !== warmedBar) audio.warmFirst(skillSoundIds(audioDef, content.skills, bar.filter((skill: SkillDef | null): skill is SkillDef => skill !== null)));
+    warmedBar = bar;
+    audio.update(dt);
+  };
   const releaseHeld = (): void => held.releaseAll();
   const playUi = (action: UiAction): void => playCues(cuesForUi(audioDef, action));
   const beds: Beds = createBeds((): number => performance.now() / GAME_AUDIO.millisecondsPerSecond);
@@ -117,5 +125,5 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     const place: Placement | null = listener(at, MIX.farDistance);
     return place === null ? Promise.resolve() : audio.playSpoken(clip, place).catch((): void => undefined);
   };
-  return { audioDef, controls, audio, sounds, voice, playCues, playEvent, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
+  return { audioDef, controls, audio, sounds, voice, playCues, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
 }
