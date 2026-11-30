@@ -200,7 +200,7 @@
     visibility 0s linear var(--spring-snappy-ms);
 }
 
-.hud:not(.minimap-overlaid):has(.minimap-shaped.visible) > .hud-quests {
+.hud:not(.minimap-overlaid):has(> :where(.minimap) > :where(.minimap-corner) > .minimap-shaped.visible) > .hud-quests {
   top: calc(56px + var(--fit-minimap, 188px) + var(--minimap-shaped-h, 32px));
 }
 

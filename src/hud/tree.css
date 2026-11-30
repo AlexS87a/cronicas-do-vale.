@@ -458,7 +458,7 @@ body.touch .chart-close {
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), visibility 0s;
 }
 
-body:has(.hud.chart-open) #overlays {
+body :where(#app):has(> .hud.chart-open) > #overlays {
   opacity: 0;
   visibility: hidden;
   transition:
