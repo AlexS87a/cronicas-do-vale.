@@ -32,7 +32,7 @@
   transform: translateY(10px);
 }
 
-body.touch:has(.hud.barking) .tc-stick.intro .tc-stick-hint {
+body.touch:has(> :where(#app) > .hud.barking) .tc-stick.intro .tc-stick-hint {
   opacity: 0;
   transform: translateY(6px);
 }

@@ -208,15 +208,15 @@
   top: 44px;
 }
 
-.hud.fit-sheets:has(.hud-panel.open) .minimap-corner,
-.hud.fit-sheets:has(.game-lobby.open) .minimap-corner {
+.hud.fit-sheets:has(> .hud-panel.open) .minimap-corner,
+.hud.fit-sheets:has(> .game-lobby.open) .minimap-corner {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-10px) scale(0.94);
 }
 
-.hud.fit-sheets:has(.hud-panel.open) > .hud-quests,
-.hud.fit-sheets:has(.game-lobby.open) > .hud-quests {
+.hud.fit-sheets:has(> .hud-panel.open) > .hud-quests,
+.hud.fit-sheets:has(> .game-lobby.open) > .hud-quests {
   opacity: 0;
   pointer-events: none;
 }

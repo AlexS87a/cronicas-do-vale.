@@ -487,13 +487,13 @@ body.touch .fb.open {
   transform: translate(-50%, -50%);
 }
 
-body.touch:has(.fb.open) .tc-stick,
-body.touch:has(.fb.open) .tc-btn,
-body.touch:has(.fb.open) .hud-hint,
-body.touch:has(.fb.open) .tc-rotate,
-body.touch:has(.hud.chart-open) .tc-stick,
-body.touch:has(.hud.chart-open) .tc-btn,
-body.touch:has(.hud.chart-open) .tc-rotate {
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .tc-stick,
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .tc-btn,
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .hud-hint,
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .tc-rotate,
+body.touch:has(> :where(#app) > .hud.chart-open) .tc-stick,
+body.touch:has(> :where(#app) > .hud.chart-open) .tc-btn,
+body.touch:has(> :where(#app) > .hud.chart-open) .tc-rotate {
   opacity: 0;
   pointer-events: none;
 }
@@ -576,7 +576,7 @@ body[data-hud-gate='closed'] .tc-stick.intro {
   opacity: 0;
 }
 
-body.touch:has(.reader-veil:not(.leaving)) .tc-stick {
+body.touch:has(> :where(#app) > :where(#hud) > .reader-veil:not(.leaving)) .tc-stick {
   opacity: 0;
 }
 
@@ -663,11 +663,11 @@ body.touch .atlas {
   z-index: 30;
 }
 
-body.touch:has(.atlas.open) .tc-stick,
-body.touch:has(.atlas.open) .tc-btn,
-body.touch:has(.atlas.open) .tc-menu,
-body.touch:has(.atlas.open) .hud-hint,
-body.touch:has(.atlas.open) .tc-rotate {
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-stick,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-btn,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-menu,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .hud-hint,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-rotate {
   opacity: 0;
   pointer-events: none;
 }

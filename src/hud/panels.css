@@ -58,19 +58,19 @@
   max-height: calc(100% - 16px - var(--hud-cluster-h, 168px));
 }
 
-.hud.fit-sheets:not(.fit-tall):has(.inventory-panel.open):has(.hud-panel.open:not(.inventory-panel)) .hud-panel.open:not(.inventory-panel) {
+.hud.fit-sheets:not(.fit-tall):has(> .inventory-panel.open):has(> .hud-panel.open:not(.inventory-panel)) .hud-panel.open:not(.inventory-panel) {
   right: calc(50% + 4px);
 }
 
-.hud.fit-sheets:not(.fit-tall):has(.hud-panel.open:not(.inventory-panel)) .inventory-panel {
+.hud.fit-sheets:not(.fit-tall):has(> .hud-panel.open:not(.inventory-panel)) .inventory-panel {
   left: calc(50% + 4px);
 }
 
-.hud.fit-sheets.fit-tall:has(.inventory-panel.open):has(.hud-panel.open:not(.inventory-panel)) .hud-panel.open:not(.inventory-panel) {
+.hud.fit-sheets.fit-tall:has(> .inventory-panel.open):has(> .hud-panel.open:not(.inventory-panel)) .hud-panel.open:not(.inventory-panel) {
   max-height: calc((100% - 24px - var(--hud-cluster-h, 168px)) / 2);
 }
 
-.hud.fit-sheets.fit-tall:has(.hud-panel.open:not(.inventory-panel)) .inventory-panel {
+.hud.fit-sheets.fit-tall:has(> .hud-panel.open:not(.inventory-panel)) .inventory-panel {
   top: calc(16px + (100% - 24px - var(--hud-cluster-h, 168px)) / 2);
   max-height: calc((100% - 24px - var(--hud-cluster-h, 168px)) / 2);
 }

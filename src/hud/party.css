@@ -262,7 +262,7 @@ body.touch .party-member.offline .party-away {
   opacity: 1;
 }
 
-body.touch:has(.ask-line[data-shown='on'], .tc-rotate.on) .hud.ph-invite-on-toast > .party-invite.shown,
+body.touch:has(> :where(#app) > :where(#hud) > .ask-line[data-shown='on'], > .tc-rotate.on) .hud.ph-invite-on-toast > .party-invite.shown,
 body.touch .hud.ph-invite-on-toast.ph-bark-on-toast:has(> .hud-bark.visible) > .party-invite.shown {
   pointer-events: none;
   visibility: hidden;

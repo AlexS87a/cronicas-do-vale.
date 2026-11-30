@@ -2,12 +2,12 @@ body.touch .world-layer {
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
-body.touch:has(.hud-panel.open) .tc-stick,
-body.touch:has(.hud-panel.open) .tc-btn,
-body.touch:has(.hud-panel.open) .hud-hint,
-body.touch:has(.hud-panel.open) .hud-bark,
-body.touch:has(.hud-panel.open) .tc-rotate,
-body.touch:has(.hud-panel.open) .world-layer {
+body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .tc-stick,
+body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .tc-btn,
+body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .hud-hint,
+body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .hud-bark,
+body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .tc-rotate,
+body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .world-layer {
   opacity: 0;
   pointer-events: none;
 }
