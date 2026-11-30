@@ -14,7 +14,7 @@ export function flashHolds(world: World, command: Command): boolean {
 }
 
 function calm(world: World): boolean {
-  return world.player.alive && world.death === null && world.dialogue === null && world.service === null && world.scene === null && world.wake === null;
+  return world.player.alive && world.player.death === null && world.dialogue === null && world.service === null && world.scene === null && world.wake === null;
 }
 
 export function waitingFlash(world: World): ZoneDef | null {

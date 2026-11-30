@@ -87,7 +87,7 @@ function countEvent(world: World, tally: Tally, event: WorldEvent): void {
   if (event.type === 'death' && event.actorId === world.player.id) tally.deaths += 1;
   else if (event.type === 'boss_defeated') tally.bosses += 1;
   else if (event.type === 'damage' && event.sourceId === world.player.id && event.targetTeam === 'monster') tally.biggestHit = Math.max(tally.biggestHit, Math.floor(event.amount));
-  else if (event.type === 'pickup' && event.ground.content.kind === 'gold') tally.goldLooted += event.ground.content.amount;
+  else if (event.type === 'pickup' && event.hero === world.player.id && event.ground.content.kind === 'gold') tally.goldLooted += event.ground.content.amount;
   else if (event.type === 'moment_ended' && event.outcome === 'resolved') tally.moments += 1;
   else if (event.type === 'moment_ended' && event.outcome === 'played' && event.moment.chest === 'closed') tally.restraint += 1;
   else if (event.type === 'item_found') tally.found[event.rarity] = (tally.found[event.rarity] ?? 0) + 1;

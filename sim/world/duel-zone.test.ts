@@ -31,6 +31,6 @@ void test('leaving puts the player at the home exit', (): void => {
   must(startRivalDuel(world, 4), 'duel');
   const events: WorldEvent[] = stepWorld(world, [{ type: 'leave_duel' }], 1 / 30);
   assert.equal(world.zone.id, RING.home.zone);
-  assert.deepEqual(world.respawn, { type: 'exit', exit: RING.home.exit });
+  assert.deepEqual(world.player.respawn, { type: 'exit', exit: RING.home.exit });
   assert.ok(events.some((event: WorldEvent): boolean => event.type === 'zone_changed'));
 });

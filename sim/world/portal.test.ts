@@ -315,7 +315,7 @@ void test('a death that sends the hero to the Hideout keeps the portal and the z
   const alive: number = living(world).length;
   world.player.life = 0;
   world.player.alive = false;
-  world.death = { killer: 'The storm', skill: 'Storm', elapsed: 60, xpLost: 0 };
+  world.player.death = { killer: 'The storm', skill: 'Storm', elapsed: 60, xpLost: 0 };
   respawnPlayer(world, 'town');
   assert.equal(world.zone.id, content.world.town);
   through(world);

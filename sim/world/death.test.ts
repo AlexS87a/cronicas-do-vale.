@@ -43,7 +43,7 @@ function dead(zoneId: string): World {
 
 void test('dying records what killed the hero and nothing brings the hero back by itself', (): void => {
   const world: World = dead('outpost');
-  const cause = must(world.death, 'death');
+  const cause = must(world.player.death, 'death');
   assert.ok(cause.killer.length > 0);
   assert.ok([...content.skills.values()].some((skill): boolean => skill.name === cause.skill));
   assert.ok([...content.monsters.values()].some((def): boolean => def.name === cause.killer));
@@ -95,7 +95,7 @@ void test('returning to the checkpoint restores the hero, resets the living and 
   assert.equal(world.player.mana, world.player.stats.maxMana);
   assert.deepEqual(world.player.cooldowns, {});
   assert.equal(world.player.level, level);
-  assert.equal(world.death, null);
+  assert.equal(world.player.death, null);
   assert.equal(bystander.life, bystander.maxLife);
   assert.ok(Math.hypot(bystander.pos.x - bystander.home.x, bystander.pos.z - bystander.home.z) < 1);
   assert.equal(bystander.aggro, false);
@@ -167,7 +167,7 @@ void test('the experience is lost the moment the hero falls and stays lost after
   world.player.xp = held;
   killedBy(world, monster);
   const lost: number = Math.round(xpToNextLevel(curve, 3) * content.player.deathPenalty.xpPercent);
-  assert.equal(must(world.death, 'death').xpLost, lost);
+  assert.equal(must(world.player.death, 'death').xpLost, lost);
   assert.equal(world.player.xp, held - lost);
   advance(world, content.player.respawnDelay + 0.1);
   advance(world, 0.05, [{ type: 'respawn', choice: 'checkpoint' }]);
@@ -181,7 +181,7 @@ void test('dying with little experience empties the bar and keeps the level', ()
   const monster: MonsterState = must(world.monsters.find((candidate: MonsterState): boolean => candidate.def.boss === null && candidate.alive), 'monster');
   world.player.xp = 2;
   killedBy(world, monster);
-  assert.equal(must(world.death, 'death').xpLost, 2);
+  assert.equal(must(world.player.death, 'death').xpLost, 2);
   assert.equal(world.player.xp, 0);
   assert.equal(world.player.level, 5);
 });
@@ -200,14 +200,14 @@ void test('touching a waypoint makes it the checkpoint and the hero returns to i
   const world: World = finishQuests(worldIn(content, 'outpost', 4));
   world.monsters = [];
   const waypoint: ZoneWaypoint = must(world.zone.waypoint, 'waypoint');
-  assert.notEqual(world.respawn.type, 'waypoint');
+  assert.notEqual(world.player.respawn.type, 'waypoint');
   world.player.pos = { x: waypoint.x, z: waypoint.z };
   advance(world, 0.1);
-  assert.deepEqual(world.respawn, { type: 'waypoint' });
+  assert.deepEqual(world.player.respawn, { type: 'waypoint' });
   world.player.pos = { x: waypoint.x + 6, z: waypoint.z };
   world.player.life = 0;
   world.player.alive = false;
-  world.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
+  world.player.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
   stepWorld(world, [{ type: 'respawn', choice: 'checkpoint' }], DT);
   assert.equal(onWaypoint(world), true);
 });
@@ -220,10 +220,10 @@ void test('entering a zone through an exit makes that entrance the checkpoint', 
   world.player.pos = { x: exit.x, z: exit.z };
   advance(world, 0.1, [{ type: 'travel', exit: exit.id }]);
   assert.equal(world.zone.id, wild.id);
-  assert.deepEqual(world.respawn, { type: 'exit', exit: exit.toExit });
+  assert.deepEqual(world.player.respawn, { type: 'exit', exit: exit.toExit });
   world.player.life = 0;
   world.player.alive = false;
-  world.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
+  world.player.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
   world.player.pos = { x: 1, z: 1 };
   stepWorld(world, [{ type: 'respawn', choice: 'checkpoint' }], DT);
   const arrival = must(wild.exits.find((candidate) => candidate.id === exit.toExit), 'arrival').arrival;
@@ -268,7 +268,7 @@ void test('falling in a lair and choosing the town still goes to the town', (): 
 function fallen(world: World): void {
   world.player.alive = false;
   world.player.life = 0;
-  world.death = { killer: 'test', skill: 'test', elapsed: world.content.player.respawnDelay, xpLost: 0 };
+  world.player.death = { killer: 'test', skill: 'test', elapsed: world.content.player.respawnDelay, xpLost: 0 };
 }
 
 void test('every checkpoint stands on open ground, well clear of every exit', (): void => {
@@ -294,7 +294,7 @@ void test('a hero who dies in a zone with a checkpoint returns to it, never to t
       fallen(world);
       respawnPlayer(world, 'checkpoint');
       assert.equal(world.zone.id, zone.id);
-      assert.equal(world.respawn.type, 'checkpoint');
+      assert.equal(world.player.respawn.type, 'checkpoint');
       for (const exit of zone.exits) assert.ok(distance(world.player.pos, exit) >= REST.clear, `came in by ${entry.id}, back ${distance(world.player.pos, exit).toFixed(1)} m from ${exit.id}`);
     }
   }
@@ -305,7 +305,7 @@ void test('a checkpoint already reached stays the place to return to', (): void 
   const zone: ZoneDef = must([...shipped.zones.values()].find((candidate: ZoneDef): boolean => candidate.checkpoints.length > 0), 'a zone with a checkpoint');
   const touched = must(zone.checkpoints[zone.checkpoints.length - 1], 'checkpoint');
   const world: World = worldIn(shipped, zone.id, 3);
-  world.respawn = { type: 'checkpoint', checkpoint: touched.id };
+  world.player.respawn = { type: 'checkpoint', checkpoint: touched.id };
   fallen(world);
   respawnPlayer(world, 'checkpoint');
   assert.deepEqual(world.player.pos, { x: touched.x, z: touched.z });

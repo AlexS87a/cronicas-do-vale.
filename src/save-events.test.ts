@@ -56,7 +56,7 @@ void test('through a whole play of the act, every step that changes what a save 
 });
 
 void test('a respawn asks for a save because it can cost experience', (): void => {
-  assert.equal(changesSave([{ type: 'player_respawn' }]), true);
+  assert.equal(changesSave([{ type: 'player_respawn', hero: 1 }]), true);
 });
 
 void test('drinking a flask and refilling flasks each ask for a save', (): void => {

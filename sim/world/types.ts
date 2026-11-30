@@ -205,6 +205,9 @@ export interface PlayerState extends ActorState {
   flasks: FlaskState[];
   powers: PowerState;
   momentum: MomentumState;
+  death: DeathState | null;
+  respawn: RespawnPoint;
+  tailwind: TailwindState;
 }
 
 export type MonsterStance = 'approach' | 'engage' | 'hold' | 'retreat';
@@ -400,8 +403,8 @@ export type ArmedWhere = 'bag' | 'ground';
 export type NoticeReason = 'wrong_weapon' | 'wall_full' | 'no_mana' | 'on_cooldown' | 'inventory_full' | 'flask_empty' | 'life_full' | 'mana_full' | 'no_gold' | 'stash_full' | 'legendary_limit' | 'portal_town' | 'portal_boss' | 'run_refused' | 'unidentified' | 'duel_gear';
 
 export type WorldEvent =
-  | { readonly type: 'tailwind_rise'; readonly tier: number; readonly points: number }
-  | { readonly type: 'tailwind_end'; readonly reason: TailwindEnd; readonly best: number; readonly points: number; readonly kills: number; readonly xp: number; readonly gold: number }
+  | { readonly type: 'tailwind_rise'; readonly hero: number; readonly tier: number; readonly points: number }
+  | { readonly type: 'tailwind_end'; readonly hero: number; readonly reason: TailwindEnd; readonly best: number; readonly points: number; readonly kills: number; readonly xp: number; readonly gold: number }
   | { readonly type: 'skill_start'; readonly actorId: number; readonly skill: SkillDef; readonly direction: Vec2; readonly windup: number; readonly recovery: number }
   | { readonly type: 'skill_impact'; readonly actorId: number; readonly team: Team; readonly skill: SkillDef; readonly origin: Vec2; readonly direction: Vec2; readonly hits: number; readonly echo: boolean }
   | { readonly type: 'revive'; readonly monsterId: number; readonly corpseId: number; readonly by: number }
@@ -427,7 +430,7 @@ export type WorldEvent =
   | { readonly type: 'monster_remove'; readonly monsterId: number }
   | { readonly type: 'aggro'; readonly monsterId: number }
   | { readonly type: 'drop'; readonly ground: GroundItem }
-  | { readonly type: 'pickup'; readonly ground: GroundItem }
+  | { readonly type: 'pickup'; readonly hero: number; readonly ground: GroundItem }
   | { readonly type: 'item_found'; readonly rarity: string }
   | { readonly type: 'xp'; readonly hero: number; readonly amount: number; readonly reduced: XpReduction | null }
   | { readonly type: 'level_up'; readonly hero: number; readonly level: number }
@@ -435,10 +438,10 @@ export type WorldEvent =
   | { readonly type: 'chart_point'; readonly source: string; readonly points: number }
   | { readonly type: 'surge'; readonly surge: number }
   | { readonly type: 'surge_cleared'; readonly surge: number; readonly delay: number }
-  | { readonly type: 'player_respawn' }
+  | { readonly type: 'player_respawn'; readonly hero: number }
   | { readonly type: 'zone_changed'; readonly from: string; readonly to: string }
   | { readonly type: 'flash_seam'; readonly zone: string; readonly seconds: number }
-  | { readonly type: 'checkpoint'; readonly checkpoint: string; readonly pos: Vec2 }
+  | { readonly type: 'checkpoint'; readonly hero: number; readonly checkpoint: string; readonly pos: Vec2 }
   | { readonly type: 'hero_step'; readonly pos: Vec2 }
   | { readonly type: 'wake'; readonly beat: WakeBeat }
   | { readonly type: 'encounter_nearing'; readonly encounter: string }
@@ -462,7 +465,7 @@ export type WorldEvent =
   | { readonly type: 'bark'; readonly speaker: string; readonly line: LineDef }
   | { readonly type: 'scene_lead'; readonly scene: string; readonly npcId: number }
   | { readonly type: 'scene_ward'; readonly scene: string; readonly npcId: number; readonly wardId: number }
-  | { readonly type: 'notice'; readonly reason: NoticeReason }
+  | { readonly type: 'notice'; readonly reason: NoticeReason; readonly hero?: number }
   | { readonly type: 'item_identified'; readonly place: ItemPlace; readonly index: number; readonly uid: number; readonly good: boolean }
   | { readonly type: 'armed'; readonly group: string; readonly base: string; readonly where: ArmedWhere | null }
   | { readonly type: 'portal'; readonly stage: PortalStage; readonly zone: string; readonly pos: Vec2 }
@@ -512,8 +515,6 @@ export interface World {
   readonly content: Content;
   zone: ZoneDef;
   grid: NavGrid;
-  respawn: RespawnPoint;
-  death: DeathState | null;
   visited: string[];
   readonly rng: Rng;
   time: number;
@@ -579,7 +580,6 @@ export interface World {
   wards: WardState[];
   portal: PortalState | null;
   run: RunState;
-  tailwind: TailwindState;
 }
 
 export type { ShoreState };

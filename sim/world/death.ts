@@ -3,6 +3,7 @@ import { distance } from '../math.ts';
 import { xpToNextLevel } from '../progression.ts';
 import { clearAreas } from './areas.ts';
 import { clearHazards } from './hazards.ts';
+import { othersStand, partyMembers } from './party.ts';
 import { clearProjectiles } from './skills.ts';
 import type { MonsterState, PlayerState, RespawnChoice, RespawnPoint, World, WorldEvent } from './types.ts';
 import { enterZone, placePlayer, townZone } from './zones.ts';
@@ -15,8 +16,8 @@ export interface DeathState {
   readonly xpLost: number;
 }
 
-export function choicesOpen(world: World): boolean {
-  return !world.player.alive && world.death !== null && world.death.elapsed >= world.content.player.respawnDelay;
+export function choicesOpen(world: World, hero: PlayerState = world.player): boolean {
+  return !hero.alive && hero.death !== null && hero.death.elapsed >= world.content.player.respawnDelay;
 }
 
 export function penaltyFor(penalty: DeathPenalty, curve: XpCurve, level: number, xp: number): number {
@@ -54,8 +55,7 @@ function resetMonster(monster: MonsterState): void {
   monster.recovery = { guard: 0, strain: 0, unbroken: 0, stunned: 0 };
 }
 
-export function revive(world: World): void {
-  const player: PlayerState = world.player;
+export function revive(world: World, player: PlayerState = world.player): void {
   player.alive = true;
   player.life = player.maxLife;
   player.mana = player.stats.maxMana;
@@ -72,7 +72,7 @@ export function revive(world: World): void {
   player.pivot = null;
   player.momentum = { skill: null, value: 0, quiet: 0 };
   player.invulnerable = world.content.player.respawnInvulnerability;
-  world.death = null;
+  player.death = null;
 }
 
 function returnZone(world: World): ZoneDef | null {
@@ -80,19 +80,40 @@ function returnZone(world: World): ZoneDef | null {
   return back === null ? null : (world.content.zones.get(back.zone) ?? null);
 }
 
-export function restPoint(world: World): RespawnPoint {
-  if (world.respawn.type === 'checkpoint' || world.respawn.type === 'waypoint') return world.respawn;
-  const from = world.player.pos;
+export function restPoint(world: World, hero: PlayerState = world.player): RespawnPoint {
+  if (hero.respawn.type === 'checkpoint' || hero.respawn.type === 'waypoint') return hero.respawn;
+  const from = hero.pos;
   const nearest: ZoneCheckpoint | undefined = world.zone.checkpoints.toSorted((a: ZoneCheckpoint, b: ZoneCheckpoint): number => distance(from, a) - distance(from, b))[0];
-  return nearest === undefined ? world.respawn : { type: 'checkpoint', checkpoint: nearest.id };
+  return nearest === undefined ? hero.respawn : { type: 'checkpoint', checkpoint: nearest.id };
 }
 
-export function respawnPlayer(world: World, choice: RespawnChoice): void {
-  if (!choicesOpen(world)) return;
+function resetZone(world: World): void {
+  clearProjectiles(world);
+  clearHazards(world);
+  clearAreas(world);
+  for (const monster of world.monsters) if (monster.alive) resetMonster(monster);
+  restEchoes(world);
+}
+
+function riseBesideParty(world: World, choice: RespawnChoice, hero: PlayerState): void {
+  if (choice === 'town') return;
+  hero.respawn = restPoint(world, hero);
+  revive(world, hero);
+  placePlayer(world, hero);
+  if (!othersStand(world, hero)) resetZone(world);
+  world.events.push({ type: 'player_respawn', hero: hero.id });
+}
+
+export function respawnPlayer(world: World, choice: RespawnChoice, hero: PlayerState = world.player): void {
+  if (!choicesOpen(world, hero)) return;
+  if (partyMembers(world).length > 1) {
+    riseBesideParty(world, choice, hero);
+    return;
+  }
   const town = world.zone.kind === 'town' ? world.zone : townZone(world.content);
   const outside: ZoneDef | null = choice === 'checkpoint' ? returnZone(world) : null;
   const away: boolean = choice === 'town' && town.id !== world.zone.id;
-  if (choice === 'town' && !away) world.respawn = { type: 'start' };
+  if (choice === 'town' && !away) world.player.respawn = { type: 'start' };
   revive(world);
   const from: string = world.zone.id;
   if (outside !== null && world.zone.deathReturn !== null) {
@@ -102,32 +123,29 @@ export function respawnPlayer(world: World, choice: RespawnChoice): void {
     enterZone(world, town, { type: 'start' }, true);
     world.events.push({ type: 'zone_changed', from, to: town.id });
   } else {
-    if (choice === 'checkpoint') world.respawn = restPoint(world);
+    if (choice === 'checkpoint') world.player.respawn = restPoint(world);
     placePlayer(world);
-    clearProjectiles(world);
-    clearHazards(world);
-    clearAreas(world);
-    for (const monster of world.monsters) if (monster.alive) resetMonster(monster);
-    restEchoes(world);
+    resetZone(world);
   }
-  world.events.push({ type: 'player_respawn' });
+  world.events.push({ type: 'player_respawn', hero: hero.id });
 }
 
-function recordDeath(world: World, event: Extract<WorldEvent, { readonly type: 'damage' }>): void {
-  if (world.death !== null) return;
+function recordDeath(world: World, player: PlayerState, event: Extract<WorldEvent, { readonly type: 'damage' }>): void {
+  if (player.death !== null) return;
   const source: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === event.sourceId);
-  const player: PlayerState = world.player;
   const xpLost: number = world.zone.duel === null ? penaltyFor(world.content.player.deathPenalty, world.content.player.xp, player.level, player.xp) : 0;
   player.xp -= xpLost;
-  world.death = { killer: source?.def.name ?? 'The storm', skill: event.skill.name, elapsed: 0, xpLost };
+  player.death = { killer: source?.def.name ?? 'The storm', skill: event.skill.name, elapsed: 0, xpLost };
+  if (othersStand(world, player)) return;
   for (const monster of world.monsters) monster.aggro = false;
 }
 
 export function stepDeath(world: World, dt: number): void {
-  const player: PlayerState = world.player;
-  player.invulnerable = Math.max(0, player.invulnerable - dt);
-  if (!player.alive && world.death !== null) world.death.elapsed += dt;
-  for (const event of world.events) {
-    if (event.type === 'damage' && event.killed && event.targetId === player.id) recordDeath(world, event);
+  for (const player of partyMembers(world)) {
+    player.invulnerable = Math.max(0, player.invulnerable - dt);
+    if (!player.alive && player.death !== null) player.death.elapsed += dt;
+    for (const event of world.events) {
+      if (event.type === 'damage' && event.killed && event.targetId === player.id) recordDeath(world, player, event);
+    }
   }
 }

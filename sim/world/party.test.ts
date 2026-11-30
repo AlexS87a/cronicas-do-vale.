@@ -78,11 +78,11 @@ void test('the tailwind is fed only the first hero\'s own share of a party kill,
   const world: World = shapeArena([]);
   const second: PlayerState = joinParty(world, null, offset(-3, 0));
   kill(world, wealthy(dummy(world, offset(0, 4))), FALL, second.id);
-  assert.equal(world.tailwind.xp, xpOf(world.events, world.player.id));
+  assert.equal(world.player.tailwind.xp, xpOf(world.events, world.player.id));
   const own: number = world.ground.reduce((sum: number, ground: GroundItem): number => (ground.owner === world.player.id && ground.content.kind === 'gold' ? sum + ground.content.amount : sum), 0);
-  assert.equal(world.tailwind.gold, own);
-  assert.ok(world.tailwind.gold > 0);
-  assert.ok(world.tailwind.xp >= solo.tailwind.xp);
+  assert.equal(world.player.tailwind.gold, own);
+  assert.ok(world.player.tailwind.gold > 0);
+  assert.ok(world.player.tailwind.xp >= solo.player.tailwind.xp);
 });
 
 void test('a solo world drops loot anyone can pick up, as before', (): void => {

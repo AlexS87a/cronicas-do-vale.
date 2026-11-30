@@ -14,7 +14,7 @@ export function pickUp(world: World, ground: GroundItem, player: PlayerState = w
     return;
   }
   removeGround(world, ground.id);
-  world.events.push({ type: 'pickup', ground });
+  world.events.push({ type: 'pickup', hero: player.id, ground });
   if (ground.content.kind === 'item') world.events.push({ type: 'character_changed' });
 }
 
@@ -28,7 +28,7 @@ function tossBack(ground: GroundItem, player: PlayerState): void {
 }
 
 function takePart(world: World, ground: GroundItem, item: ItemInstance, player: PlayerState): void {
-  world.events.push({ type: 'notice', reason: 'inventory_full' });
+  world.events.push({ type: 'notice', reason: 'inventory_full', hero: player.id });
   tossBack(ground, player);
   const rest: ItemInstance | null = placeIn(world.content, player.inventory, item);
   if (rest === null || countOf(rest) === countOf(item)) return;

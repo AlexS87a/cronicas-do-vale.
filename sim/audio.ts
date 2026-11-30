@@ -157,13 +157,13 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       break;
     case 'death':
       found = firstOf(audio.death, targetKeys(world, event.team, event.actorId), event.pos, null);
-      if (event.team === 'monster' && world.tailwind.tier > 0) found = found.concat(cues(audio.tailwindKill, tierId(world, world.tailwind.tier), event.pos));
+      if (event.team === 'monster' && world.player.tailwind.tier > 0) found = found.concat(cues(audio.tailwindKill, tierId(world, world.player.tailwind.tier), event.pos));
       break;
     case 'tailwind_rise':
-      found = cues(audio.tailwindRise, tierId(world, event.tier), null);
+      if (event.hero === world.player.id) found = cues(audio.tailwindRise, tierId(world, event.tier), null);
       break;
     case 'tailwind_end':
-      if (event.reason === 'faded') found = worldCues(audio, 'tailwind_faded', null);
+      if (event.reason === 'faded' && event.hero === world.player.id) found = worldCues(audio, 'tailwind_faded', null);
       break;
     case 'aggro': {
       const monster: MonsterState | undefined = monsterOf(world, event.monsterId);
@@ -179,16 +179,16 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       found = cues(audio.drop, groundKey(event.ground), event.ground.pos);
       break;
     case 'pickup':
-      found = cues(audio.pickup, groundKey(event.ground), null);
+      if (event.hero === world.player.id) found = cues(audio.pickup, groundKey(event.ground), null);
       break;
     case 'notice':
-      found = cues(audio.notice, event.reason, null);
+      if (event.hero === undefined || event.hero === world.player.id) found = cues(audio.notice, event.reason, null);
       break;
     case 'hero_step':
       found = stepCues(audio, world, event.pos);
       break;
     case 'level_up':
-      found = worldCues(audio, 'level_up', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'level_up', null);
       break;
     case 'surge':
       found = worldCues(audio, 'surge', null);
@@ -197,7 +197,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       found = worldCues(audio, 'surge_cleared', null);
       break;
     case 'player_respawn':
-      found = worldCues(audio, 'player_respawn', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'player_respawn', null);
       break;
     case 'flask_used':
       found = worldCues(audio, 'flask_used', event.pos);

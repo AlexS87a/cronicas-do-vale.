@@ -51,7 +51,7 @@ export function glitchBlock(world: World, request: GlitchRequest): GlitchBlock |
   const state: GlitchState = world.glitch;
   const player = world.player;
   if (!state.enabled && request.source !== 'debug') return 'off';
-  if (!player.alive || world.death !== null) return 'dead';
+  if (!player.alive || world.player.death !== null) return 'dead';
   if (state.active !== null) return 'active';
   if (request.source !== 'debug' && world.time < state.readyAt) return 'cooldown';
   if (lethalTelegraph(world)) return 'telegraph';

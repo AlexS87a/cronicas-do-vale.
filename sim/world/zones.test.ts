@@ -74,7 +74,7 @@ void test('a new world starts in the start zone, which is a safe town', (): void
   assert.equal(world.zone.id, shipped.world.start);
   assert.equal(world.zone.kind, 'town');
   assert.deepEqual(world.player.pos, { x: town.playerStart.x, z: town.playerStart.z });
-  assert.deepEqual(world.respawn, { type: 'start' });
+  assert.deepEqual(world.player.respawn, { type: 'start' });
   assert.deepEqual(world.visited, [town.id]);
   assert.equal(world.monsters.length, 0);
   run(world, 8);
@@ -94,7 +94,7 @@ void test('travel walks to the exit, swaps the zone and grid and places the hero
   const arrival = must(findExit(outpost, out.toExit), 'outpost exit').arrival;
   assert.deepEqual(world.player.pos, { x: arrival.x, z: arrival.z });
   assert.ok(isWalkable(world.grid, world.player.pos.x, world.player.pos.z));
-  assert.deepEqual(world.respawn, { type: 'exit', exit: out.toExit });
+  assert.deepEqual(world.player.respawn, { type: 'exit', exit: out.toExit });
   assert.deepEqual(world.visited, [town.id, outpost.id]);
   assert.deepEqual(world.player.intent, { type: 'idle' });
   assert.ok(world.monsters.length > 0);
@@ -191,15 +191,15 @@ void test('a checkpoint is taken once when the hero walks into it', (): void => 
   const world: World = armed(worldIn(withCheckpoint(), outpost.id, 8));
   world.monsters = [];
   const events: WorldEvent[] = run(world, 6, [{ type: 'move', held: false, dest: { x: 28, z: 22 } }]);
-  assert.deepEqual(ofType(events, 'checkpoint'), [{ type: 'checkpoint', checkpoint: 'grate', pos: { x: 28, z: 22 } }]);
-  assert.deepEqual(world.respawn, { type: 'checkpoint', checkpoint: 'grate' });
+  assert.deepEqual(ofType(events, 'checkpoint'), [{ type: 'checkpoint', hero: world.player.id, checkpoint: 'grate', pos: { x: 28, z: 22 } }]);
+  assert.deepEqual(world.player.respawn, { type: 'checkpoint', checkpoint: 'grate' });
   const later: WorldEvent[] = run(world, 2, [{ type: 'move', held: false, dest: { x: 28, z: 23 } }]);
   assert.equal(ofType(later, 'checkpoint').length, 0);
 });
 
 void test('death returns the hero to the last checkpoint, or to the exit they came in by', (): void => {
   const marked: World = armed(worldIn(withCheckpoint(), outpost.id, 9));
-  marked.respawn = { type: 'checkpoint', checkpoint: 'grate' };
+  marked.player.respawn = { type: 'checkpoint', checkpoint: 'grate' };
   marked.player.pos = { x: 12, z: 30 };
   assert.equal(ofType(killPlayer(marked), 'player_respawn').length, 1);
   assert.deepEqual(marked.player.pos, { x: 28, z: 22 });

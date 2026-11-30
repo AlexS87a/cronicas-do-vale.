@@ -207,14 +207,14 @@ void test('loot that was never part of a save is not carried by it', (): void =>
 
 void test('the zone, the respawn point and the zones visited survive a save', (): void => {
   const world: World = worldIn(content, 'outpost', 3);
-  world.respawn = { type: 'exit', exit: 'stair' };
+  world.player.respawn = { type: 'exit', exit: 'stair' };
   const save: SaveData = roundTrip(world);
   assert.equal(save.zone, 'outpost');
   assert.deepEqual(save.respawn, { type: 'exit', exit: 'stair' });
   assert.deepEqual(save.visited, ['hall_of_time', 'outpost']);
   const restored: World = createWorld(content, { seed: 4, save });
   assert.equal(restored.zone.id, 'outpost');
-  assert.deepEqual(restored.respawn, { type: 'exit', exit: 'stair' });
+  assert.deepEqual(restored.player.respawn, { type: 'exit', exit: 'stair' });
   assert.deepEqual(restored.player.pos, { x: 28, z: 12 });
   assert.deepEqual(restored.visited, ['hall_of_time', 'outpost']);
   assert.ok(restored.monsters.length > 0);
@@ -244,7 +244,7 @@ void test('an unknown zone or respawn id in a save falls back to the start', ():
   const lostExit: SaveData = must(readSave(content, { ...base, respawn: { type: 'exit', exit: 'trapdoor' } }), 'save');
   const world: World = createWorld(content, { seed: 7, save: lostExit });
   assert.equal(world.zone.id, 'outpost');
-  assert.deepEqual(world.respawn, { type: 'start' });
+  assert.deepEqual(world.player.respawn, { type: 'start' });
   assert.deepEqual(world.player.pos, { x: 28, z: 12 });
   const oddRespawn: SaveData = must(readSave(content, { ...base, respawn: { type: 'checkpoint' }, visited: 'everywhere' }), 'save');
   assert.deepEqual(oddRespawn.respawn, { type: 'start' });
@@ -297,11 +297,11 @@ void test('a save from before quests keeps the hero and starts the quests from t
 
 void test('a hero who teleported keeps the waypoint as the place to return to after a reload', (): void => {
   const world: World = worldIn(content, 'outpost', 14);
-  world.respawn = { type: 'waypoint' };
+  world.player.respawn = { type: 'waypoint' };
   const save: SaveData = roundTrip(world);
   assert.deepEqual(save.respawn, { type: 'waypoint' });
   const restored: World = createWorld(content, { seed: 15, save });
-  assert.deepEqual(restored.respawn, { type: 'waypoint' });
+  assert.deepEqual(restored.player.respawn, { type: 'waypoint' });
   assert.ok(onWaypoint(restored));
   assert.ok(isWalkable(restored.grid, restored.player.pos.x, restored.player.pos.z));
 });

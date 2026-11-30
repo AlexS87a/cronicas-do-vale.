@@ -79,7 +79,7 @@ void test('every step adds its time, and every death of the hero and all looted 
   const world: World = createWorld(OUTPOST_CONTENT, { seed: 3, save: null });
   const monsterDeath: WorldEvent = { type: 'death', actorId: world.player.id + 1, team: 'monster', pos: { x: 0, z: 0 }, direction: { x: 1, z: 0 } };
   const heroDeath: WorldEvent = { type: 'death', actorId: world.player.id, team: 'player', pos: { x: 0, z: 0 }, direction: { x: 1, z: 0 } };
-  world.events = [monsterDeath, heroDeath, { type: 'pickup', ground: gold(world, 37) }, { type: 'pickup', ground: gold(world, 5) }];
+  world.events = [monsterDeath, heroDeath, { type: 'pickup', hero: world.player.id, ground: gold(world, 37) }, { type: 'pickup', hero: world.player.id, ground: gold(world, 5) }];
   stepTally(world, 0.5);
   stepTally(world, 0.25);
   assert.equal(world.player.tally.deaths, 2);

@@ -12,7 +12,7 @@ function asleepAt(offset: number): World {
   const world: World = worldIn(content, 'under_hall', 3);
   const waypoint: ZoneWaypoint = must(world.zone.waypoint, 'caves waypoint');
   world.waypoints.splice(0, world.waypoints.length);
-  world.respawn = { type: 'start' };
+  world.player.respawn = { type: 'start' };
   world.player.pos = { x: waypoint.x + offset, z: waypoint.z };
   world.events = [];
   return world;
@@ -28,7 +28,7 @@ void test('a waypoint wakes when the hero walks near it, beyond the spot he must
   stepWaypoints(near);
   assert.deepEqual(near.waypoints, ['under_hall']);
   assert.deepEqual(near.events, [{ type: 'waypoint_unlocked', zone: 'under_hall' }]);
-  assert.deepEqual(near.respawn, { type: 'start' });
+  assert.deepEqual(near.player.respawn, { type: 'start' });
 });
 
 void test('a waypoint stays asleep while the hero is still out of its reach, and wakes only once', (): void => {

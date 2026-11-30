@@ -517,9 +517,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             onFlash(1);
             camera.addTrauma(0.35);
             break;
-          case 'player_respawn':
-            ring(world.player.pos.x, world.player.pos.z, 5, MOVE_MARK, 0.6);
+          case 'player_respawn': {
+            const risen: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
+            if (risen !== undefined) ring(risen.pos.x, risen.pos.z, 5, MOVE_MARK, 0.6);
             break;
+          }
           case 'checkpoint':
             ring(event.pos.x, event.pos.z, 4, EMBER, 0.7);
             spray(event.pos.x, 0.3, event.pos.z, EMBER, 26, { speed: { min: 0.5, max: 2.6 }, lift: { min: 2, max: 7 }, life: { min: 0.5, max: 1.1 }, gravity: 2, jitter: 0.6 });

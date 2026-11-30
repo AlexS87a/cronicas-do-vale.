@@ -93,7 +93,7 @@ void test('teleport enters the target zone at its waypoint, resets it, and death
   assert.deepEqual(ofType(events, 'zone_changed'), [{ type: 'zone_changed', from: town.id, to: outpost.id }]);
   assert.equal(world.zone.id, outpost.id);
   assert.ok(isWalkable(world.grid, world.player.pos.x, world.player.pos.z));
-  assert.deepEqual(world.respawn, { type: 'waypoint' });
+  assert.deepEqual(world.player.respawn, { type: 'waypoint' });
   assert.ok(world.monsters.length > 0);
   assert.equal(onWaypoint(world), true);
   const thrall: MonsterState = must(world.monsters[0], 'monster');
@@ -189,7 +189,7 @@ void test('a hero who has reached the caves travels from the Hall\'s waypoint st
   assert.deepEqual(ofType(events, 'zone_changed'), [{ type: 'zone_changed', from: 'hall_of_time', to: 'under_hall' }]);
   assert.equal(onWaypoint(world), true);
   assert.ok(isWalkable(world.grid, world.player.pos.x, world.player.pos.z));
-  assert.deepEqual(world.respawn, { type: 'waypoint' });
+  assert.deepEqual(world.player.respawn, { type: 'waypoint' });
   const back: WorldEvent[] = stepWorld(world, [{ type: 'teleport', zone: 'hall_of_time' }], DT);
   assert.deepEqual(ofType(back, 'zone_changed'), [{ type: 'zone_changed', from: 'under_hall', to: 'hall_of_time' }]);
 });

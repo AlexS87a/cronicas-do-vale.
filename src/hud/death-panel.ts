@@ -25,13 +25,13 @@ const CHOICES: readonly ChoiceButton[] = [
 ];
 
 function causeText(world: World): string {
-  const death = world.death;
+  const death = world.player.death;
   if (death === null) return '';
   return `Slain by ${inSentence(death.killer)} with ${death.skill}`;
 }
 
 function costText(world: World): string {
-  const death = world.death;
+  const death = world.player.death;
   if (death === null || death.xpLost <= 0) return '';
   return `${death.xpLost.toLocaleString('en-US')} experience lost`;
 }
@@ -84,7 +84,7 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
 
   return {
     update(world: World): void {
-      const fallen: boolean = !world.player.alive && world.death !== null;
+      const fallen: boolean = !world.player.alive && world.player.death !== null;
       if (fallen) {
         setText(cause, causeText(world), false);
         const lost: string = costText(world);

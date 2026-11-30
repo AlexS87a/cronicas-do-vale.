@@ -79,7 +79,7 @@ void test('a rival hero who falls is not booked as the primary hero dying', (): 
   stepWorld(world, [{ type: 'skill', slot: 0, aim: rival.pos, targetId: null }], DUEL.dt);
   for (let step: number = 1; step < DUEL.swingSteps; step += 1) stepWorld(world, [], DUEL.dt);
   assert.equal(rival.alive, false);
-  assert.equal(world.death, null);
+  assert.equal(world.player.death, null);
   assert.equal(world.player.xp, xp);
 });
 

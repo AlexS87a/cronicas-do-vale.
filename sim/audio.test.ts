@@ -116,20 +116,20 @@ void test('a kill while the streak holds a tier adds that tier\'s layer, pitched
   const thrall: MonsterState = monster(world, 'mended');
   const death: WorldEvent = { type: 'death', actorId: thrall.id, team: 'monster', pos: thrall.pos, direction: AWAY };
   const pitches: number[] = content.tailwind.tiers.map((_tier: unknown, index: number): number => {
-    world.tailwind.tier = index + 1;
+    world.player.tailwind.tier = index + 1;
     const layer: SoundCue = must(cuesForEvent(audio, world, death)[1], `tier ${index + 1} layer`);
     return must(layer.pitch, 'pitch').min;
   });
   assert.ok(pitches.every((pitch: number, index: number): boolean => index === 0 || pitch > (pitches[index - 1] ?? 0)), pitches.join(' '));
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'death', actorId: world.player.id, team: 'player', pos: world.player.pos, direction: AWAY })), ['hero_death']);
-  world.tailwind.tier = 0;
+  world.player.tailwind.tier = 0;
   assert.deepEqual(sounds(cuesForEvent(audio, world, death)), ['bones_collapse']);
 });
 
 void test('every tier rises with its own sound, a streak that fades falls softly and one ended by death is silent', (): void => {
   const world: World = fresh();
-  for (let tier: number = 1; tier <= content.tailwind.tiers.length; tier += 1) assert.ok(cuesForEvent(audio, world, { type: 'tailwind_rise', tier, points: 0 }).length > 0, `tier ${tier}`);
-  const end = (reason: 'faded' | 'left' | 'fell'): string[] => sounds(cuesForEvent(audio, world, { type: 'tailwind_end', reason, best: 3, points: 20, kills: 12, xp: 0, gold: 0 }));
+  for (let tier: number = 1; tier <= content.tailwind.tiers.length; tier += 1) assert.ok(cuesForEvent(audio, world, { type: 'tailwind_rise', hero: world.player.id, tier, points: 0 }).length > 0, `tier ${tier}`);
+  const end = (reason: 'faded' | 'left' | 'fell'): string[] => sounds(cuesForEvent(audio, world, { type: 'tailwind_end', hero: world.player.id, reason, best: 3, points: 20, kills: 12, xp: 0, gold: 0 }));
   assert.ok(end('faded').length > 0);
   assert.deepEqual(end('fell'), []);
   assert.deepEqual(end('left'), []);
@@ -156,9 +156,9 @@ void test('drops sound at the loot by rarity and pickups sound at the hero by ki
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'drop', ground: gold })), ['coin_drop']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'drop', ground: rare })), ['item_drop_rare']);
   assert.deepEqual(cuesForEvent(audio, world, { type: 'drop', ground: rare })[0]?.position, rare.pos);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', ground: gold })), ['coin_pickup']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', ground: rare })), ['item_metal']);
-  assert.equal(cuesForEvent(audio, world, { type: 'pickup', ground: rare })[0]?.position, null);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', hero: world.player.id, ground: gold })), ['coin_pickup']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', hero: world.player.id, ground: rare })), ['item_metal']);
+  assert.equal(cuesForEvent(audio, world, { type: 'pickup', hero: world.player.id, ground: rare })[0]?.position, null);
 });
 
 void test('level ups, surges, notices and footsteps have sounds, and bookkeeping events do not', (): void => {
@@ -183,7 +183,7 @@ void test('quests, waypoints, flasks, respawns and cleared surges have sounds', 
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_advanced', quest: 'q', objective: 'o' })), ['quest_update']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_completed', quest: 'q' })), ['quest_update']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'waypoint_unlocked', zone: 'z' })), ['waypoint_attune', 'shimmer_faint']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'player_respawn' })), ['swell_slow']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'player_respawn', hero: world.player.id })), ['swell_slow']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'surge_cleared', surge: 1, delay: 3 })), ['shimmer_faint']);
 });
 

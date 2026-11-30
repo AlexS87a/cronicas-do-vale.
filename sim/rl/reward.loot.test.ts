@@ -8,7 +8,7 @@ const PLAYER: number = 1;
 const RARE_WORTH: number = 1.75;
 
 function picked(content: GroundItem['content']): WorldEvent {
-  return { type: 'pickup', ground: { id: 40, pos: { x: 0, z: 0 }, from: { x: 0, z: 0 }, content, find: null, age: 0, kept: false } };
+  return { type: 'pickup', hero: 1, ground: { id: 40, pos: { x: 0, z: 0 }, from: { x: 0, z: 0 }, content, find: null, age: 0, kept: false } };
 }
 
 function inputs(calm: boolean, worth: number): RewardInputs {

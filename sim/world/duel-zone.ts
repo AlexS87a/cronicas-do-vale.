@@ -11,7 +11,7 @@ export function leaveDuel(world: World): void {
   const from: string = world.zone.id;
   if (!world.player.alive) {
     revive(world);
-    world.events.push({ type: 'player_respawn' });
+    world.events.push({ type: 'player_respawn', hero: world.player.id });
   }
   enterZone(world, home, { type: 'exit', exit: duel.home.exit }, true);
   world.events.push({ type: 'zone_changed', from, to: home.id });

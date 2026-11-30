@@ -117,6 +117,9 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
     powers: emptyPowerState(),
     momentum: { skill: null, value: 0, quiet: 0 },
     leech: { at: 0, taken: 0 },
+    death: null,
+    respawn: { type: 'start' },
+    tailwind: calmTailwind(),
   };
 }
 
@@ -162,12 +165,11 @@ export function createWorld(content: Content, options: WorldOptions): World {
   const visited: string[] = save === null ? [] : save.visited.filter((id: string): boolean => content.zones.has(id));
   if (!visited.includes(zone.id)) visited.push(zone.id);
   const player: PlayerState = freshPlayer(content, save, options.hero ?? null);
+  player.respawn = respawn;
   const world: World = {
     content,
     zone,
     grid: zoneGrid(content, zone),
-    respawn,
-    death: null,
     visited,
     rng: createRng(options.seed),
     time: 0,
@@ -233,7 +235,6 @@ export function createWorld(content: Content, options: WorldOptions): World {
     escort: null,
     portal: portalFromSave(save?.portal ?? null),
     run: save === null ? emptyRun() : copyRun(save.run),
-    tailwind: calmTailwind(),
   };
   placePlayer(world);
   beginVoid(world, 'first');

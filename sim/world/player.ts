@@ -37,7 +37,7 @@ import { readPage } from './story.ts';
 import { chooseGait } from '../gait.ts';
 import type { GaitChoice } from '../gait.ts';
 import { chooseHero, HERO, heroRig } from '../hero.ts';
-import { stepWaypoints, teleport } from './waypoints.ts';
+import { restAtWaypoint, stepWaypoints, teleport } from './waypoints.ts';
 import { findExit, stepCheckpoints, travelThrough } from './zones.ts';
 import { exitWaits } from './scene.ts';
 import type { PortalEnd } from './portal-types.ts';
@@ -45,6 +45,7 @@ import { sameFloor } from './floors.ts';
 import { goThrough, portalEndHere, stepChannel, useItem } from './portal.ts';
 import { readyBenchHero } from './bench-hero.ts';
 import { isPrimary } from './heroes.ts';
+import { isMember } from './party.ts';
 
 const PLAYER = {
   moveDeadZone: 0.7,
@@ -59,6 +60,7 @@ const PLAYER = {
   spawnAhead: 7,
 } as const;
 
+const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn']);
 const HERO_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['flask', 'hold', 'steer', 'move', 'walk', 'stop', 'skill']);
 
 const STEERING: Steering = {
@@ -309,8 +311,12 @@ function cutByDodge(player: PlayerState, command: Command | null): boolean {
   return skill !== undefined && dodgesAtOnce(skill, command.targetId !== null) && canDash(player) && blockedReason(player, skill) === null;
 }
 
+function mayCommand(world: World, player: PlayerState, command: Command): boolean {
+  return isPrimary(world, player) || HERO_COMMANDS.has(command.type) || (isMember(world, player) && MEMBER_COMMANDS.has(command.type));
+}
+
 export function handleCommand(world: World, player: PlayerState, command: Command): void {
-  if (!isPrimary(world, player) && !HERO_COMMANDS.has(command.type)) return;
+  if (!mayCommand(world, player, command)) return;
   switch (command.type) {
     case 'equip':
       equipFromInventory(world, command.inventoryIndex);
@@ -346,7 +352,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       replayDialogue(world);
       return;
     case 'respawn':
-      respawnPlayer(world, command.choice);
+      respawnPlayer(world, command.choice, player);
       return;
     case 'leave_duel':
       leaveDuel(world);
@@ -667,7 +673,7 @@ export function stepPlayer(world: World, player: PlayerState, dt: number): void 
   if (player.action === null) {
     stepIntent(world, player, dt);
     if (!isBusy(player) && !beingKnocked(player) && player.root <= 0 && player.tempo > 0 && player.path.length > 0) {
-      const step: SteerStep = steerAlong(world.grid, player, player.path, player.stats.moveSpeed * tailwindPace(world) * player.tempo * dt, dt, heroSteering(world));
+      const step: SteerStep = steerAlong(world.grid, player, player.path, player.stats.moveSpeed * tailwindPace(world, player) * player.tempo * dt, dt, heroSteering(world));
       const stuck: boolean = step.tried > PLAYER.stuckStep && step.moved <= PLAYER.stuckStep;
       player.moving = !stuck && (player.path.length > 0 || step.moved > PLAYER.stuckStep);
       if (stuck) {
@@ -675,12 +681,13 @@ export function stepPlayer(world: World, player: PlayerState, dt: number): void 
         player.repathTimer = PLAYER.repathInterval;
       } else if (player.path.length === 0) player.repathTimer = 0;
     }
-  } else if (glide(world.grid, player, player.action === previous ? dt : afterLanding, world.content.player.turnRate, tailwindPace(world))) player.moving = true;
+  } else if (glide(world.grid, player, player.action === previous ? dt : afterLanding, world.content.player.turnRate, tailwindPace(world, player))) player.moving = true;
   player.walked = player.moving ? { x: player.pos.x - startX, z: player.pos.z - startZ } : { x: 0, z: 0 };
   if (player.moving && player.action?.skill.press?.type !== 'travel') emitSteps(world, player, Math.hypot(player.pos.x - startX, player.pos.z - startZ));
   else player.stridePhase = PLAYER.firstStepFraction;
-  if (!isPrimary(world, player)) return;
+  if (!isMember(world, player)) return;
   collectGold(world, player);
-  stepCheckpoints(world);
-  stepWaypoints(world);
+  stepCheckpoints(world, player);
+  if (isPrimary(world, player)) stepWaypoints(world);
+  else restAtWaypoint(world, player);
 }

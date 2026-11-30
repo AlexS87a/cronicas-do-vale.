@@ -54,7 +54,7 @@ void test('an item counts as one drop, however often the hero puts it down again
   assert.ok(item !== null);
   world.events = [];
   const ground: GroundItem = dropOnGround(world, world.player.pos, { kind: 'item', item });
-  world.events.push({ type: 'pickup', ground });
+  world.events.push({ type: 'pickup', hero: world.player.id, ground });
   world.player.inventory[0] = item;
   dropFromInventory(world, 0);
   const owned: ItemInstance | null = world.player.equipped.weapon;

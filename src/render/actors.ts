@@ -586,7 +586,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             for (const id of event.monsterIds) viewOf(id)?.flinch(event.time);
             break;
           case 'player_respawn':
-            playerView.revive();
+            viewOf(event.hero)?.revive();
             break;
           case 'character_changed':
             dressHero(current);

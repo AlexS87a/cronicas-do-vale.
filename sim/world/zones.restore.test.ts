@@ -98,7 +98,7 @@ void test('a hero who falls away and rises in the Hideout stands there at full l
   world.player.alive = false;
   world.player.life = 0;
   world.player.mana = 0;
-  world.death = { killer: 'test', skill: 'test', elapsed: CONTENT.player.respawnDelay, xpLost: 0 };
+  world.player.death = { killer: 'test', skill: 'test', elapsed: CONTENT.player.respawnDelay, xpLost: 0 };
   respawnPlayer(world, 'town');
   assert.equal(world.zone.id, townZone(CONTENT).id);
   assertFull(world);

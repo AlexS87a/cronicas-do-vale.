@@ -9,6 +9,18 @@ export function partyMembers(world: World): PlayerState[] {
   return world.heroes.filter((hero: PlayerState): boolean => party.members.includes(hero.id));
 }
 
+export function isMember(world: World, hero: PlayerState): boolean {
+  return partyMembers(world).includes(hero);
+}
+
+export function othersStand(world: World, hero: PlayerState): boolean {
+  return partyMembers(world).some((other: PlayerState): boolean => other !== hero && other.alive);
+}
+
+export function carrierOf(world: World, hero: PlayerState): PlayerState {
+  return world.party === null ? world.player : hero;
+}
+
 export function rewardedHeroes(world: World, at: ReadonlyVec2): PlayerState[] {
   if (world.party === null) return [world.player];
   const range: number = world.content.world.party.range;

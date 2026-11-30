@@ -59,8 +59,8 @@ export function createTailwindGlow(deps: TailwindGlowDeps): TailwindGlow {
   };
 
   const kill = (event: Extract<WorldEvent, { type: 'death' }>, world: World): void => {
-    const def: TailwindTier | null = tierOf(world, world.tailwind.tier);
-    const count: number = killSparks(world.tailwind.tier, deps.soft());
+    const def: TailwindTier | null = tierOf(world, world.player.tailwind.tier);
+    const count: number = killSparks(world.player.tailwind.tier, deps.soft());
     if (def === null || count === 0) return;
     deps.spray(event.pos.x, 1, event.pos.z, deps.colorOf(def.color), count, KILL_SPRAY);
   };
@@ -78,12 +78,12 @@ export function createTailwindGlow(deps: TailwindGlowDeps): TailwindGlow {
   return {
     handle(event: WorldEvent, world: World): void {
       if (event.type === 'death' && event.team === 'monster') kill(event, world);
-      else if (event.type === 'tailwind_rise') rise(world, event.tier);
-      else if (event.type === 'tailwind_end') fall(event, world);
+      else if (event.type === 'tailwind_rise' && event.hero === world.player.id) rise(world, event.tier);
+      else if (event.type === 'tailwind_end' && event.hero === world.player.id) fall(event, world);
     },
     update(dt: number, world: World): void {
       const tiers: readonly TailwindTier[] = world.content.tailwind.tiers;
-      strength = stepGlow(strength, glowTarget(world.tailwind.tier, tiers.length, deps.soft()), dt);
+      strength = stepGlow(strength, glowTarget(world.player.tailwind.tier, tiers.length, deps.soft()), dt);
       const top: TailwindTier | undefined = tiers[tiers.length - 1];
       if (warmth === null) {
         if (strength <= 0 || top === undefined) return;

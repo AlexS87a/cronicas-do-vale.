@@ -1,5 +1,6 @@
 import type { Work } from '../work.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
+import { partyMembers } from './party.ts';
 import { endTailwind } from './tailwind.ts';
 import { restoreDuelGear, wearDuelKit } from './duel-gear.ts';
 import { ContentError } from '../content/read.ts';
@@ -90,10 +91,9 @@ export function respawnPosition(zone: ZoneDef, respawn: RespawnPoint): Vec2 {
   return { x: anchor.x, z: anchor.z };
 }
 
-export function placePlayer(world: World): void {
-  const player: PlayerState = world.player;
-  const anchor: Vec2 = respawnPosition(world.zone, world.respawn);
-  player.pos = nearestWalkable(world.grid, anchor, standingRoom(world.zone, world.respawn)) ?? anchor;
+export function placePlayer(world: World, player: PlayerState = world.player): void {
+  const anchor: Vec2 = respawnPosition(world.zone, player.respawn);
+  player.pos = nearestWalkable(world.grid, anchor, standingRoom(world.zone, player.respawn)) ?? anchor;
   player.knock = { x: 0, z: 0 };
   player.knockGrace = 0;
   player.intent = { type: 'idle' };
@@ -111,7 +111,7 @@ function restoreOnEntry(player: PlayerState): void {
 export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, keepRun: boolean = false): void {
   if (world.zone.duel !== null) world.heroes.splice(0, world.heroes.length, world.player);
   restoreDuelGear(world);
-  endTailwind(world, 'left');
+  for (const hero of partyMembers(world)) endTailwind(world, 'left', hero);
   parkZone(world);
   closeDialogue(world, false);
   world.scene = null;
@@ -132,12 +132,12 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   world.surgeTimer = null;
   world.zone = zone;
   world.grid = zoneGrid(world.content, zone);
-  world.respawn = respawn;
+  for (const hero of partyMembers(world)) hero.respawn = respawn;
   settleRunZone(world, keepRun);
   world.shift = { x: 0, z: 0 };
   const arrival: VoidArrival = world.visited.includes(zone.id) ? 'return' : 'first';
   if (arrival === 'first') world.visited.push(zone.id);
-  placePlayer(world);
+  for (const hero of partyMembers(world)) placePlayer(world, hero);
   if (zone.restoresOnEntry && world.player.alive) restoreOnEntry(world.player);
   beginVoid(world, arrival);
   for (const item of carried) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
@@ -174,12 +174,11 @@ export function travelThrough(world: World, exit: ZoneExit): void {
   world.events.push({ type: 'zone_changed', from, to: target.id });
 }
 
-export function stepCheckpoints(world: World): void {
-  const player: PlayerState = world.player;
+export function stepCheckpoints(world: World, player: PlayerState = world.player): void {
   for (const checkpoint of world.zone.checkpoints) {
-    if (world.respawn.type === 'checkpoint' && world.respawn.checkpoint === checkpoint.id) continue;
+    if (player.respawn.type === 'checkpoint' && player.respawn.checkpoint === checkpoint.id) continue;
     if (distance(player.pos, checkpoint) > checkpoint.radius) continue;
-    world.respawn = { type: 'checkpoint', checkpoint: checkpoint.id };
-    world.events.push({ type: 'checkpoint', checkpoint: checkpoint.id, pos: { x: checkpoint.x, z: checkpoint.z } });
+    player.respawn = { type: 'checkpoint', checkpoint: checkpoint.id };
+    world.events.push({ type: 'checkpoint', hero: player.id, checkpoint: checkpoint.id, pos: { x: checkpoint.x, z: checkpoint.z } });
   }
 }

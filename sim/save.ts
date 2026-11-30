@@ -120,7 +120,7 @@ export function toSave(world: World): SaveData {
     surge: world.surge,
     nextItemUid: world.nextItemUid,
     zone: world.zone.duel?.home.zone ?? world.zone.id,
-    respawn: world.zone.duel === null ? world.respawn : { type: 'exit', exit: world.zone.duel.home.exit },
+    respawn: world.zone.duel === null ? world.player.respawn : { type: 'exit', exit: world.zone.duel.home.exit },
     visited: [...world.visited],
     heard: [...world.heard],
     quests: { ...world.quests },

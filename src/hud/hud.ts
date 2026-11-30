@@ -345,7 +345,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
       party?.update(Date.now());
       fps.frame(performance.now(), view);
       globes.update(world.player, dt);
-      tailwind.update(world.tailwind, world.content.tailwind, dt);
+      tailwind.update(world.player.tailwind, world.content.tailwind, dt);
       api.auction?.watch(Date.now(), world.service?.kind === 'auction');
       globes.setWaiting(waitingCue(api.auction?.waitingGold() ?? 0));
       flasks.update(world.player);
@@ -391,7 +391,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             if (event.targetId === api.world.player.id) globes.mendLife();
             break;
           case 'tailwind_end':
-            tailwind.spent(event.best, event.points, event.xp, event.gold);
+            if (event.hero === api.world.player.id) tailwind.spent(event.best, event.points, event.xp, event.gold);
             break;
           case 'skill_start':
             if (event.actorId === api.world.player.id) skillBar.press(event.skill.id);
@@ -406,7 +406,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             barks.clear();
             break;
           case 'checkpoint':
-            banners.show('Checkpoint', null, 'checkpoint');
+            if (event.hero === api.world.player.id) banners.show('Checkpoint', null, 'checkpoint');
             break;
           case 'armed': {
             const armed: ArmedLine = armedLine(api.world.content, event.group, event.base, event.where);
@@ -466,6 +466,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             refreshOpen('tree');
             break;
           case 'notice':
+            if (event.hero !== undefined && event.hero !== api.world.player.id) break;
             if (event.reason === 'inventory_full') bagFull.show();
             else notices.show(event.reason);
             if (event.reason === 'flask_empty') flasks.refused(api.world.player);
@@ -477,6 +478,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             characterChanged = true;
             break;
           case 'pickup': {
+            if (event.hero !== api.world.player.id) break;
             refreshOpen('inventory');
             const line: string | null = pickupLine(api.world.content, event.ground);
             if (line !== null) {

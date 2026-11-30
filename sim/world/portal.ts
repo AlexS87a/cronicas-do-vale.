@@ -55,7 +55,7 @@ export function closePortal(world: World): void {
 export function openPortal(world: World, reach: number): void {
   closePortal(world);
   const pos: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
-  world.portal = { zone: world.zone.id, pos, respawn: world.respawn, reach, kept: null };
+  world.portal = { zone: world.zone.id, pos, respawn: world.player.respawn, reach, kept: null };
   mark(world, 'opened', world.zone.id, pos);
 }
 

@@ -93,7 +93,7 @@ export function placeState(world: World, ref: PlaceRef): PlaceState {
     case 'waypoint':
       return { shown: true, open: true, awake: world.waypoints.includes(world.zone.id), busy: false };
     case 'checkpoint':
-      return { shown: true, open: true, awake: world.respawn.type === 'checkpoint' && world.respawn.checkpoint === ref.checkpoint, busy: false };
+      return { shown: true, open: true, awake: world.player.respawn.type === 'checkpoint' && world.player.respawn.checkpoint === ref.checkpoint, busy: false };
     case 'exit': {
       const exit: ZoneExit | null = exitOf(world, ref);
       if (exit === null) return { shown: false, open: false, awake: false, busy: false };

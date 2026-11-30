@@ -242,7 +242,7 @@ void test('a run lasts through death and the thread home, and ends on walking ou
   const world: World = atTable(100000, 6);
   setOut(world, { zone: CAVE, pins: [pin('swift')] });
   world.player.alive = false;
-  world.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
+  world.player.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
   respawnPlayer(world, 'checkpoint');
   assert.equal(world.player.alive, true);
   assert.equal(world.zone.id, CAVE);
@@ -255,7 +255,7 @@ void test('a run lasts through death and the thread home, and ends on walking ou
   assert.equal(world.zone.id, CAVE);
   assert.notEqual(world.run.active, null);
   world.player.alive = false;
-  world.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
+  world.player.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
   respawnPlayer(world, 'town');
   assert.equal(world.zone.id, content.world.town);
   assert.notEqual(world.run.active, null);

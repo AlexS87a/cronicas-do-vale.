@@ -2,6 +2,7 @@ import type { Vec2 } from '../math.ts';
 import type { SaveData } from '../save.ts';
 import { refreshHero } from './character.ts';
 import { freshPlayer } from './create.ts';
+import { endTailwind } from './tailwind.ts';
 import type { GroundItem, PartyState, PlayerState, World } from './types.ts';
 
 export function joinParty(world: World, save: SaveData | null, at: Vec2): PlayerState {
@@ -20,6 +21,8 @@ export function joinParty(world: World, save: SaveData | null, at: Vec2): Player
 export function leaveParty(world: World, heroId: number): void {
   const party: PartyState | null = world.party;
   if (party === null || heroId === world.player.id) return;
+  const leaver: PlayerState | undefined = world.heroes.find((hero: PlayerState): boolean => hero.id === heroId);
+  if (leaver !== undefined) endTailwind(world, 'left', leaver);
   party.members.splice(0, party.members.length, ...party.members.filter((id: number): boolean => id !== heroId));
   world.heroes.splice(0, world.heroes.length, ...world.heroes.filter((hero: PlayerState): boolean => hero.id !== heroId));
   for (const ground of world.ground.filter((item: GroundItem): boolean => item.owner === heroId)) delete ground.owner;

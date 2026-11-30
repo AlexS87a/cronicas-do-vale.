@@ -37,7 +37,7 @@ import { holdLine, openScale, rouseKeepers, strike } from './count.ts';
 import type { ActionState, Actor, BrandState, BurnState, GuardOutcome, ItemInstance, MonsterState, Offence, PlayerState, Team, World } from './types.ts';
 import { sameFloor } from './floors.ts';
 import { findHero } from './heroes.ts';
-import { lootOwner, partyXpTimes, rewardedHeroes } from './party.ts';
+import { carrierOf, lootOwner, partyXpTimes, rewardedHeroes } from './party.ts';
 
 export const COMBAT = {
   guardedKnockback: 0.2,
@@ -174,9 +174,9 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   target.deadTime = 0;
   world.events.push({ type: 'death', actorId: target.id, team: teamOf(target), pos: { x: target.pos.x, z: target.pos.z }, direction: { x: direction.x, z: direction.z } });
   if (target.kind === 'player') {
-    closeDialogue(world, false);
+    if (carrierOf(world, target) === world.player) closeDialogue(world, false);
     target.momentum = { skill: null, value: 0, quiet: 0 };
-    endTailwind(world, 'fell');
+    endTailwind(world, 'fell', carrierOf(world, target));
     target.intent = { type: 'idle' };
     target.path = [];
     target.buffered = EMPTY_BUFFER;
@@ -188,13 +188,12 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   killer.kills += 1;
   gainFlaskCharges(killer);
   const reward: RunReward = runReward(world);
-  const shares: TailwindShares = tailwindShares(world);
   const sharing: readonly PlayerState[] = rewardedHeroes(world, target.pos);
-  const golds: readonly number[] = sharing.map((hero: PlayerState): number => rollLoot(world, target, reward, shares.loot, hero));
-  const rate: number = (1 + reward.xp) * (1 + shares.xp) * partyXpTimes(world.content.world.party, sharing.length);
-  const gained: readonly number[] = sharing.map((hero: PlayerState): number => Math.round(killXp(world, target.def.xp, target.level, gapScale(world.content.player.xp.gap, hero.level, target.level)) * rate));
-  const own: number = sharing.indexOf(world.player);
-  feedTailwind(world, target, gained[own] ?? 0, golds[own] ?? 0);
+  const shares: readonly TailwindShares[] = sharing.map((hero: PlayerState): TailwindShares => tailwindShares(world, hero));
+  const golds: readonly number[] = sharing.map((hero: PlayerState, index: number): number => rollLoot(world, target, reward, shares[index]?.loot ?? 0, hero));
+  const together: number = partyXpTimes(world.content.world.party, sharing.length);
+  const gained: readonly number[] = sharing.map((hero: PlayerState, index: number): number => Math.round(killXp(world, target.def.xp, target.level, gapScale(world.content.player.xp.gap, hero.level, target.level)) * ((1 + reward.xp) * (1 + (shares[index]?.xp ?? 0)) * together)));
+  sharing.forEach((hero: PlayerState, index: number): void => feedTailwind(world, target, gained[index] ?? 0, golds[index] ?? 0, hero));
   sharing.forEach((hero: PlayerState, index: number): void => grantXp(world, gained[index] ?? 0, killReduction(world, target.level, hero), hero));
   riseFrom(world, target);
   settleCleared(world);
