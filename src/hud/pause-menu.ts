@@ -6,6 +6,9 @@ import type { GlitchSettingsStore } from '../glitch/glitch-settings.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { LINK_SET } from '../launch/link-set.ts';
 import type { OutboundLink } from '../launch/links.ts';
+import { readHeroName } from '../lobby/hero-name.ts';
+import { buildInviteUrl, copyToClipboard, INVITE_LINK } from '../party/invite-link.ts';
+import { createBrowserStore } from '../storage.ts';
 import { el, label } from './dom.ts';
 import { mountControls } from './settings-controls.ts';
 import type { ControlsPage } from './settings-controls.ts';
@@ -137,8 +140,26 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   button(main, 'pause-btn', 'Back to the game', resume);
   button(main, 'pause-btn', 'Settings', (): void => setView('settings'));
+  let rows: number = PAUSE_ROWS.base;
+  if (LINK_SET.share !== null) {
+    rows += 1;
+    let inviteReset: number = 0;
+    const copyPauseInvite = async (target: HTMLButtonElement): Promise<void> => {
+      const url: string | null = buildInviteUrl(LINK_SET.share, readHeroName(createBrowserStore()));
+      if (url === null || !(await copyToClipboard(url))) return;
+      target.textContent = 'Invite link copied';
+      window.clearTimeout(inviteReset);
+      inviteReset = window.setTimeout((): void => {
+        target.textContent = 'Invite a friend';
+      }, INVITE_LINK.copiedMs);
+    };
+    const inviteButton: HTMLButtonElement = button(main, 'pause-btn', 'Invite a friend', (): void => {
+      void copyPauseInvite(inviteButton);
+    });
+  }
   const feedback: (() => void) | null = hooks.feedback;
   if (feedback !== null) {
+    rows += 1;
     button(main, 'pause-btn', 'Feedback', (): void => {
       api.close();
       feedback();
@@ -157,7 +178,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     anchor.rel = 'noopener';
     anchor.textContent = link.label;
   }
-  card.style.setProperty('--pause-rows', String(feedback === null ? PAUSE_ROWS.base : PAUSE_ROWS.base + 1));
+  card.style.setProperty('--pause-rows', String(rows));
   card.classList.toggle('with-links', links.length > 0);
 
   const onKey = (event: KeyboardEvent): void => {

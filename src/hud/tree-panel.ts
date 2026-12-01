@@ -50,6 +50,7 @@ import { cardNode, CLOSED_CARD, glidesFrom, HIDDEN_PRESENCE, stepCard, stepPrese
 import type { CardEvent, CardPresence, CardState, CardWish } from './tree-card.ts';
 import { createTreeHead } from './tree-head.ts';
 import type { TreeHead } from './tree-head.ts';
+import { attachTreeShare } from './tree-share.ts';
 
 const CHART = {
   unit: TREE_NODES.unit,
@@ -83,7 +84,7 @@ interface NodeView {
 export function createTreePanel(parent: HTMLElement, context: HudContext, close: () => void): ChartPanel {
   const content = context.api.world.content;
   const element: HTMLDivElement = el('div', 'hud-panel left tree-panel', parent);
-  const { points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart }: TreeHead = createTreeHead(element, content.chart.title, close);
+  const { head, points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart }: TreeHead = createTreeHead(element, content.chart.title, close);
 
   const nodes: readonly SkillTreeNodeDef[] = content.skillTree;
   const bounds: ChartBounds = chartBounds(nodes);
@@ -522,6 +523,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     if (event.pointerType !== 'touch') sendCard({ type: 'point', node: null });
   });
 
+  const treeShare = attachTreeShare(head, viewport, content, () => context.api.world, views.map((view: NodeView) => ({ id: view.def.id, button: view.button })));
   wireTreeSearch(search, viewport, content, views.map((view: NodeView): SearchPlace => ({ id: view.def.id, button: view.button })), (id: string): void => {
     const node: SkillTreeNodeDef | undefined = byId.get(id);
     if (node === undefined) return;
@@ -603,6 +605,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       link.track.classList.toggle('closed', shut);
     }
     treeFar.remark();
+    treeShare.refresh();
     measureFoot();
     fillCard();
   };

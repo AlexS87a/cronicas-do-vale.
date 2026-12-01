@@ -33,6 +33,9 @@ import type { CopyGame } from '../copy/copy-game.ts';
 import { startCopyGame } from '../copy/copy-game.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
 import { createPartyFlow } from '../party/party-flow.ts';
+import { startInviteJoin } from '../party/invite-join.ts';
+import { createSessionStore } from '../party/invite-link.ts';
+import { readHeroName } from '../lobby/hero-name.ts';
 import type { PartyStanding } from '../party/party-model.ts';
 import { inParty, partyStanding } from '../party/party-model.ts';
 import type { OtherTarget } from '../render/others.ts';
@@ -108,6 +111,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     },
     party,
   );
+  const heroStore = createBrowserStore();
+  startInviteJoin({ live: server.live, party, store: createSessionStore(), selfName: (): string | null => readHeroName(heroStore), notify: (text: string): void => chat.notice(text) });
   const others: Others = createOthers({
     scene: parts.scene,
     library: parts.library,

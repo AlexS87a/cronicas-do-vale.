@@ -1,9 +1,14 @@
 import type { CopyPhase, PartyCopy } from '../copy/copy-flow.ts';
 import { joinShown, returnShown } from '../copy/copy-flow.ts';
+import { LINK_SET } from '../launch/link-set.ts';
+import { readHeroName } from '../lobby/hero-name.ts';
+import { buildInviteUrl, copyToClipboard, INVITE_LINK } from '../party/invite-link.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
 import type { PartyInvite, PartyState } from '../party/party-model.ts';
 import { firstInvite, invitedText, othersOf } from '../party/party-model.ts';
 import type { PartyMember } from '../party/party-protocol.ts';
+import { PARTY_LIMITS } from '../party/party-protocol.ts';
+import { createBrowserStore } from '../storage.ts';
 import type { HudContext } from './context.ts';
 import { el, label, setText } from './dom.ts';
 
@@ -62,6 +67,21 @@ export function mountParty(parent: HTMLElement, context: HudContext, flow: Party
   const head: HTMLDivElement = el('div', 'party-head', frame);
   const title: HTMLDivElement = label('party-title', PARTY_PANEL.title, head);
   const acts: HTMLDivElement = el('div', 'party-acts', head);
+  let copyReset: number = 0;
+  const inviteBtn: HTMLButtonElement | null = LINK_SET.share === null ? null : actButton(acts, 'Invite', 'party-copy-link');
+  const copyPartyInvite = async (): Promise<void> => {
+    if (inviteBtn === null) return;
+    const url: string | null = buildInviteUrl(LINK_SET.share, readHeroName(createBrowserStore()));
+    if (url === null || !(await copyToClipboard(url))) return;
+    inviteBtn.textContent = 'Copied';
+    window.clearTimeout(copyReset);
+    copyReset = window.setTimeout((): void => {
+      inviteBtn.textContent = 'Invite';
+    }, INVITE_LINK.copiedMs);
+  };
+  inviteBtn?.addEventListener('click', (): void => {
+    void copyPartyInvite();
+  });
   const back: HTMLButtonElement = actButton(acts, PARTY_PANEL.back, 'party-return');
   back.setAttribute('aria-hidden', 'true');
   back.tabIndex = -1;
@@ -145,6 +165,7 @@ export function mountParty(parent: HTMLElement, context: HudContext, flow: Party
       setText(row.level, levelText(member), true);
       setText(row.place, placeText(context, member), true);
     }
+    if (inviteBtn !== null) inviteBtn.hidden = state.members.length >= PARTY_LIMITS.size;
     frame.classList.toggle('shown', others.length > 0);
     showCopy();
   };

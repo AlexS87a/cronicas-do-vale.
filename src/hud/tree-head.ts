@@ -2,6 +2,7 @@ import { el, label } from './dom.ts';
 import { TREE_NODES } from './tree-nodes.ts';
 
 export interface TreeHead {
+  readonly head: HTMLDivElement;
   readonly points: HTMLDivElement;
   readonly pointCount: HTMLSpanElement;
   readonly pointWord: HTMLSpanElement;
@@ -50,5 +51,5 @@ export function createTreeHead(element: HTMLDivElement, title: string, close: ()
     event.stopPropagation();
     close();
   });
-  return { points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart };
+  return { head, points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart };
 }

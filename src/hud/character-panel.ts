@@ -12,6 +12,7 @@ import type { PlayerStats } from '../../sim/tally.ts';
 import type { World } from '../../sim/world/types.ts';
 import { countText, foundLines, ownFigures, playedText, recordLines } from './record-lines.ts';
 import type { FoundLine, RecordFigures, RecordLine } from './record-lines.ts';
+import { attachBuildShareButtons } from './tree-share.ts';
 
 const CHARACTER = {
   refreshInterval: 0.2,
@@ -162,6 +163,8 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
 
   label('cs-heading wide', 'Record', element);
   const recordList: HTMLDivElement = el('div', 'cs-record', element);
+  const shareRow: HTMLDivElement = el('div', 'cs-row', element);
+  attachBuildShareButtons(shareRow, (): World => context.api.world);
   let record: RecordFigures = ownRecord(context.api.world);
   const recordViews: RecordView[] = recordLines(record).map((entry: RecordLine): RecordView => {
     const holder: HTMLDivElement = el('div', 'cs-row', recordList);

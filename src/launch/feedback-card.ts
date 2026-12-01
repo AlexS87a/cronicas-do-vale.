@@ -13,6 +13,7 @@ export type CardMode = 'end' | 'ask';
 export interface CardHooks {
   readonly links: readonly OutboundLink[];
   readonly site: string | null;
+  readonly shareUrl?: () => string | null;
   readonly send: ((rating: Rating, text: string) => Promise<SendResult>) | null;
   readonly timers: Timers;
 }
@@ -24,8 +25,8 @@ export interface FeedbackCard {
 }
 
 const COPY: Readonly<Record<CardMode, { readonly title: string; readonly line: string; readonly done: string }>> = {
-  end: { title: 'End of the alpha', line: 'More is coming. How was it?', done: 'Keep playing' },
-  ask: { title: 'Feedback', line: 'What do you think of the alpha so far?', done: 'Close' },
+  end: { title: 'Act cleared', line: 'More lies ahead. How was the journey so far?', done: 'Keep playing' },
+  ask: { title: 'Feedback', line: 'How is The Lost Storm feeling so far?', done: 'Close' },
 };
 
 const NOTES: Readonly<Record<SendResult, string>> = {
@@ -69,15 +70,17 @@ function keepKeysInside(root: HTMLElement): void {
   root.addEventListener('keyup', stop);
 }
 
-function shareButton(row: HTMLParagraphElement, site: string): HTMLButtonElement {
+function shareButton(row: HTMLParagraphElement, resolveLink: () => string | null): HTMLButtonElement {
   const copy: HTMLButtonElement = el('button', 'fb-copy', row);
   copy.type = 'button';
-  el('span', 'fb-copy-idle', copy).textContent = 'Copy link';
+  el('span', 'fb-copy-idle', copy).textContent = 'Invite a friend';
   const copied: HTMLSpanElement = el('span', 'fb-copy-done', copy);
   copied.textContent = 'Copied';
   copied.setAttribute('aria-hidden', 'true');
   const copyLink = async (): Promise<void> => {
-    await navigator.clipboard.writeText(site);
+    const link: string | null = resolveLink();
+    if (link === null) return;
+    await navigator.clipboard.writeText(link);
     copy.classList.add('copied');
   };
   copy.addEventListener('click', (): void => {
@@ -142,7 +145,8 @@ export function createFeedbackCard(root: HTMLElement, name: string, hooks: CardH
     anchor.rel = 'noopener';
     anchor.textContent = link.id === 'discord' ? 'Join the Discord' : link.label;
   }
-  const copy: HTMLButtonElement | null = row === null || hooks.site === null ? null : shareButton(row, hooks.site);
+  const resolveShare: () => string | null = hooks.shareUrl ?? ((): string | null => hooks.site);
+  const copy: HTMLButtonElement | null = row === null || hooks.site === null ? null : shareButton(row, resolveShare);
   const done: HTMLButtonElement = el('button', 'fb-done', thanks);
   done.type = 'button';
   keepKeysInside(card);

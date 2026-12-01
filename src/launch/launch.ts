@@ -8,6 +8,13 @@ import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
 import { parseSyncRecord, SYNC_KEY } from '../backend/sync-record.ts';
 import { createBrowserStore } from '../storage.ts';
+import { readHeroName } from '../lobby/hero-name.ts';
+import { mountTitleInviteBanner } from '../party/invite-banner.ts';
+import { buildInviteUrl, captureInviteFromLocation, createSessionStore, INVITE_LINK, stripSearchParam } from '../party/invite-link.ts';
+import { discordLinkOf, dismissNudge, IDLE_NUDGE, readSeenNudges, stepNudge, writeSeenNudges } from './community-nudge.ts';
+import type { NudgeState } from './community-nudge.ts';
+import { createCommunityNudgeView } from './community-nudge-view.ts';
+import type { CommunityNudgeView } from './community-nudge-view.ts';
 import { feedbackBody, isSliceComplete, LAUNCH_KEY, readLaunchState, serializeLaunchState, takeEnd } from './alpha.ts';
 import type { CountedEvent, Device, FeedbackContext, LaunchState, Progress, Rating } from './alpha.ts';
 import { createAskView } from './ask-view.ts';
@@ -93,9 +100,17 @@ export function startLaunch(options: LaunchOptions): Launch {
     ask = spendAsk(ask);
     keepAskSpent(store);
   };
+  const inviteUrl = (): string | null => buildInviteUrl(LINK_SET.share, readHeroName(store));
+  const sessionStore: KeyValueStore = createSessionStore();
+  const pendingInviter: string | null = captureInviteFromLocation(window.location.search, sessionStore);
+  if (pendingInviter !== null) {
+    if (sessionStore.write(INVITE_LINK.storageKey, pendingInviter)) stripSearchParam(INVITE_LINK.param);
+    mountTitleInviteBanner(options.title, pendingInviter);
+  }
   const hooks: CardHooks = {
     links: LINK_SET.outbound,
     site: LINK_SET.share,
+    shareUrl: inviteUrl,
     timers: createBrowserTimers(),
     send:
       loop === null
@@ -108,6 +123,16 @@ export function startLaunch(options: LaunchOptions): Launch {
   const card: FeedbackCard = createFeedbackCard(options.hud, 'game', hooks);
   const titleCard: FeedbackCard | null = loop === null ? null : createFeedbackCard(options.title, 'title', hooks);
   const takeEndCard: (progress: Progress) => boolean = loop === null ? endOnDevice(store) : (progress: Progress): boolean => loop.takeEndCard(progress);
+  let nudge: NudgeState = { ...IDLE_NUDGE, seen: readSeenNudges(store) };
+  const nudgeView: CommunityNudgeView = createCommunityNudgeView(options.hud, {
+    inviteUrl,
+    discordHref: discordLinkOf(LINK_SET.outbound),
+    onDismiss: (): void => {
+      nudge = dismissNudge(nudge);
+      writeSeenNudges(store, nudge.seen);
+      nudgeView.show(null);
+    },
+  });
   const askView: AskView = createAskView(options.hud, {
     rate: (rating: Rating): void => {
       spend();
@@ -123,6 +148,12 @@ export function startLaunch(options: LaunchOptions): Launch {
     if (next.spent && !ask.spent) keepAskSpent(store);
     ask = next;
     askView.setShown(ask.visible);
+    const isCalm: boolean = calm(world.monsters, world.player.pos, world.time - world.glitch.lastFight);
+    const showNudge: boolean = onScreen && !ask.visible;
+    const nextNudge: NudgeState = stepNudge(nudge, { zone, level, endedActs: endedActs(world).size, onScreen: showNudge, calm: isCalm, dt: Math.min(LAUNCH.maxFrame, dt) });
+    if (nextNudge.seen.length !== nudge.seen.length) writeSeenNudges(store, nextNudge.seen);
+    nudge = nextNudge;
+    nudgeView.show(showNudge ? nudge.active : null);
   };
   let endTaken: boolean = false;
   let endWait: number = 0;

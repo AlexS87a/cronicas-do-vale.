@@ -4,6 +4,7 @@ import type { BoardRow, Leaderboard, LeaderboardResult } from '../backend/api.ts
 import { createLobbyApi } from '../backend/lobby-api.ts';
 import { acquisitionSource } from '../track/acquisition.ts';
 import type { AcquisitionSource } from '../track/acquisition.ts';
+import { sanitizeInviteName } from '../party/invite-link.ts';
 import { wireLeave } from './leave.ts';
 import { mountClips } from './clips.ts';
 import { mountHero } from './hero.ts';
@@ -64,10 +65,17 @@ const server: ServerUrl = readServerUrl(import.meta.env.VITE_SERVER_URL);
 const panel: HTMLElement | null = element('live', HTMLElement);
 if (server.kind === 'ok' && panel !== null) watch(panel, server.url);
 const source: AcquisitionSource | null = acquisitionSource(window.location.search);
-if (source !== null) {
+const incoming: URLSearchParams = new URLSearchParams(window.location.search);
+const hasJoin: boolean = incoming.has('join');
+const joinParam: string | null = sanitizeInviteName(incoming.get('join'));
+const hasBuild: boolean = incoming.has('build');
+const buildParam: string = (incoming.get('build') ?? '').trim();
+if (source !== null || hasJoin || hasBuild) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="/play/"]')) {
     const play: URL = new URL(link.href);
-    play.searchParams.set('utm_source', source);
+    if (source !== null) play.searchParams.set('utm_source', source);
+    if (hasJoin) play.searchParams.set('join', joinParam ?? '');
+    if (hasBuild) play.searchParams.set('build', buildParam);
     link.href = play.href;
   }
 }
