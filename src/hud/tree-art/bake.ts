@@ -29,21 +29,50 @@ export function greyPixels(data: Uint8ClampedArray): void {
   }
 }
 
-function blobUrl(canvas: HTMLCanvasElement): Promise<string | null> {
-  return new Promise<string | null>((resolve: (url: string | null) => void): void => {
-    canvas.toBlob((blob: Blob | null): void => resolve(blob === null ? null : URL.createObjectURL(blob)), ART_BAKE.type);
-  });
+type ArtPen = Pick<CanvasRenderingContext2D, 'drawImage' | 'getImageData' | 'putImageData'>;
+
+interface ArtCanvas {
+  readonly pen: ArtPen;
+  blob(): Promise<Blob | null>;
 }
 
-export async function bakeArt(source: string): Promise<BakedArt | null> {
-  const image: HTMLImageElement = new Image();
-  image.src = source;
+function offscreenCanvas(): ArtCanvas | null {
+  if (typeof OffscreenCanvas === 'undefined') return null;
+  try {
+    const canvas: OffscreenCanvas = new OffscreenCanvas(ART_BAKE.size, ART_BAKE.size);
+    const pen: OffscreenCanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: true });
+    if (pen === null) return null;
+    return { pen, blob: (): Promise<Blob | null> => canvas.convertToBlob({ type: ART_BAKE.type }).catch((): null => null) };
+  } catch {
+    return null;
+  }
+}
+
+function elementCanvas(): ArtCanvas | null {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   canvas.width = ART_BAKE.size;
   canvas.height = ART_BAKE.size;
   const pen: CanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: true });
   if (pen === null) return null;
+  return { pen, blob: (): Promise<Blob | null> => new Promise<Blob | null>((resolve: (blob: Blob | null) => void): void => canvas.toBlob(resolve, ART_BAKE.type)) };
+}
+
+function artCanvas(): ArtCanvas | null {
+  return offscreenCanvas() ?? elementCanvas();
+}
+
+async function blobUrl(canvas: ArtCanvas): Promise<string | null> {
+  const blob: Blob | null = await canvas.blob();
+  return blob === null ? null : URL.createObjectURL(blob);
+}
+
+export async function bakeArt(source: string): Promise<BakedArt | null> {
+  const image: HTMLImageElement = new Image();
+  image.src = source;
   try {
+    const canvas: ArtCanvas | null = artCanvas();
+    if (canvas === null) return null;
+    const { pen } = canvas;
     await image.decode();
     pen.drawImage(image, 0, 0, ART_BAKE.size, ART_BAKE.size);
     const colour: string | null = await blobUrl(canvas);
