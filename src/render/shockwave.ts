@@ -1,4 +1,5 @@
-import type { Color, Group, IUniform, Mesh } from 'three';
+import type { Group, IUniform, Mesh } from 'three';
+import { Color } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { glow, scorchMesh } from './effect-shapes.ts';
@@ -30,7 +31,15 @@ export const SHOCKWAVE = {
   shadeGrow: 1.1,
   sprayRays: 20,
   strikeReach: 0.8,
+  fireMinRadius: 0.25,
+  firePuffs: 10,
+  fireOut: 0.38,
+  fireHot: 0xffd27a,
+  fireSoot: 0xff8a30,
 } as const;
+
+const FIRE_HOT: Color = new Color(SHOCKWAVE.fireHot);
+const FIRE_SOOT: Color = new Color(SHOCKWAVE.fireSoot);
 
 export interface ShockwaveKit {
   readonly add: (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null) => void;
@@ -54,13 +63,26 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
     }
   };
 
+  const fireSlam = (x: number, z: number, radius: number, color: Color, skill: SkillDef, light: number): void => {
+    for (let step: number = 0; step < SHOCKWAVE.firePuffs; step += 1) {
+      const angle: number = (step / SHOCKWAVE.firePuffs) * Math.PI * 2 + Math.random() * 0.4;
+      const dirX: number = Math.sin(angle);
+      const dirZ: number = Math.cos(angle);
+      const out: number = radius * SHOCKWAVE.fireOut;
+      deps.spray(x + dirX * out, 0.2, z + dirZ * out, step % 2 === 0 ? FIRE_HOT : color, 1, { dirX, dirZ, spread: 0.45, speed: { min: radius * 0.6, max: radius * 1.4 }, lift: { min: 1.8, max: 4.4 }, life: { min: 0.25, max: 0.55 }, size: { min: 0.45, max: 0.95 }, gravity: -1.6, drag: 2.2, jitter: 0.35 });
+    }
+    if (skill.vfx.impact !== null && light > 0) deps.kit.impact(x, z, color, skill.vfx.impact, light, 0);
+  };
+
   return (x: number, z: number, radius: number, color: Color, skill: SkillDef): void => {
     const light: number = skill.vfx.light;
     const heft: number = SHOCKWAVE.dustFloor + (1 - SHOCKWAVE.dustFloor) * Math.min(1, light);
     const dustCount: number = light < 1 ? 1 : 2;
     const strength: number = SHOCKWAVE.waveStrength * (SHOCKWAVE.waveFloor + (1 - SHOCKWAVE.waveFloor) * Math.min(1, light));
     deps.shade(x, z, radius * SHOCKWAVE.shadeGrow);
-    const ring: boolean = skill.vfx.lightning !== null;
+    const lightning = skill.vfx.lightning;
+    const fiery: boolean = lightning === null && (skill.vfx.style === 'fire' || skill.burn !== null) && radius >= SHOCKWAVE.fireMinRadius;
+    const ring: boolean = lightning !== null || fiery;
     const look: GroundLightLook = ring ? { fill: SHOCKWAVE.waveFill, band: 1, width: radius * SHOCKWAVE.waveWidth, wobble: radius * SHOCKWAVE.waveWobble } : { fill: 1, band: 0, width: radius * SHOCKWAVE.patchWidth, wobble: radius * SHOCKWAVE.patchWobble, hollow: SHOCKWAVE.patchHollow, grain: SHOCKWAVE.patchGrain };
     const wave: GroundLight = createGroundLight(glow(color, SHOCKWAVE.waveGlow), { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, look);
     wave.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.05, z), z);
@@ -85,15 +107,16 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
       },
       null,
     );
-    const lightning = skill.vfx.lightning;
-    if (lightning === null) dustSlam(x, z, radius);
-    else deps.kit.skyStrike(x, z, color, lightning, radius * SHOCKWAVE.strikeReach, skill.vfx.impact, light, 0);
+    if (lightning !== null) deps.kit.skyStrike(x, z, color, lightning, radius * SHOCKWAVE.strikeReach, skill.vfx.impact, light, 0);
+    else if (fiery) fireSlam(x, z, radius, color, skill, light);
+    else dustSlam(x, z, radius);
+    const dustColor: Color = fiery ? FIRE_SOOT : deps.dust;
     for (let step: number = 0; step < SHOCKWAVE.sprayRays; step += 1) {
       const angle: number = (step / SHOCKWAVE.sprayRays) * Math.PI * 2 + Math.random() * 0.3;
       const dirX: number = Math.sin(angle);
       const dirZ: number = Math.cos(angle);
       deps.spray(x + dirX * 0.7, 0.25, z + dirZ * 0.7, color, 2, { dirX, dirZ, spread: 0.35, speed: { min: radius * 2.4, max: radius * 4.2 }, lift: { min: 0.3, max: 2.6 }, life: { min: 0.22, max: 0.5 }, size: { min: 0.22, max: 0.5 }, drag: 4.5 });
-      deps.spray(x + dirX * 1.1, 0.2, z + dirZ * 1.1, deps.dust, dustCount, { dirX, dirZ, spread: 0.6, speed: { min: radius * 0.9, max: radius * 1.7 }, lift: { min: 0.2, max: 1.4 }, life: { min: 0.35, max: 0.7 * heft }, size: { min: 1.6 * heft, max: 3.2 * heft }, gravity: 0.4, drag: 2.6, jitter: 0.6 });
+      deps.spray(x + dirX * 1.1, 0.2, z + dirZ * 1.1, dustColor, dustCount, { dirX, dirZ, spread: 0.6, speed: { min: radius * 0.9, max: radius * 1.7 }, lift: { min: 0.2, max: 1.4 }, life: { min: 0.35, max: 0.7 * heft }, size: { min: 1.6 * heft, max: 3.2 * heft }, gravity: fiery ? -0.5 : 0.4, drag: 2.6, jitter: 0.6 });
     }
     deps.spray(x, 0.4, z, color, 20, { speed: { min: 1, max: 5 }, lift: { min: 4, max: 12 }, life: { min: 0.25, max: 0.6 }, size: { min: 0.16, max: 0.36 } });
     deps.flashLight(x, 3, z, color, SHOCKWAVE.waveLight * light);

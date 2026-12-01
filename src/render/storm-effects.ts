@@ -11,6 +11,7 @@ import type { Actor, AreaState, EmpowerState, MonsterState, ProjectileState, Wor
 import { heldLook } from '../../sim/world/character.ts';
 import type { StunMarks } from './stun-marks.ts';
 import { createStunMarks } from './stun-marks.ts';
+import { renderBlink } from './blink-fx.ts';
 import { glow, groundArcs, lightningLine, skyBolt } from './effect-shapes.ts';
 import type { GroundLight, GroundLightForm, GroundLightLook } from './ground-light.ts';
 import { AURA_LIGHT, auraForm, auraLook } from './aura-light.ts';
@@ -142,7 +143,6 @@ interface BrandView {
   readonly mark: GroundLight;
 }
 
-const MIST: Color = new Color(0xc9d6e2);
 const WIND_DUST: Color = new Color(0x5d6b78);
 
 interface Spot {
@@ -267,55 +267,8 @@ export function createStormEffects(kit: StormKit): StormEffects {
     kit.flashLight(event.from.x, 1.5, event.from.z, color, 18);
   };
 
-  const shadowStep = (event: Extract<WorldEvent, { type: 'blink' }>, shadow: VfxShadow): void => {
-    const shade: Color = kit.colorOf(shadow.color);
-    const wake: Color = shade.clone().multiplyScalar(STORM_EFFECTS.veilWake);
-    const round: GroundLightForm = { kind: 'round', radius: STORM_EFFECTS.stepPool, inner: 0, arc: Math.PI * 2 };
-    for (const spot of [event.from, event.to]) {
-      const pool: GroundLight = createGroundLight(shade.clone().multiplyScalar(STORM_EFFECTS.poolTint), round, { fill: STORM_EFFECTS.poolFill, band: 0, width: STORM_EFFECTS.stepPool * STORM_EFFECTS.poolSoft, wobble: STORM_EFFECTS.stepPool * STORM_EFFECTS.poolWobble }, 'shade');
-      pool.mesh.position.set(spot.x, floorUp(spot.x, GROUND_LIGHT.height, spot.z), spot.z);
-      pool.setNow(shadow.strength);
-      pool.show(0);
-      kit.addObject(pool.mesh);
-      fading.push(pool);
-      kit.spray(spot.x, STORM_EFFECTS.wakeHeight, spot.z, wake, STORM_EFFECTS.stepMotes, { speed: { min: 0.3, max: 1.6 }, lift: { min: 0.4, max: 2 }, life: { min: 0.4, max: 0.8 }, size: { min: 0.4, max: 0.75 }, gravity: -0.4, drag: 1.5, jitter: 0.4 });
-    }
-    const span: number = Math.hypot(event.to.x - event.from.x, event.to.z - event.from.z);
-    const motes: number = Math.max(1, Math.ceil(span / STORM_EFFECTS.stepWakeEvery));
-    for (let mote: number = 0; mote <= motes; mote += 1) {
-      const along: number = mote / motes;
-      const x: number = event.from.x + (event.to.x - event.from.x) * along;
-      const z: number = event.from.z + (event.to.z - event.from.z) * along;
-      kit.spray(x, STORM_EFFECTS.stepWakeLift * Math.random(), z, wake, 1, { speed: { min: 0, max: 0.4 }, lift: { min: 0.2, max: 0.8 }, life: { min: 0.4, max: 0.8 }, size: { min: 0.45, max: 0.85 }, gravity: 0, drag: 1 });
-    }
-  };
-
-  const mistStep = (event: Extract<WorldEvent, { type: 'blink' }>, color: Color): void => {
-    for (const spot of [event.from, event.to]) {
-      kit.spray(spot.x, 0.9, spot.z, MIST, 26, { speed: { min: 0.4, max: 2.4 }, lift: { min: 0.2, max: 1.6 }, life: { min: 0.4, max: 0.9 }, size: { min: 0.8, max: 1.7 }, gravity: -0.6, drag: 2.4, jitter: 0.6 });
-    }
-    const lightning = event.skill.vfx.lightning;
-    if (lightning !== null) kit.kit.strike(placed(START, event.from, STORM_EFFECTS.blinkHeight), placed(END, event.to, STORM_EFFECTS.blinkHeight), color, lightning, 0);
-    else {
-      const streak = lightningLine(new Vector3(event.from.x, floorUp(event.from.x, STORM_EFFECTS.blinkHeight, event.from.z), event.from.z), new Vector3(event.to.x, floorUp(event.to.x, STORM_EFFECTS.blinkHeight, event.to.z), event.to.z), glow(color, 0.5), 0.15, 0.5);
-      kit.add(
-        streak,
-        STORM_EFFECTS.blinkTime,
-        (t: number): void => {
-          streak.material.opacity = (1 - t) * 0.5;
-        },
-        null,
-      );
-    }
-  };
-
   const onBlink = (event: Extract<WorldEvent, { type: 'blink' }>): void => {
-    const color: Color = kit.colorOf(event.skill.vfx.color);
-    const shadow: VfxShadow | null = event.skill.vfx.shadow;
-    if (shadow !== null) shadowStep(event, shadow);
-    else mistStep(event, color);
-    const delivery = event.skill.delivery;
-    if (delivery.type === 'blink' && delivery.radius > 0) kit.ring(event.to.x, event.to.z, delivery.radius, color, 0.35);
+    renderBlink(kit, fading, event);
   };
 
   const areaColor = (area: AreaState): Color => kit.colorOf(area.skill.vfx.color);

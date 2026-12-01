@@ -42,7 +42,7 @@ export function boltShape(style: VfxStyle, light: number): BoltShape {
   return {
     glow: PROJECTILE_VIEWS.dimFrom + (1 - PROJECTILE_VIEWS.dimFrom) * lit,
     girth,
-    length: style === 'orb' ? girth : PROJECTILE_VIEWS.shortFrom + (1 - PROJECTILE_VIEWS.shortFrom) * lit,
+    length: style === 'orb' || style === 'fire' ? girth : PROJECTILE_VIEWS.shortFrom + (1 - PROJECTILE_VIEWS.shortFrom) * lit,
   };
 }
 
@@ -92,9 +92,10 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     const tint: ShotTint | null = tintOf(projectile.id);
     const color: Color = tint?.glow ?? colorOf(vfx.color);
     const shape: BoltShape = boltShape(vfx.style, vfx.light);
-    const mesh: Mesh = vfx.style === 'firebird' ? firebirdMesh() : projectileMesh(vfx.style === 'orb' ? 'orb' : 'bolt', tint === null ? glow(color, shape.glow) : tintCore(tint.core, shape.glow));
+    const rounded: boolean = vfx.style === 'orb' || vfx.style === 'fire';
+    const mesh: Mesh = vfx.style === 'firebird' ? firebirdMesh() : projectileMesh(rounded ? 'orb' : 'bolt', tint === null ? glow(color, shape.glow) : tintCore(tint.core, shape.glow));
     mesh.scale.set(mesh.scale.x * shape.girth, mesh.scale.y * shape.girth, mesh.scale.z * shape.length);
-    if (tint !== null && vfx.style !== 'orb' && vfx.style !== 'firebird') mesh.add(orbHalo(tint.glow));
+    if (tint !== null && !rounded && vfx.style !== 'firebird') mesh.add(orbHalo(tint.glow));
     mesh.rotation.y = facingOf(projectile.direction);
     scene.add(mesh);
     const view: ProjectileView = { mesh, color };
