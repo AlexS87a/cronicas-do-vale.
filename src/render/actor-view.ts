@@ -1,6 +1,7 @@
 import type { AnimationAction, AnimationClip, Box3, Mesh, Object3D } from 'three';
 import { Color, LoopOnce, LoopRepeat, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { beatWings, firebirdMesh } from './firebird.ts';
+import { turnInWorld, turnRoot } from './root-turn.ts';
 import type { Contact, WakePose } from './wake-pose.ts';
 import { restOffset, restWeight, WAKE_POSE } from './wake-pose.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
@@ -77,16 +78,6 @@ export const ACTOR = {
 
 const UP: Vector3 = new Vector3(0, 1, 0);
 const SIDE: Vector3 = new Vector3(1, 0, 0);
-
-function turnInWorld(bone: Object3D, axis: Vector3, angle: number, spare: { readonly q: Quaternion; readonly turn: Quaternion; readonly v: Vector3 }): void {
-  const parent: Object3D | null = bone.parent;
-  if (parent === null || angle === 0) return;
-  parent.updateWorldMatrix(true, false);
-  parent.getWorldQuaternion(spare.q);
-  spare.v.copy(axis).applyQuaternion(spare.q.invert()).normalize();
-  spare.turn.setFromAxisAngle(spare.v, angle);
-  bone.quaternion.premultiply(spare.turn);
-}
 
 export type Chance = () => number;
 
@@ -390,8 +381,9 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         rig.model.visible = true;
       }
       rig.root.position.set(actor.pos.x, options.floor, actor.pos.z);
-      rig.root.rotation.x = 0;
-      rig.root.rotation.z = 0;
+      let turnX: number = 0;
+      let turnY: number = rig.root.rotation.y;
+      let turnZ: number = 0;
       centring = false;
       clock += dt;
       if (fading) {
@@ -406,7 +398,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         settled = sunk >= ACTOR.sinkLimit && !current.isRunning();
       } else if (lying) {
         rig.root.position.y = options.floor;
-        rig.root.rotation.y = yaw;
+        turnY = yaw;
       } else {
         rig.root.position.y = options.floor - (1 - options.rise) * ACTOR.riseDepth + liftAt(rig.def.lift, scale, null, clock);
         if (glance === null) yaw = turnToward(yaw, actor.facing, options.turnRate * dt * pace.value);
@@ -415,11 +407,11 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
           yaw = glance.from + angleBetween(glance.from, actor.facing) * easeInOut(1 - glance.left / glance.span);
           if (glance.left <= 0) glance = null;
         }
-        rig.root.rotation.y = yaw + turned;
+        turnY = yaw + turned;
         centring = hips !== null && holdSpinCentre(centre, spinPose !== null && spinPose.enabled ? spinPose.getEffectiveWeight() : 0);
         if (!centring && !spinning) spinPose = null;
         if (centring) {
-          const shift: ReadonlyVec2 = centreShift(centre, rig.root.rotation.y);
+          const shift: ReadonlyVec2 = centreShift(centre, turnY);
           rig.root.position.x += shift.x;
           rig.root.position.z += shift.z;
         }
@@ -452,12 +444,12 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         springTo(leanZ, spinning ? leanZ.target : 0);
         stepSpring(leanX, dt);
         stepSpring(leanZ, dt);
-        const body: number = rig.root.rotation.y;
-        rig.root.rotation.x = -knocked.lean + leanX.value * Math.sin(body) + leanZ.value * Math.cos(body);
-        rig.root.rotation.z = -(leanX.value * Math.cos(body) - leanZ.value * Math.sin(body));
+        turnX = -knocked.lean + leanX.value * Math.sin(turnY) + leanZ.value * Math.cos(turnY);
+        turnZ = -(leanX.value * Math.cos(turnY) - leanZ.value * Math.sin(turnY));
         lastKind = kind;
         if (oneShot <= 0 && flinchLeft <= 0) locomote(actor);
       }
+      turnRoot(rig.root, turnX, turnY, turnZ);
       springTo(pace, actor.held && !dead ? ACTOR.heldPace : 1);
       stepSpring(pace, dt);
       pace.value = clamped(pace.value, ACTOR.heldPace, 1);
