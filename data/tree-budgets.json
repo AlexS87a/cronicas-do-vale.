@@ -87,6 +87,50 @@
         "rangePercent": 2.76,
         "staggerPercent": 2.49
       }
+    },
+    {
+      "level": 60,
+      "stats": {
+        "armour add": 368,
+        "armour percent": 3.39,
+        "attackSpeed add": 1.28,
+        "critChance add": 0.55,
+        "critMultiplier add": 2.17,
+        "damageMax add": 26,
+        "damageMin add": 17,
+        "damagePercent add": 2.7,
+        "frostResist add": 1.24,
+        "lifeRegen add": 26,
+        "manaRegen add": 31.7,
+        "maxLife add": 706,
+        "maxLife percent": 0.1,
+        "maxMana add": 460,
+        "maxMana percent": 0.05,
+        "moveSpeed add": 0.05,
+        "moveSpeed percent": 1.55,
+        "stormResist add": 1.25
+      },
+      "skills": {
+        "areaPercent": 3.46,
+        "chains": 8,
+        "cooldownPercent": 1.99,
+        "damagePercent": 5.25,
+        "durationPercent": 4.09,
+        "echo": 1,
+        "forkLength": 5,
+        "knockbackPercent": 3.6,
+        "leech": 0.26,
+        "lifeOnHit": 12,
+        "manaCostPercent": 1.29,
+        "momentumCapPercent": 1.8,
+        "momentumGracePercent": 1.91,
+        "momentumSteadyPercent": 0.53,
+        "pierce": 7.5,
+        "projectiles": 4,
+        "pull": 6.5,
+        "rangePercent": 3,
+        "staggerPercent": 2.49
+      }
     }
   ]
 }

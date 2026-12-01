@@ -16,7 +16,7 @@ function placeFor(zone: ZoneDef, key: string): Place {
 void test('every zone with a waypoint stands a waypoint model on it', (): void => {
   for (const zone of content.zones.values()) {
     if (zone.waypoint === null) continue;
-    assert.equal(placeFor(zone, 'waypoint').kind.id, content.markers.roles.waypoint, zone.id);
+    assert.equal(placeFor(zone, 'waypoint').kind.id, zone.waypoint.marker ?? content.markers.roles.waypoint, zone.id);
   }
 });
 

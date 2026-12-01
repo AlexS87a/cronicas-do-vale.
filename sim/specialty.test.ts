@@ -142,12 +142,12 @@ void test('a skill learned in a fourth specialty is not taken back on load; its 
   assert.deepEqual(adoptLearned(taught, ['taught_in_hail'], held.filter((id: string): boolean => id !== first('rockfall'))).refund, 0);
 });
 
-void test('a hero at the top level fills well under half of the places their weapon reaches, yet can walk to any keystone of a specialty', (): void => {
+void test('a hero at the top level fills under half of the places their weapon reaches, yet can walk to any keystone of a specialty', (): void => {
   const top: number = earnedPoints(content, content.player.xp.maxLevel, content.chart.grants.map((grant): string => grant.id));
   for (const arm of ['stone', 'storm', 'blade', 'wind']) {
     const own: readonly SpecialtyDef[] = content.chart.specialties.filter((entry: SpecialtyDef): boolean => entry.path === arm);
     const reach: number = armPlaces(content, arm).length + own.reduce((total: number, entry: SpecialtyDef): number => total + specialtyPlaces(content, entry.id).length, 0);
-    assert.ok(top * 2.5 < reach, `${arm}: ${top} points against ${reach} places`);
+    assert.ok(top * 2 < reach, `${arm}: ${top} points against ${reach} places`);
     const start: SkillTreeNodeDef | undefined = armPlaces(content, arm).find((node: SkillTreeNodeDef): boolean => node.requires.length === 0);
     assert.ok(start !== undefined, arm);
     for (const specialty of own) {

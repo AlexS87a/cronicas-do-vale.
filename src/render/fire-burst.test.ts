@@ -51,11 +51,11 @@ void test('the blast flashes at once and is mostly gone a few tenths later', ():
 void test('Fire Burst blasts on the deepest hit and its flames flare on the crackles until the sound has died', (): void => {
   const fire: SkillDef = must(loadContent().skills.get('fire_burst'), 'fire_burst');
   const look: VfxBurn = must(fire.vfx.burn, 'fire burst look');
-  assert.ok(fire.windup >= 0.25 && fire.windup <= 0.3);
+  assert.equal(fire.windup, 0.2);
   const delivery = fire.delivery;
   assert.ok(delivery.type === 'area');
   const duration: number = delivery.duration;
-  assert.ok(Math.abs(fire.windup + duration - 1.58) < 0.05);
+  assert.ok(Math.abs(duration - 1.3) < 0.05);
   const last: VfxFlare = must(look.flares.at(-1), 'last flare');
   assert.ok(last.at < duration);
   const strengths: number[] = look.flares.map((flare: VfxFlare): number => flare.strength);

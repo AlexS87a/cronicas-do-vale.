@@ -18,7 +18,7 @@ export interface PaceBand {
 }
 
 export const LEVEL_PACE = {
-  levels: [20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48],
+  levels: [20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58],
   builds: ['glass', 'tank', 'caster', 'spinner'],
   skill: 'average',
   seeds: [1, 2],
@@ -28,6 +28,7 @@ export const LEVEL_PACE = {
   bands: [
     { from: 30, to: 40 },
     { from: 40, to: 50 },
+    { from: 50, to: 60 },
   ] satisfies readonly PaceBand[],
   tolerance: 1 / 3,
 } as const;

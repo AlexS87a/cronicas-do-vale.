@@ -506,6 +506,7 @@ export interface EncounterState {
   walked: number;
   moving: number;
   neared: boolean;
+  approached: boolean;
   pos: Vec2 | null;
   off: number;
   groundId: number | null;

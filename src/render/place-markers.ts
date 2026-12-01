@@ -5,8 +5,7 @@ import type { MarkerKind } from '../../sim/content/marker-types.ts';
 import type { Place, PlaceRef } from '../../sim/content/markers.ts';
 import { markerDressing, samePlace, zonePlaces } from '../../sim/content/markers.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
-import { allHold } from '../../sim/world/conditions.ts';
-import { exitShown } from '../../sim/world/exits.ts';
+import { exitAllowed, exitShown } from '../../sim/world/exits.ts';
 import { findExit } from '../../sim/world/zones.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { Spring } from '../hud/character-spring.ts';
@@ -97,7 +96,7 @@ export function placeState(world: World, ref: PlaceRef): PlaceState {
     case 'exit': {
       const exit: ZoneExit | null = exitOf(world, ref);
       if (exit === null) return { shown: false, open: false, awake: false, busy: false };
-      const open: boolean = allHold(world, exit.requires);
+      const open: boolean = exitAllowed(world, exit);
       const intent = world.player.intent;
       return { shown: exitShown(world, exit), open, awake: open, busy: intent.type === 'travel' && intent.exit === exit.id };
     }

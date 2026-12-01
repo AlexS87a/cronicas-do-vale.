@@ -16,7 +16,7 @@ function find(value: unknown, where: string): EncounterFind {
   const source: Fields = fields(value, where);
   const type: EncounterFind['type'] = choice(source, 'type', ['item', 'exit'] as const, where);
   if (type === 'exit') return { type, exit: text(source, 'exit', where) };
-  return { type, item: text(source, 'item', where), marker: source['marker'] === undefined ? 'none' : choice(source, 'marker', FIND_MARKERS, where), sets: storyFlags(source['sets'], `${where}.sets`), equip: source['equip'] === undefined ? false : flag(source, 'equip', where) };
+  return { type, ...(source['walkPast'] === undefined ? {} : { walkPast: storyFlags(source['walkPast'], `${where}.walkPast`) }), item: text(source, 'item', where), marker: source['marker'] === undefined ? 'none' : choice(source, 'marker', FIND_MARKERS, where), sets: storyFlags(source['sets'], `${where}.sets`), equip: source['equip'] === undefined ? false : flag(source, 'equip', where) };
 }
 
 function shorePoint(value: unknown, where: string): ShorePoint | null {

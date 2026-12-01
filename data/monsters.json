@@ -548,6 +548,554 @@
   {"id": "gust", "name": "Gust", "rig": "drifter", "bodyMaterial": "hide", "faction": "stormcallers", "scale": 1.05, "radius": 0.55, "life": 60, "damageMin": 5, "damageMax": 8, "moveSpeed": 1.6, "xp": 11, "aggroRadius": 12, "behaviour": {"type": "ranged", "preferredRange": 4, "retreatRange": 2, "lead": 0}, "skill": "gale_shove", "poise": {"knockback": 0.5, "stagger": 0.6}, "loot": {"goldChance": 0.55, "goldMin": 3, "goldMax": 9, "itemChance": 0.2}, "color": "#8fdcff", "tint": "#dce8f4", "gear": [], "wear": []},
   {"id": "the_seeker", "name": "Timekeeper", "rig": "timekeeper", "bodyMaterial": "flesh", "faction": "timekeepers", "scale": 1.6, "radius": 0.65, "life": 1800, "damageMin": 11, "damageMax": 15, "moveSpeed": 3.4, "xp": 480, "aggroRadius": 18, "behaviour": {"type": "chaser"}, "skill": "gate_replay", "summon": {"monster": "timekeeper_rank", "count": 2, "cooldown": 14, "limit": 4}, "loot": {"goldChance": 0, "goldMin": 0, "goldMax": 0, "itemChance": 0}, "color": "#d8b46a", "tint": "#fff4e6", "gear": ["keeper_blade"], "wear": ["keeper_robe", "lens_mask", "keeper_gloves"], "boss": {"title": "the Seeker", "phases": [{"below": 1, "skills": [{"skill": "seeker_sight", "weight": 3}, {"skill": "gate_replay", "weight": 2}, {"skill": "keeper_bind", "weight": 2}], "barks": []}, {"below": 0.66, "skills": [{"skill": "seeker_sight", "weight": 2}, {"skill": "gate_ring", "weight": 3}, {"skill": "keeper_field", "weight": 2}, {"skill": "gate_replay", "weight": 1}], "barks": ["the_seeker_walked_away"]}, {"below": 0.33, "skills": [{"skill": "seeker_sight", "weight": 3}, {"skill": "keeper_volley", "weight": 3}, {"skill": "gate_ring", "weight": 2}], "barks": ["the_seeker_every_edge"]}], "poise": {"knockback": 0.05}, "drop": {"items": 3, "floor": "rare", "goldMin": 150, "goldMax": 210}, "firstKill": {"flag": "seeker_defeated", "xpShare": 0.25, "goldMin": 260, "goldMax": 340}, "barks": {"aggro": ["the_seeker_early"], "death": ["the_seeker_yours"]}}},
   {
+    "id": "lamp_wasp",
+    "name": "Lamp Wasp",
+    "rig": "beetle",
+    "bodyMaterial": "chitin",
+    "faction": "beasts",
+    "scale": 1.14,
+    "radius": 0.45,
+    "life": 42,
+    "damageMin": 5,
+    "damageMax": 8,
+    "moveSpeed": 5.6,
+    "xp": 16,
+    "aggroRadius": 11,
+    "behaviour": {
+      "type": "swarm",
+      "ring": 3.2
+    },
+    "skill": "wasp_sting",
+    "loot": {
+      "goldChance": 0.28,
+      "goldMin": 3,
+      "goldMax": 8,
+      "itemChance": 0.16
+    },
+    "color": "#c9b48a",
+    "tint": "#c7b48a",
+    "gear": [],
+    "wear": []
+  },
+  {
+    "id": "gutter_hound",
+    "name": "Gutter Hound",
+    "rig": "wolf",
+    "bodyMaterial": "hide",
+    "faction": "beasts",
+    "scale": 1.1,
+    "radius": 0.6,
+    "life": 72,
+    "damageMin": 7,
+    "damageMax": 11,
+    "moveSpeed": 5.7,
+    "xp": 23,
+    "aggroRadius": 11,
+    "behaviour": {
+      "type": "stalker",
+      "orbitRange": 5
+    },
+    "skill": "wolf_pounce",
+    "loot": {
+      "goldChance": 0.48,
+      "goldMin": 5,
+      "goldMax": 12,
+      "itemChance": 0.22
+    },
+    "color": "#c9b48a",
+    "tint": "#a39a8c",
+    "gear": [],
+    "wear": []
+  },
+  {
+    "id": "sluice_leech",
+    "name": "Sluice Leech",
+    "rig": "silt_ooze",
+    "bodyMaterial": "flesh",
+    "faction": "beasts",
+    "scale": 0.95,
+    "radius": 0.6,
+    "life": 60,
+    "damageMin": 7,
+    "damageMax": 11,
+    "moveSpeed": 1.85,
+    "xp": 20,
+    "aggroRadius": 11,
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "silt_smother",
+    "loot": {
+      "goldChance": 0.48,
+      "goldMin": 4,
+      "goldMax": 11,
+      "itemChance": 0.2
+    },
+    "color": "#c9b48a",
+    "tint": "#d6dfb3",
+    "gear": [],
+    "wear": [],
+    "poise": {
+      "knockback": 0.6,
+      "stagger": 0.8,
+      "resolve": 1
+    }
+  },
+  {
+    "id": "sluice_spitter",
+    "name": "Sluice Spitter",
+    "rig": "spined_ooze",
+    "bodyMaterial": "flesh",
+    "faction": "beasts",
+    "scale": 1.18,
+    "radius": 0.7,
+    "life": 72,
+    "damageMin": 7,
+    "damageMax": 10,
+    "moveSpeed": 1.9,
+    "xp": 24,
+    "aggroRadius": 13,
+    "behaviour": {
+      "type": "ranged",
+      "preferredRange": 8,
+      "retreatRange": 4.5,
+      "lead": 0.4
+    },
+    "skill": "spine_volley",
+    "trail": {
+      "skill": "silt_pool",
+      "every": 1.8,
+      "limit": 2,
+      "retreatOnly": true
+    },
+    "loot": {
+      "goldChance": 0.57,
+      "goldMin": 5,
+      "goldMax": 13,
+      "itemChance": 0.26
+    },
+    "color": "#c9b48a",
+    "tint": "#8a7d6c",
+    "gear": [],
+    "wear": []
+  },
+  {
+    "id": "sluice_warden",
+    "name": "Sluice Warden",
+    "rig": "golem",
+    "bodyMaterial": "armour",
+    "faction": "beasts",
+    "scale": 1.5,
+    "radius": 0.83,
+    "life": 510,
+    "damageMin": 9,
+    "damageMax": 13,
+    "moveSpeed": 2.8,
+    "xp": 128,
+    "aggroRadius": 12,
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "sluice_backwash",
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#c9b48a",
+    "tint": "#a8a094",
+    "gear": [],
+    "wear": [],
+    "deathSkill": "stone_scatter",
+    "boss": {
+      "title": "Warden of the Floodgate",
+      "phases": [
+        {
+          "below": 1,
+          "skills": [
+            {
+              "skill": "stoneling_ram",
+              "weight": 2
+            },
+            {
+              "skill": "sluice_backwash",
+              "weight": 2
+            }
+          ],
+          "barks": []
+        },
+        {
+          "below": 0.5,
+          "skills": [
+            {
+              "skill": "stoneling_ram",
+              "weight": 2
+            },
+            {
+              "skill": "sluice_backwash",
+              "weight": 3
+            },
+            {
+              "skill": "queen_dart",
+              "weight": 2
+            }
+          ],
+          "barks": []
+        }
+      ],
+      "poise": {
+        "knockback": 0.1
+      },
+      "drop": {
+        "items": 1,
+        "floor": "rare",
+        "goldMin": 75,
+        "goldMax": 105
+      },
+      "firstKill": {
+        "flag": "sluice_warden_defeated",
+        "xpShare": 0.2,
+        "goldMin": 170,
+        "goldMax": 220
+      },
+      "barks": {
+        "aggro": [],
+        "death": []
+      }
+    }
+  },
+  {
+    "id": "tally_runner",
+    "name": "Timekeeper Runner",
+    "rig": "timekeeper",
+    "bodyMaterial": "flesh",
+    "faction": "timekeepers",
+    "scale": 0.96,
+    "radius": 0.5,
+    "life": 58,
+    "damageMin": 6,
+    "damageMax": 9,
+    "moveSpeed": 4.2,
+    "xp": 23,
+    "aggroRadius": 10,
+    "behaviour": {
+      "type": "stalker",
+      "orbitRange": 2.1
+    },
+    "skill": "rank_thrust",
+    "poise": {
+      "knockback": 0.8,
+      "stagger": 0.8
+    },
+    "loot": {
+      "goldChance": 0.65,
+      "goldMin": 6,
+      "goldMax": 15,
+      "itemChance": 0.26
+    },
+    "color": "#d8b46a",
+    "tint": "#fff4e6",
+    "gear": [
+      "keeper_blade"
+    ],
+    "wear": [
+      "tally_robe",
+      "keeper_gloves",
+      "lens_mask"
+    ]
+  },
+  {
+    "id": "vault_bailiff",
+    "name": "Timekeeper Bailiff",
+    "rig": "timekeeper",
+    "bodyMaterial": "flesh",
+    "faction": "timekeepers",
+    "scale": 1.07,
+    "radius": 0.5,
+    "life": 98,
+    "damageMin": 7,
+    "damageMax": 10,
+    "moveSpeed": 3.2,
+    "xp": 33,
+    "aggroRadius": 12,
+    "behaviour": {
+      "type": "ranged",
+      "preferredRange": 7,
+      "retreatRange": 3.5
+    },
+    "skill": "keeper_bind",
+    "support": "custodian_mend",
+    "poise": {
+      "knockback": 0.5,
+      "stagger": 0.5
+    },
+    "loot": {
+      "goldChance": 0.72,
+      "goldMin": 8,
+      "goldMax": 18,
+      "itemChance": 0.3
+    },
+    "color": "#d8b46a",
+    "tint": "#fff4e6",
+    "gear": [
+      "keeper_rod"
+    ],
+    "wear": [
+      "custodian_robe",
+      "keeper_gloves",
+      "lens_mask"
+    ]
+  },
+  {
+    "id": "crossing_bulwark",
+    "name": "Timekeeper Bulwark",
+    "rig": "timekeeper",
+    "bodyMaterial": "armour",
+    "faction": "timekeepers",
+    "scale": 1.16,
+    "radius": 0.55,
+    "life": 142,
+    "damageMin": 8,
+    "damageMax": 12,
+    "moveSpeed": 2.7,
+    "xp": 36,
+    "aggroRadius": 10,
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "marshal_sweep",
+    "guard": {
+      "arcDegrees": 150,
+      "damageTaken": 0.2,
+      "breakStagger": 0.45,
+      "breakTime": 1.5
+    },
+    "poise": {
+      "knockback": 0.15,
+      "stagger": 0.3
+    },
+    "loot": {
+      "goldChance": 0.72,
+      "goldMin": 8,
+      "goldMax": 20,
+      "itemChance": 0.32
+    },
+    "color": "#d8b46a",
+    "tint": "#fff4e6",
+    "gear": [
+      "keeper_blade",
+      "rank_shield"
+    ],
+    "wear": [
+      "blackened_plate",
+      "iron_vambraces",
+      "iron_greaves",
+      "iron_sabatons",
+      "lens_mask"
+    ]
+  },
+  {
+    "id": "crossing_marshal",
+    "name": "Crossing Marshal",
+    "rig": "timekeeper",
+    "bodyMaterial": "armour",
+    "faction": "timekeepers",
+    "scale": 1.35,
+    "radius": 0.7,
+    "life": 850,
+    "damageMin": 10,
+    "damageMax": 15,
+    "moveSpeed": 2.7,
+    "xp": 210,
+    "aggroRadius": 12,
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "marshal_sweep",
+    "summon": {
+      "monster": "tally_runner",
+      "count": 2,
+      "cooldown": 15,
+      "limit": 4
+    },
+    "poise": {
+      "knockback": 0.05,
+      "stagger": 0.15
+    },
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#d8b46a",
+    "tint": "#fff4e6",
+    "gear": [
+      "keeper_blade",
+      "rank_shield"
+    ],
+    "wear": [
+      "blackened_plate",
+      "iron_vambraces",
+      "iron_greaves",
+      "iron_sabatons",
+      "lens_mask"
+    ],
+    "boss": {
+      "title": "The Marshal",
+      "phases": [
+        {
+          "below": 1,
+          "skills": [
+            {
+              "skill": "marshal_sweep",
+              "weight": 3
+            },
+            {
+              "skill": "threshold_shutter",
+              "weight": 2
+            }
+          ],
+          "barks": []
+        },
+        {
+          "below": 0.55,
+          "skills": [
+            {
+              "skill": "marshal_sweep",
+              "weight": 2
+            },
+            {
+              "skill": "threshold_shutter",
+              "weight": 3
+            },
+            {
+              "skill": "keeper_bind",
+              "weight": 1
+            }
+          ],
+          "barks": []
+        }
+      ],
+      "poise": {
+        "knockback": 0.05
+      },
+      "drop": {
+        "items": 2,
+        "floor": "rare",
+        "goldMin": 115,
+        "goldMax": 170
+      },
+      "firstKill": {
+        "flag": "crossing_marshal_defeated",
+        "xpShare": 0.25,
+        "goldMin": 220,
+        "goldMax": 285
+      },
+      "barks": {
+        "aggro": [],
+        "death": []
+      }
+    }
+  },
+  {
+    "id": "threshold_custodian",
+    "name": "Threshold Custodian",
+    "rig": "timekeeper",
+    "bodyMaterial": "flesh",
+    "faction": "timekeepers",
+    "scale": 1.54,
+    "radius": 0.68,
+    "life": 1760,
+    "damageMin": 11,
+    "damageMax": 15,
+    "moveSpeed": 3.2,
+    "xp": 410,
+    "aggroRadius": 18,
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "threshold_shutter",
+    "summon": {
+      "monster": "tally_runner",
+      "count": 2,
+      "cooldown": 16,
+      "limit": 4
+    },
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#d8b46a",
+    "tint": "#fff4e6",
+    "gear": [
+      "keeper_rod"
+    ],
+    "wear": [
+      "custodian_robe",
+      "keeper_gloves",
+      "lens_mask"
+    ],
+    "boss": {
+      "title": "The Custodian",
+      "phases": [
+        {
+          "below": 1,
+          "measure": [
+            "threshold_shutter",
+            "custodian_push",
+            "keeper_bind"
+          ],
+          "beat": 2,
+          "barks": []
+        },
+        {
+          "below": 0.66,
+          "measure": [
+            "threshold_shutter",
+            "keepers_turn",
+            "custodian_push"
+          ],
+          "beat": 1.7,
+          "barks": []
+        },
+        {
+          "below": 0.33,
+          "measure": [
+            "threshold_shutter",
+            "keepers_turn",
+            "threshold_shutter",
+            "keeper_bind"
+          ],
+          "beat": 1.5,
+          "barks": []
+        }
+      ],
+      "poise": {
+        "knockback": 0.05
+      },
+      "drop": {
+        "items": 3,
+        "floor": "rare",
+        "goldMin": 170,
+        "goldMax": 230
+      },
+      "firstKill": {
+        "flag": "threshold_custodian_defeated",
+        "xpShare": 0.33,
+        "goldMin": 295,
+        "goldMax": 380
+      },
+      "barks": {
+        "aggro": [],
+        "death": []
+      }
+    }
+  },
+  {
     "id": "timekeeper_adept",
     "name": "Timekeeper Adept",
     "rig": "timekeeper",

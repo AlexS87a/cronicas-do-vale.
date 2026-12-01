@@ -66,7 +66,8 @@ export function open(world: World, condition: Condition): boolean {
   if (holds(world, condition)) return true;
   switch (condition.type) {
     case 'flag':
-      if (!condition.not) world.player.flags[condition.flag] = condition.is ?? BODY_WALK.flagValue;
+      if (condition.not) delete world.player.flags[condition.flag];
+      else world.player.flags[condition.flag] = condition.is ?? BODY_WALK.flagValue;
       break;
     case 'level':
       if (!condition.not) world.player.level = Math.max(world.player.level, condition.atLeast);

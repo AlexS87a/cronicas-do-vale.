@@ -44,7 +44,7 @@ void test('reading the save also reads the shared stash the server sends beside 
   const item: ItemInstance = gear();
   const read: ReadResult = await answering({ ...COPY, stash: { items: [item, null], revision: 7 } }, []).readSave('tok', SIGNAL);
   assert.ok(read.kind === 'ok');
-  assert.deepEqual(read.stash, { items: [item, null], revision: 7 });
+  assert.deepEqual(read.stash, { items: [item, null], revision: 7, gold: null });
 });
 
 void test('a stash without a whole revision is not a shared stash', async (): Promise<void> => {
@@ -69,7 +69,7 @@ void test('a save refused because the shared stash moved on reads the stash the 
   const item: ItemInstance = gear();
   const refusal: unknown = { error: { code: 'stash_conflict', message: 'moved on' }, stash: { items: [null, item], revision: 9 } };
   const written: WriteResult = await answering(refusal, [], 409).writeSave('tok', SAVE, 1, 2, SIGNAL, null, 7);
-  assert.deepEqual(written, { kind: 'stash_conflict', stash: { items: [null, item], revision: 9 } });
+  assert.deepEqual(written, { kind: 'stash_conflict', stash: { items: [null, item], revision: 9, gold: null } });
 });
 
 void test('a stash conflict without a readable stash is a plain refusal', async (): Promise<void> => {

@@ -8,8 +8,11 @@ export function objectivePaths(objective: ObjectiveDef): readonly PathObjective[
 
 export function roadFlagNames(content: Content): string[] {
   const names: string[] = [];
-  for (const zone of content.zones.values()) for (const trigger of zone.triggers) names.push(...Object.keys(trigger.sets));
-  for (const zone of content.zones.values()) for (const scene of zone.scenes) names.push(...Object.keys(scene.owes), ...Object.keys(scene.sets));
+  for (const zone of content.zones.values()) {
+    for (const exit of zone.exits) names.push(...Object.keys(exit.sets ?? {}));
+    for (const trigger of zone.triggers) names.push(...Object.keys(trigger.sets));
+    for (const scene of zone.scenes) names.push(...Object.keys(scene.owes), ...Object.keys(scene.sets));
+  }
   for (const quest of content.quests.values()) {
     for (const objective of quest.objectives) {
       names.push(...Object.keys(objective.sets));

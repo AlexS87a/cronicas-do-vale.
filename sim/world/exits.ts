@@ -1,7 +1,8 @@
 import type { ZoneDef, ZoneExit } from '../content/types.ts';
 import type { ReadonlyVec2, Vec2 } from '../math.ts';
 import { allHold } from './conditions.ts';
-import type { World } from './types.ts';
+import { partyMembers } from './party.ts';
+import type { PlayerState, World } from './types.ts';
 
 export function moveExit(world: World, exitId: string, pos: Vec2): void {
   const zone: ZoneDef = world.zone;
@@ -14,7 +15,12 @@ export function moveExit(world: World, exitId: string, pos: Vec2): void {
 }
 
 export function exitShown(world: World, exit: ZoneExit): boolean {
-  return !exit.hiddenWhenLocked || allHold(world, exit.requires);
+  return !exit.hiddenWhenLocked || exitAllowed(world, exit);
+}
+
+export function exitAllowed(world: World, exit: ZoneExit): boolean {
+  const crossing: readonly PlayerState[] = exit.sets === undefined ? [world.player] : partyMembers(world);
+  return crossing.every((hero: PlayerState): boolean => allHold(world, exit.requires, hero));
 }
 
 export function exitUnder(world: World, point: Vec2): ZoneExit | null {
@@ -33,7 +39,7 @@ export function exitOnLine(world: World, from: ReadonlyVec2, to: ReadonlyVec2, s
   let first: ZoneExit | null = null;
   let firstAlong: number = Number.POSITIVE_INFINITY;
   for (const exit of world.zone.exits) {
-    if (!exitShown(world, exit) || !allHold(world, exit.requires)) continue;
+    if (!exitShown(world, exit) || !exitAllowed(world, exit)) continue;
     const reach: { readonly gap: number; readonly along: number } = lineReach(from, to, exit);
     if (reach.gap > exit.radius + slack || reach.along >= firstAlong) continue;
     first = exit;

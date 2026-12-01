@@ -36,6 +36,7 @@ function idle(world: World, kind: string, at: { readonly x: number; readonly z: 
 
 function trio(content: Content, seed: number = 3): World {
   const world: World = arena(seed, content);
+  world.rng.reseed(seed);
   world.player.pos = { ...GROUP.hero };
   GROUP.members.forEach((at, index: number): void => {
     const member: MonsterState = idle(world, must(KINDS[index], 'kind'), at);

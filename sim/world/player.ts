@@ -19,12 +19,12 @@ import type { Buffered, PressRank, Taken } from './press-buffer.ts';
 import { bufferPress, takePress } from './press-buffer.ts';
 import { respawnPlayer } from './death.ts';
 import { leaveDuel } from './duel-zone.ts';
+import { exitAllowed } from './exits.ts';
 import { advanceDialogue, closeDialogue, DIALOGUE, replayDialogue, talkable } from './dialogue.ts';
 import { pickUp, yoursToTake } from './finds.ts';
 import { useFlask } from './flasks.ts';
 import type { Steering, SteerStep } from './movement.ts';
 import { beingKnocked, faceToward, steerAlong, stepKnock, stepTimers } from './movement.ts';
-import { allHold } from './conditions.ts';
 import { blockedReason, isHeld, startSkill, steerAction, stepAction, stepPivot } from './skills.ts';
 import { aimGlide, glide, glidesWith, stepMomentum } from './momentum.ts';
 import type { ActionState, Actor, Command, GroundItem, MomentState, NoticeReason, NpcState, PlayerState, SkillCommand, World } from './types.ts';
@@ -231,7 +231,7 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'travel': {
       const exit: ZoneExit | null = findExit(world.zone, command.exit);
       if (exit === null) return;
-      if (!allHold(world, exit.requires)) {
+      if (!exitAllowed(world, exit)) {
         world.events.push({ type: 'exit_locked', exit: exit.id, hint: exit.lockedHint });
         return;
       }
@@ -511,7 +511,7 @@ function stepIntent(world: World, player: PlayerState, dt: number): void {
         player.path = [];
         return;
       }
-      if (!allHold(world, exit.requires)) {
+      if (!exitAllowed(world, exit)) {
         player.intent = { type: 'idle' };
         player.path = [];
         return;

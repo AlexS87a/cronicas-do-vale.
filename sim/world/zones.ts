@@ -5,6 +5,7 @@ import { endTailwind } from './tailwind.ts';
 import { restoreDuelGear, wearDuelKit } from './duel-gear.ts';
 import { ContentError } from '../content/read.ts';
 import type { Content, ZoneCheckpoint, ZoneDef, ZoneExit, ZonePoint } from '../content/types.ts';
+import type { StoryFlags } from '../content/story-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { nearestWalkable, navGridPrepared, navGridWork, prepareNavGrid } from '../nav/grid.ts';
@@ -25,6 +26,9 @@ import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
 import { parkZone, restoreKept } from './portal-keep.ts';
 import { settleRunZone } from './run-state.ts';
+import { exitAllowed } from './exits.ts';
+import { writeFlags } from './flags.ts';
+import { startQuests } from './quests.ts';
 
 export function startZone(content: Content): ZoneDef {
   const zone: ZoneDef | undefined = content.zones.get(content.world.start);
@@ -141,6 +145,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   if (zone.restoresOnEntry) for (const hero of partyMembers(world)) if (hero.alive) restoreOnEntry(hero);
   beginVoid(world, arrival);
   for (const item of carried) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
+  for (const hero of partyMembers(world)) startQuests(world, hero);
   spawnNpcs(world);
   if (world.escort !== null) arriveWith(world, world.escort);
   world.escort = null;
@@ -167,9 +172,13 @@ export function zonePrepared(content: Content, zone: ZoneDef): boolean {
 
 export function travelThrough(world: World, exit: ZoneExit): void {
   const target: ZoneDef | undefined = world.content.zones.get(exit.to);
-  if (target === undefined) return;
+  const sets: StoryFlags | undefined = exit.sets;
+  if (target === undefined || (sets !== undefined && !exitAllowed(world, exit))) return;
   const from: string = world.zone.id;
   world.escort = leavingWith(world, exit.id);
+  if (sets !== undefined) {
+    for (const hero of partyMembers(world)) writeFlags(world, sets, hero);
+  }
   enterZone(world, target, { type: 'exit', exit: exit.toExit });
   world.events.push({ type: 'zone_changed', from, to: target.id });
 }

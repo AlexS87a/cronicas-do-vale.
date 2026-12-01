@@ -14,8 +14,8 @@ function stacksOf(budgets: TreeBudgets): readonly StatStack[] {
   return stacksAt.get(budgets.level) ?? [];
 }
 
-void test('the tree is budgeted for the first act at level 30 and the second at level 50', (): void => {
-  assert.deepEqual(levels.map((budgets: TreeBudgets): number => budgets.level), [30, 50]);
+void test('the tree is budgeted at the end of each act through the level cap', (): void => {
+  assert.deepEqual(levels.map((budgets: TreeBudgets): number => budgets.level), [30, 50, content.player.xp.maxLevel]);
 });
 
 void test('every stat and skill field the tree grants has a stacking budget at every budgeted level', (): void => {

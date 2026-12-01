@@ -1,3 +1,4 @@
+import type { AcquisitionSource } from './acquisition.ts';
 import { EVENTS_PROTOCOL } from '../backend/api.ts';
 import type { PlayerEventBody, PlayerEventField, PlayerEventKind } from '../backend/api.ts';
 import type { OverlayId } from '../hud/overlay-table.ts';
@@ -64,8 +65,8 @@ export function openedPanels(before: readonly OverlayId[], after: readonly Overl
   return after.filter((id: OverlayId): boolean => !before.includes(id)).map((id: OverlayId): PlayerEventBody => playerEvent('panel', world, at, id === 'trade' ? { panel: id, service: world.service?.kind ?? '' } : { panel: id }));
 }
 
-export function enteredEvent(world: World, at: number): PlayerEventBody {
-  return playerEvent('entered', world, at, { level: world.player.level, hero: world.player.hero });
+export function enteredEvent(world: World, at: number, source: AcquisitionSource | null = null): PlayerEventBody {
+  return playerEvent('entered', world, at, { level: world.player.level, hero: world.player.hero, source: source ?? 'untagged' });
 }
 
 export function pulseEvent(world: World, at: number, idleMs: number): PlayerEventBody {

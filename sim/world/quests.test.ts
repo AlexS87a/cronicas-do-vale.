@@ -416,15 +416,16 @@ function standAtFire(world: World): void {
   stepWorld(world, [], DT);
 }
 
-void test('on first arrival in the Hall the only objective is to clear a moment, and the arrow points at the nearest live bubble', (): void => {
+void test('on first arrival in the Hall the moment objective explains the lightning and points only after a live bubble appears', (): void => {
   const world: World = arrivedInHall(4);
   assert.deepEqual(activeIds(world), ['the_first_taker']);
   assert.equal(questState(world, 'to_the_waystation'), 'locked');
-  assert.equal(currentObjective(world, must(world.content.quests.get('the_first_taker'), 'quest'))?.text, 'Clear a moment');
-  assert.equal(arrow(world).quest, 'the_first_taker');
-  assert.equal(arrow(world).here, true);
+  assert.match(currentObjective(world, must(world.content.quests.get('the_first_taker'), 'quest'))?.text ?? '', /lightning strikes/);
+  assert.deepEqual(questMarks(world), []);
   const moment: MomentState = struckBeside(world);
   assert.equal(nearestFight(world), moment);
+  assert.equal(arrow(world).quest, 'the_first_taker');
+  assert.equal(arrow(world).here, true);
   assert.deepEqual(arrow(world).pos, moment.pos);
   assert.equal(questMarks(world).length, 1);
 });

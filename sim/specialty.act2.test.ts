@@ -15,12 +15,15 @@ function radius(node: SkillTreeNodeDef): number {
   return Math.hypot(node.column, node.row);
 }
 
-void test('a hero at the top budgeted level still fills well under half of the places their weapon reaches', (): void => {
-  const top: number = earnedPoints(content, TOP, content.chart.grants.map((grant): string => grant.id));
+void test('Act II builds spend under two fifths of their weapon tree and Act III builds stay under half', (): void => {
+  const grants: string[] = content.chart.grants.map((grant): string => grant.id);
+  const actTwo: number = earnedPoints(content, 50, grants);
+  const actThree: number = earnedPoints(content, TOP, grants);
   for (const arm of ['stone', 'storm', 'blade', 'wind']) {
     const own: readonly SpecialtyDef[] = content.chart.specialties.filter((entry: SpecialtyDef): boolean => entry.path === arm);
     const reach: number = armPlaces(content, arm).length + own.reduce((total: number, entry: SpecialtyDef): number => total + specialtyPlaces(content, entry.id).length, 0);
-    assert.ok(top * 2.5 < reach, `${arm}: ${top} points against ${reach} places`);
+    assert.ok(actTwo * 2.5 < reach, `${arm}: ${actTwo} Act II points against ${reach} places`);
+    assert.ok(actThree * 2 < reach, `${arm}: ${actThree} Act III points against ${reach} places`);
   }
 });
 

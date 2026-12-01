@@ -4,7 +4,7 @@ import { rollDrop } from './loot.ts';
 import type { Vec2 } from '../math.ts';
 import { DEGREES_TO_RADIANS, distance } from '../math.ts';
 import { blockerGap, isWalkable, lineWalkable, propBlockers, routedGrid } from '../nav/grid.ts';
-import { reachFrom } from '../nav/path.ts';
+import { findPath, reachFrom } from '../nav/path.ts';
 import { pickWeighted } from '../rng.ts';
 import { allHold } from './conditions.ts';
 import { bountyReduction, grantXp, killReduction, killXp } from './character.ts';
@@ -139,6 +139,10 @@ function clearNear(world: World, field: MomentField, def: MomentDef, pos: Vec2):
   return roomFor(world, field, def, pos) && lineWalkable(world.grid, world.player.pos, pos) && inSight(world, world.player.pos, pos);
 }
 
+function reachableInSight(world: World, pos: Vec2): boolean {
+  return inSight(world, world.player.pos, pos) && findPath(world.grid, world.player.pos, pos).length > 0;
+}
+
 function sureHolds(world: World, field: MomentField | null): boolean {
   return field !== null && field.combat && field.sure.length > 0 && allHold(world, field.sure);
 }
@@ -161,16 +165,17 @@ function place(world: World, field: MomentField, mark: boolean): MomentState | n
   const def: MomentDef | null = pickDef(world, field);
   if (def === null) return null;
   const near: StrikeNear | null = sureHolds(world, field) && world.player.alive ? field.near : null;
-  for (let attempt: number = 0; attempt < MOMENTS.placementTries; attempt += 1) {
-    if (near !== null) {
+  if (near !== null) {
+    for (let attempt: number = 0; attempt < MOMENTS.placementTries; attempt += 1) {
       const pos: Vec2 = pointNear(world, near, attempt < MOMENTS.aimedTries);
       if (clearNear(world, field, def, pos)) return begin(world, def, pos, field.combat, mark);
-      continue;
     }
+  }
+  for (let attempt: number = 0; attempt < MOMENTS.placementTries; attempt += 1) {
     const area: StrikeArea | null = pickArea(world, field.areas);
     if (area === null) return null;
     const pos: Vec2 = pointIn(world, area);
-    if (clear(world, field, def, pos)) return begin(world, def, pos, field.combat, mark);
+    if (clear(world, field, def, pos) && (near === null || reachableInSight(world, pos))) return begin(world, def, pos, field.combat, mark);
   }
   return null;
 }
@@ -472,7 +477,7 @@ export function nearestFight(world: World): MomentState | null {
 
 export function strikeGround(world: World): StrikeArea | null {
   const field: MomentField | null = fieldOf(world);
-  if (field === null || !field.combat) return null;
+  if (field === null || !field.combat || (field.near !== null && sureHolds(world, field))) return null;
   const widest: StrikeArea | undefined = field.areas.toSorted((a: StrikeArea, b: StrikeArea): number => b.radius - a.radius)[0];
   return widest === undefined ? null : { x: widest.x + world.shift.x, z: widest.z + world.shift.z, radius: widest.radius };
 }

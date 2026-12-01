@@ -53,6 +53,12 @@ import stormRim from '../../data/zones/storm_rim.json' with { type: 'json' };
 import stormRim2 from '../../data/zones/storm_rim_2.json' with { type: 'json' };
 import stormEye from '../../data/zones/storm_eye.json' with { type: 'json' };
 import theSearch from '../../data/zones/the_search.json' with { type: 'json' };
+import lampbreakRoad from '../../data/zones/lampbreak_road.json' with { type: 'json' };
+import sluiceYard from '../../data/zones/sluice_yard.json' with { type: 'json' };
+import holdingVault from '../../data/zones/holding_vault.json' with { type: 'json' };
+import crossingWorks from '../../data/zones/crossing_works.json' with { type: 'json' };
+import theThreshold from '../../data/zones/the_threshold.json' with { type: 'json' };
+import theLanding from '../../data/zones/the_landing.json' with { type: 'json' };
 import { contentProblems, parseContent } from './parse.ts';
 import type { RawContent } from './parse.ts';
 import { ContentError } from './read.ts';
@@ -61,7 +67,7 @@ import { modelFootprints, withFootprints } from './footprints.ts';
 import type { ModelFootprint } from './footprints.ts';
 import { withMarkerFootprints } from './markers.ts';
 
-export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers };
+export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers };
 
 export function loadContent(): Content {
   const parsed: Content = parseContent(RAW_CONTENT);

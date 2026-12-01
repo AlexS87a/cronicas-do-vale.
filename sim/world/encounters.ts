@@ -93,7 +93,7 @@ function stepOne(world: World, rules: ZoneVoid, met: ZoneEncounter, travelled: n
     world.encounters.splice(index, 1);
     return;
   }
-  const state: EncounterState = existing ?? { id: met.id, walked: 0, moving: 0, neared: false, pos: null, off: 0, groundId: null };
+  const state: EncounterState = existing ?? { id: met.id, walked: 0, moving: 0, neared: false, approached: false, pos: null, off: 0, groundId: null };
   if (existing === undefined) world.encounters.push(state);
   state.walked += travelled;
   if (travelled > 0) state.moving += dt;
@@ -111,7 +111,18 @@ function stepOne(world: World, rules: ZoneVoid, met: ZoneEncounter, travelled: n
     world.events.push({ type: 'encounter_shown', encounter: met.id, pos: { x: laid.x, z: laid.z } });
     return;
   }
-  if (met.find.type === 'item' && groundOf(world, state) === null) return;
+  if (met.find.type === 'item') {
+    if (groundOf(world, state) === null) return;
+    if (met.find.walkPast !== undefined) {
+      const away: number = distance(state.pos, world.player.pos);
+      if (away <= world.content.player.pickupRadius) state.approached = true;
+      if (state.approached && away >= met.ahead) {
+        setFlags(world, met.find.walkPast);
+        return;
+      }
+      if (state.approached) return;
+    }
+  }
   if (spot !== null) {
     if (distance(state.pos, spot) > ENCOUNTER.settled) placeAt(world, met, state, spot);
     return;

@@ -3,7 +3,7 @@ import type { ZoneBarrier } from './barrier-types.ts';
 import type { ZoneScatter } from './scatter-types.ts';
 import type { Condition } from './condition-types.ts';
 import type { ZoneAmbience } from './ambience-types.ts';
-import type { ZoneFlash, ZoneVoid } from './story-types.ts';
+import type { StoryFlags, ZoneFlash, ZoneVoid } from './story-types.ts';
 import type { ZoneDrift, ZoneHeroLight, ZoneTrigger, ZoneWeather } from './road-types.ts';
 import type { ZoneTunnel } from './tunnel-types.ts';
 import type { ZoneFall } from './fall-types.ts';
@@ -100,6 +100,8 @@ export interface ZoneExit {
   readonly hiddenWhenLocked: boolean;
   readonly look: ExitLook;
   readonly marker: string | null;
+  readonly label?: string;
+  readonly sets?: StoryFlags;
 }
 
 export interface ZoneReturn {

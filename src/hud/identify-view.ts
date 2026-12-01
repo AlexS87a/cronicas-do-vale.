@@ -32,6 +32,7 @@ export interface RevealLine {
 export const IDENTIFY_TEXT = {
   button: (cost: number): string => `Identify · ${cost}`,
   all: (total: number): string => `Identify all · ${total}`,
+  allIdle: 'Identify all',
   short: (missing: number): string => `${missing} gold short`,
   kind: (rarity: string, slot: string, level: number): string => `${rarity} ${slot} · item level ${level}`,
   empty: 'Nothing to identify. Rare and Legendary finds arrive unidentified.',

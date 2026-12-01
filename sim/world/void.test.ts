@@ -72,7 +72,9 @@ void test('a skill queued before the hero arrives in a void is dropped on arriva
 void test('walking one way forever never reaches an edge: the void recentres and keeps the walk going', (): void => {
   const world: World = worldIn(content, voidZone.id, 5);
   world.wake = null;
-  const span: number = must(voidZone.void, 'void').span;
+  const rules = must(voidZone.void, 'void');
+  world.zone = { ...voidZone, void: { ...rules, encounters: [], shore: null } };
+  const span: number = rules.span;
   const home = voidZone.playerStart;
   let walked: number = 0;
   let last = { ...world.player.pos };

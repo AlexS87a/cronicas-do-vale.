@@ -8,6 +8,7 @@ import type { Command } from '../../sim/world/command-types.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { emptyEventOutbox, eventsAnswered, eventsDue, queuedEvents, takeEvents } from './event-outbox.ts';
 import type { EventHeader, EventOutbox, TakenEvents } from './event-outbox.ts';
+import { acquisitionSource } from './acquisition.ts';
 import { commandEvent, enteredEvent, openedPanels, PLAYER_EVENTS, pulseEvent, worldEvents } from './player-events.ts';
 
 export interface TrackDeps {
@@ -61,7 +62,7 @@ export function startTracking(deps: TrackDeps): Tracker {
     entered(): void {
       lastPulse = performance.now();
       lastCommand = lastPulse;
-      add([enteredEvent(deps.world, Date.now())]);
+      add([enteredEvent(deps.world, Date.now(), acquisitionSource(window.location.search))]);
       pump(true);
     },
     world(events: readonly WorldEvent[]): void {

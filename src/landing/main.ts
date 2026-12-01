@@ -2,6 +2,8 @@ import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
 import type { BoardRow, Leaderboard, LeaderboardResult } from '../backend/api.ts';
 import { createLobbyApi } from '../backend/lobby-api.ts';
+import { acquisitionSource } from '../track/acquisition.ts';
+import type { AcquisitionSource } from '../track/acquisition.ts';
 import { wireLeave } from './leave.ts';
 import { mountClips } from './clips.ts';
 import { mountHero } from './hero.ts';
@@ -61,6 +63,14 @@ function watch(panel: HTMLElement, serverUrl: string): void {
 const server: ServerUrl = readServerUrl(import.meta.env.VITE_SERVER_URL);
 const panel: HTMLElement | null = element('live', HTMLElement);
 if (server.kind === 'ok' && panel !== null) watch(panel, server.url);
+const source: AcquisitionSource | null = acquisitionSource(window.location.search);
+if (source !== null) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="/play/"]')) {
+    const play: URL = new URL(link.href);
+    play.searchParams.set('utm_source', source);
+    link.href = play.href;
+  }
+}
 wireLeave();
 
 const stage: HTMLElement | null = element('hero-stage', HTMLElement);

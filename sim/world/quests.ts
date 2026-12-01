@@ -106,7 +106,7 @@ function advanceQuests(world: World, events: readonly WorldEvent[], hero: Player
     advance(world, quest, objective, path, hero);
     changed = true;
   }
-  if (!changed) return world.party !== null && events.some((event: WorldEvent): boolean => event.type === 'flags_changed' && event.hero === hero.id) && startQuests(world, hero);
+  if (!changed) return events.some((event: WorldEvent): boolean => (event.type === 'flags_changed' || event.type === 'level_up') && event.hero === hero.id) && startQuests(world, hero);
   reportEndedActs(world, ended, hero);
   startQuests(world, hero);
   return true;

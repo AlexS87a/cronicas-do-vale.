@@ -5,6 +5,7 @@ import type { Vec2 } from '../math.ts';
 import { inSentence } from '../name-text.ts';
 import { allHold } from './conditions.ts';
 import { isLeaving } from './dialogue.ts';
+import { exitAllowed } from './exits.ts';
 import { fightZones, nearestFight, strikeGround } from './moments.ts';
 import { activeQuests, currentObjective } from './quests.ts';
 import type { MomentState, MonsterState, NpcState, World, WorldEvent } from './types.ts';
@@ -67,7 +68,7 @@ export function exitToward(world: World, goals: readonly string[]): ZoneExit | n
     const zone: ZoneDef | undefined = id === world.zone.id ? world.zone : world.content.zones.get(id);
     if (zone === undefined) continue;
     for (const exit of zone.exits) {
-      if (reached.has(exit.to) || !allHold(world, exit.requires)) continue;
+      if (reached.has(exit.to) || !exitAllowed(world, exit)) continue;
       reached.add(exit.to);
       const via: ZoneExit | undefined = first.get(zone.id) ?? exit;
       first.set(exit.to, via);

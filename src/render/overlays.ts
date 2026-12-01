@@ -3,7 +3,7 @@ import { shownTitle } from '../hud/npc-title.ts';
 import { anyUpgradeReady } from '../../sim/world/flask-tiers.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { itemName, rarityOf } from '../../sim/items.ts';
-import { allHold } from '../../sim/world/conditions.ts';
+import { exitAllowed } from '../../sim/world/exits.ts';
 import { stationAt } from '../../sim/world/trade.ts';
 import { questPins } from '../../sim/world/quest-pins.ts';
 import type { TargetSource } from '../../sim/world/objective.ts';
@@ -57,7 +57,7 @@ export const OVERLAYS = {
   hudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner', '.hud-quests', '.hud-target.visible', '.hud-boss.visible', '.hud-hint.visible', '.tc-stick.intro:not(.on) .tc-stick-hint', '.hud > .hud-banners'],
   hudReadSeconds: 0.25,
   waypointId: 'waypoint',
-  stationId: 'station:',
+  station: { prefix: 'station:', lift: 1.65 },
   waypointName: 'Waypoint',
 } as const;
 
@@ -298,7 +298,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       const element: HTMLDivElement = document.createElement('div');
       element.className = world.zone.kind === 'void' ? 'exit-label distant' : 'exit-label';
       const inner: HTMLSpanElement = document.createElement('span');
-      inner.textContent = world.content.zones.get(exit.to)?.name ?? exit.to;
+      inner.textContent = exit.label ?? world.content.zones.get(exit.to)?.name ?? exit.to;
       const pin: HTMLElement = document.createElement('i');
       pin.textContent = OVERLAYS.pinGlyph;
       inner.append(pin);
@@ -309,7 +309,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         if (event.button === 0) hooks.onTravel(exit.id);
       });
       labelLayer.append(element);
-      return { element, id: exit.id, x: exit.x, z: exit.z, open: (current: World): boolean => allHold(current, exit.requires), secret: exit.hiddenWhenLocked, lift: lifts.get(placeKey({ type: 'exit', exit: exit.id })) ?? OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false };
+      return { element, id: exit.id, x: exit.x, z: exit.z, open: (current: World): boolean => exitAllowed(current, exit), secret: exit.hiddenWhenLocked, lift: lifts.get(placeKey({ type: 'exit', exit: exit.id })) ?? OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false };
     });
     world.zone.props.forEach((placed, index: number): void => {
       const name: string | null = world.content.props.get(placed.prop)?.label ?? null;
@@ -325,7 +325,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         if (event.button === 0) hooks.onUse(index);
       });
       labelLayer.append(element);
-      exits.push({ element, id: `${OVERLAYS.stationId}${index}`, x: placed.x, z: placed.z, open: (current: World): boolean => stationAt(current, index) !== null, secret: true, lift: OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false });
+      exits.push({ element, id: `${OVERLAYS.station.prefix}${index}`, x: placed.x, z: placed.z, open: (current: World): boolean => stationAt(current, index) !== null, secret: true, lift: placed.y + OVERLAYS.station.lift, glide: createGlide(), stack: createGlide(), pinned: false });
     });
     const waypoint = world.zone.waypoint;
     if (waypoint === null) return;

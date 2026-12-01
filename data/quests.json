@@ -82,7 +82,7 @@
       {
         "id": "put_down",
         "type": "moment",
-        "text": "Clear a moment",
+        "text": "When lightning strikes, enter the moment and defeat its echoes.",
         "sets": {
           "first_moment": "cleared"
         }
@@ -395,6 +395,129 @@
         "npc": "warden_returned",
         "talk": "warden_returned_home",
         "text": "Find the Warden at the Hideout fire"
+      }
+    ]
+  },
+  {
+    "id": "a_way_out",
+    "name": "A Way Out",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "seeker_defeated",
+        "is": "defeated"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "road",
+        "type": "reach",
+        "zone": "lampbreak_road",
+        "x": 46.5,
+        "z": 97,
+        "radius": 11,
+        "text": "Follow the broken lamps out of the Calm"
+      },
+      {
+        "id": "sluice",
+        "type": "defeat",
+        "monster": "sluice_warden",
+        "text": "Defeat the Sluice Warden to reach the vault"
+      },
+      {
+        "id": "vault",
+        "type": "reach",
+        "zone": "holding_vault",
+        "x": 46.5,
+        "z": 19.5,
+        "radius": 12,
+        "text": "Follow the occupied cells to the far shutter",
+        "sets": {
+          "vault_seen": "seen"
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_shared_threshold",
+    "name": "The Shared Threshold",
+    "requires": [
+      "a_way_out"
+    ],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "vault_seen",
+        "is": "seen"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "works",
+        "type": "reach",
+        "zone": "crossing_works",
+        "x": 18,
+        "z": 58.5,
+        "radius": 11,
+        "text": "Find where the crossing is held shut"
+      },
+      {
+        "id": "marshal",
+        "type": "defeat",
+        "monster": "crossing_marshal",
+        "text": "Defeat the Crossing Marshal"
+      },
+      {
+        "id": "custodian",
+        "type": "defeat",
+        "monster": "threshold_custodian",
+        "text": "Defeat the Threshold Custodian"
+      },
+      {
+        "id": "choice",
+        "type": "reach",
+        "zone": "the_landing",
+        "x": 34.5,
+        "z": 44.5,
+        "radius": 21,
+        "text": "Open the crossing for everyone, or seal it and take the sheltered passage",
+        "when": [
+          {
+            "type": "flag",
+            "flag": "threshold_choice"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "left_for_others",
+    "name": "Left for Others",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "threshold_choice"
+      },
+      {
+        "type": "restraint",
+        "atLeast": 15
+      }
+    ],
+    "objectives": [
+      {
+        "id": "supplies",
+        "type": "reach",
+        "zone": "the_landing",
+        "x": 34.5,
+        "z": 22,
+        "radius": 3.2,
+        "text": "Visit the supply table at the Landing",
+        "gift": {
+          "rarity": "stormtouched",
+          "items": 1
+        }
       }
     ]
   },

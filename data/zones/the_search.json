@@ -198,6 +198,27 @@
         "z": 42
       },
       "requires": []
+    },
+    {
+      "id": "down",
+      "x": 25,
+      "z": 6.4,
+      "radius": 2.2,
+      "to": "lampbreak_road",
+      "toExit": "up",
+      "arrival": {
+        "x": 25,
+        "z": 11.2
+      },
+      "requires": [
+        {
+          "type": "flag",
+          "flag": "seeker_defeated",
+          "is": "defeated"
+        }
+      ],
+      "lockedHint": "",
+      "hiddenWhenLocked": true
     }
   ],
   "deathReturn": {

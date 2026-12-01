@@ -61,9 +61,10 @@ void test('a level where no run earned experience takes forever instead of no ti
 const MEASURED: readonly (readonly [number, number, number])[] = [
   [20, 156, 5.7], [22, 172, 5.96], [24, 154, 5.28], [26, 171, 6], [28, 214, 6.84], [30, 152, 5.61], [32, 248, 7.29], [34, 178, 5.63],
   [36, 155, 5.72], [38, 201, 5.6], [40, 167, 5.31], [42, 145, 4.87], [44, 193, 5.46], [46, 168, 5.61], [48, 181, 6.08],
+  [50, 201.35, 6.69], [52, 196.63, 6.92], [54, 176.71, 6.74], [56, 194.6, 6.74], [58, 199.44, 6.73],
 ];
 
-void test('with experience yields recorded from the farming tool at the commit that landed this rule, levels 30 to 50 take about as long as 20 to 30 and the old rule would not', (): void => {
+void test('with experience yields recorded from the farming tool, levels 30 to 60 take about as long as 20 to 30 and the old rule would not', (): void => {
   for (const band of LEVEL_PACE.bands) {
     const ratio: number = bandRatio(measuredRows(CONTENT), LEVEL_PACE.reference, band);
     assert.ok(withinTolerance(ratio, LEVEL_PACE.tolerance), `levels ${band.from} to ${band.to} take ${Math.round(ratio * 100) / 100} times as long as 20 to 30`);

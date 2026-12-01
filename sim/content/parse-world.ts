@@ -134,6 +134,8 @@ function zoneExit(value: unknown, where: string): ZoneExit {
     arrival: point(source['arrival'], `${where}.arrival`),
     look: exitLook(source['look'], `${where}.look`),
     marker: nullableText(source, 'marker', where),
+    ...(source['label'] === undefined ? {} : { label: text(source, 'label', where) }),
+    ...(source['sets'] === undefined ? {} : { sets: storyFlags(source['sets'], `${where}.sets`) }),
   };
 }
 

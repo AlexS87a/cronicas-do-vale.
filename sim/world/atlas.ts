@@ -1,5 +1,6 @@
 import type { AtlasRoad, Content, MapPlace, MonsterDef, PackMember, ZoneDef, ZoneExit, ZonePack } from '../content/types.ts';
 import { allHold } from './conditions.ts';
+import { exitAllowed } from './exits.ts';
 import type { World } from './types.ts';
 
 export type ZoneMark = 'town' | 'wild' | 'boss' | 'void';
@@ -32,7 +33,7 @@ function knownWays(world: World, from: string, to: string): Way[] {
   if (zone === undefined || !world.player.visited.includes(from)) return [];
   return zone.exits
     .filter((exit: ZoneExit): boolean => exit.to === to)
-    .map((exit: ZoneExit): Way => ({ open: allHold(world, exit.requires), hidden: exit.hiddenWhenLocked }))
+    .map((exit: ZoneExit): Way => ({ open: exitAllowed(world, exit), hidden: exit.hiddenWhenLocked }))
     .filter((way: Way): boolean => way.open || !way.hidden);
 }
 

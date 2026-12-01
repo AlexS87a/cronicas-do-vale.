@@ -19,6 +19,7 @@ export interface ItemFind {
   readonly type: 'item';
   readonly item: string;
   readonly marker: FindMarker;
+  readonly walkPast?: StoryFlags;
   readonly sets: StoryFlags;
   readonly equip: boolean;
 }
