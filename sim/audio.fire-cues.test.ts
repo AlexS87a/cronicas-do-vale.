@@ -16,7 +16,7 @@ const content: Content = loadContent();
 const audio: AudioDef = loadAudio(content);
 const AWAY: Vec2 = { x: 3, z: 4 };
 const LIGHTNING: ReadonlySet<string> = new Set<string>(['electric_crackle', 'thunder_crack', 'bolt_impact']);
-const FIRE: ReadonlySet<string> = new Set<string>(['fire_ignite', 'fire_blast', 'fire_burst_blast', 'bellows_blast', 'firebird_flock', 'ember_swift_launch', 'fire_hit', 'flare_crackle', 'ground_boom']);
+const FIRE: ReadonlySet<string> = new Set<string>(['fire_ignite', 'fire_blast', 'fire_burst_blast', 'bellows_blast', 'firebird_cast', 'ember_swift_burst', 'fire_strike', 'fire_crack', 'fire_slam_crash', 'flare_crackle', 'ground_boom']);
 
 function skill(id: string): SkillDef {
   return must(content.skills.get(id), id);
@@ -55,7 +55,7 @@ function tableSounds(list: readonly WeaponCue[] | undefined): readonly string[] 
 void test('Ember Swift takes off with its own sound, never the shared ignite a Firewall segment plays', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const heard: string[] = sounds(started(world, skill('ember_swift')));
-  assert.deepEqual(heard, ['ember_swift_launch']);
+  assert.deepEqual(heard, ['ember_swift_burst']);
   const segment: readonly string[] = tableSounds(audio.areaStart.get('firewall_segment'));
   assert.ok(segment.length > 0);
   assert.ok(heard.every((sound: string): boolean => !segment.includes(sound)));
@@ -65,7 +65,7 @@ void test('Fire Burst bursts with a fire blast and its hits sound like fire', ()
   const world: World = worldIn(content, 'hall_of_time', 3);
   const burst: SkillDef = skill('fire_burst');
   assert.ok(sounds(area(world, burst, 'start')).includes('fire_burst_blast'));
-  assert.ok(sounds(hit(world, burst)).includes('fire_hit'));
+  assert.ok(sounds(hit(world, burst)).includes('fire_strike'));
 });
 
 void test('Bellows blasts and hits like fire, never like the Thunderclap lightning it replaces', (): void => {
@@ -77,7 +77,7 @@ void test('Bellows blasts and hits like fire, never like the Thunderclap lightni
   const struck: string[] = sounds(hit(world, bellows));
   assert.ok(blast.includes('bellows_blast'));
   assert.ok(burst.includes('fire_blast'));
-  assert.ok(struck.includes('fire_hit'));
+  assert.ok(struck.includes('fire_strike'));
   for (const sound of [...blast, ...burst, ...struck]) assert.ok(!LIGHTNING.has(sound), sound);
 });
 
@@ -89,8 +89,8 @@ void test('Flashover launches its flock of firebirds and its birds hit like fire
     type: 'projectile_spawn',
     projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: flashover, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [] },
   });
-  assert.deepEqual(sounds(launched), ['firebird_flock']);
-  assert.ok(sounds(hit(world, flashover)).includes('fire_hit'));
+  assert.deepEqual(sounds(launched), ['firebird_cast']);
+  assert.ok(sounds(hit(world, flashover)).includes('fire_strike'));
   assert.ok(sounds(started(world, flashover)).every((sound: string): boolean => FIRE.has(sound)));
 });
 
