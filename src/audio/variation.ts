@@ -74,6 +74,22 @@ export function volumeScale(random: () => number, jitter: number | null = null):
   return 1 + (random() * 2 - 1) * (jitter ?? VARIATION.volumeSpread);
 }
 
+export interface ReadyPath {
+  readonly play: string;
+  readonly warm: string | null;
+}
+
+export function pickReadyPath(paths: readonly string[], preferred: number, isCached: (path: string) => boolean): ReadyPath | null {
+  const wanted: string | undefined = paths[preferred];
+  if (wanted === undefined) return null;
+  if (isCached(wanted)) return { play: wanted, warm: null };
+  for (let offset: number = 1; offset < paths.length; offset += 1) {
+    const candidate: string | undefined = paths[(preferred + offset) % paths.length];
+    if (candidate !== undefined && isCached(candidate)) return { play: candidate, warm: wanted };
+  }
+  return { play: wanted, warm: null };
+}
+
 export function delayBetween(minimum: number, maximum: number, random: () => number): number {
   return minimum + random() * (maximum - minimum);
 }

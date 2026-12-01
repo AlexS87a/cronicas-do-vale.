@@ -50,6 +50,10 @@ import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
 import type { DeathBursts } from './death-bursts.ts';
 import { createDeathBursts } from './death-bursts.ts';
+import type { FlightFx } from './flight-fx.ts';
+import { createFlightFx } from './flight-fx.ts';
+import type { MonsterFx } from './monster-fx.ts';
+import { createMonsterFx } from './monster-fx.ts';
 import { momentousKill } from './time-moment.ts';
 import type { VolleyHit } from './volley-kick.ts';
 import { volleyKicks } from './volley-kick.ts';
@@ -273,6 +277,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const orbs: GatherOrbs = createGatherOrbs({ add, spray, gather: riseLight, flashLight });
   const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
   const fires: FireBursts = createFireBursts({ parent: scene, kit, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount) });
+  const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf });
+  const monsterFx: MonsterFx = createMonsterFx({ spray, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
   const shockwave: Shockwave = createShockwave({ add, spray, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), kit, dust: DUST });
 
@@ -309,6 +315,10 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     if (event.skill.vfx.style === 'roll') {
       const roller: { readonly pos: { readonly x: number; readonly z: number } } | undefined = event.actorId === world.player.id ? world.player : world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
       if (roller !== undefined) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), foamOf(event.skill.vfx));
+    }
+    if (event.skill.press?.type === 'travel') {
+      const flyer: { readonly pos: { readonly x: number; readonly z: number } } | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.actorId);
+      if (flyer !== undefined) flightFx.takeoff(event.actorId, flyer.pos, colorOf(event.skill.vfx.color), event.skill.vfx.light);
     }
     if (event.actorId === world.player.id) {
       if (event.skill.press?.type !== 'charge') cues.windup(event.actorId, world.player.pos, event.direction, event.skill, event.windup, colorOf(event.skill.vfx.color));
@@ -553,6 +563,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             spray(event.pos.x, FLASK_BURST.height, event.pos.z, FLASK_GLOW[event.resource], FLASK_BURST.count, FLASK_SPRAY);
             ring(event.pos.x, event.pos.z, FLASK_BURST.ring, FLASK_GLOW[event.resource], FLASK_BURST.ringTime);
             break;
+          case 'aggro': {
+            const alerted: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
+            if (alerted !== undefined) monsterFx.onAggro(alerted, world);
+            break;
+          }
           case 'bark':
           case 'scene_lead':
           case 'scene_ward':
@@ -562,7 +577,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'flask_upgraded':
           case 'flasks_refilled':
           case 'monster_remove':
-          case 'aggro':
           case 'drop':
           case 'area':
           case 'revive':
@@ -635,6 +649,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       storm.clear();
       waves.clear();
       fires.clear();
+      flightFx.clear();
+      monsterFx.clear();
       telegraphs.clear();
     },
     showKeepers(): () => void {
@@ -645,6 +661,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       dashTrails.update(dt, world);
       waves.update(dt);
       fires.update(dt, world);
+      flightFx.update(dt, world);
+      monsterFx.update(dt, world);
       storm.update(dt, world);
       telegraphs.update(dt, world);
       for (const transient of transients) {

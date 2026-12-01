@@ -22,8 +22,8 @@ import { CENTRE, MIX, type Placement } from './mix.ts';
 import type { AudioControls, AudioSettings } from './settings.ts';
 import type { DueNote } from './score.ts';
 import { notesBetween, scoreSounds } from './score.ts';
-import type { VariantBag } from './variation.ts';
-import { createVariantBag, pitchRate, delayBetween, volumeScale } from './variation.ts';
+import type { ReadyPath, VariantBag } from './variation.ts';
+import { createVariantBag, delayBetween, pickReadyPath, pitchRate, volumeScale } from './variation.ts';
 import type { SpokenClip, VoiceLines } from './voice-lines.ts';
 import { createVoiceLines } from './voice-lines.ts';
 import type { VoiceHold } from './voice-hold.ts';
@@ -41,8 +41,8 @@ const SYSTEM = {
   cacheBytes: 64 * 1024 * 1024,
   msPerSecond: 1000,
   bytesPerSample: 4,
-  latePlaySeconds: 0.6,
-  failedRetrySeconds: 30,
+  latePlaySeconds: 0.75,
+  failedRetrySeconds: 5,
   duckLevel: 0.6,
   duckAttack: 0.06,
   duckRelease: 0.35,
@@ -56,7 +56,7 @@ const SYSTEM = {
   loopRetrySeconds: 35,
   manifestTimeoutMs: 8000,
   soundTimeoutMs: 20000,
-  warmLanes: 2,
+  warmLanes: 4,
   warmFill: 0.75,
   echoSpeaker: 'echo',
   measureIdleMs: 2000,
@@ -280,9 +280,14 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       return;
     }
     const variant: number = variants.next(cue.sound, paths.length);
-    const path: string | undefined = paths[variant];
-    const buffer: AudioBuffer | null = path === undefined ? null : await load(path);
-    if (buffer === null || clock() - asked > SYSTEM.latePlaySeconds || ticket?.stopped === true) {
+    const chosen: ReadyPath | null = pickReadyPath(paths, variant, (candidate: string): boolean => cache.has(candidate));
+    if (chosen === null) {
+      drop();
+      return;
+    }
+    if (chosen.warm !== null) void load(chosen.warm, PLAY_LOAD);
+    const buffer: AudioBuffer | null = await load(chosen.play);
+    if (buffer === null || clock() - asked > SYSTEM.latePlaySeconds || ticket?.stopped === true || current.context.state !== 'running') {
       drop();
       return;
     }

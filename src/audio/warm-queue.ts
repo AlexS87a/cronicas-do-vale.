@@ -1,5 +1,5 @@
 import type { AssetManifest } from './manifest.ts';
-import { warmPaths, warmVoicePaths } from './warm.ts';
+import { warmPaths, warmPathsInterleaved, warmVoicePaths } from './warm.ts';
 
 export interface WarmQueueOptions {
   readonly lanes: number;
@@ -98,7 +98,7 @@ export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarme
     const manifest: AssetManifest | null = options.manifest();
     if (manifest === null) return;
     if (firstIds.length > 0) {
-      queue.first(warmPaths(firstIds, manifest));
+      queue.first(warmPathsInterleaved(firstIds, manifest));
       firstIds = [];
     }
     if (started) return;
