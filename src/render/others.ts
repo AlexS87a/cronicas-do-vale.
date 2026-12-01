@@ -387,6 +387,7 @@ export function createOthers(options: OthersOptions): Others {
         case 'friends':
         case 'trade':
         case 'party':
+        case 'copy':
           return;
       }
     },

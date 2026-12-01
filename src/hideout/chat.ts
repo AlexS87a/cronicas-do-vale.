@@ -284,6 +284,7 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
     case 'moves':
     case 'friends':
     case 'trade':
+    case 'copy':
     case 'away':
       return state;
   }

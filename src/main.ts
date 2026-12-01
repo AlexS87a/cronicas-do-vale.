@@ -174,21 +174,16 @@ import type { FigureGauge } from './render/figure-gauge.ts';
 import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { untilCycleEnds } from './loading-mark.ts';
 import { reloadPage } from './gpu-release.ts';
+import { whenIdle } from './when-idle.ts';
 
 const GAME = {
   maxFrame: 0.1,
   nearPrepMs: 3,
   saveEvery: 2,
-  idleWaitMs: 1500,
   titleArrivalMs: 1000,
 } as const;
 
 const titleLines: { current: StatusLine | null } = { current: null };
-
-function whenIdle(work: () => void): void {
-  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(work, { timeout: GAME.idleWaitMs });
-  else window.setTimeout(work, GAME.idleWaitMs);
-}
 
 async function start(): Promise<void> {
   const watchAsked: WatchRequest | null = import.meta.env.DEV ? watchRequest(window.location.search, window.location.origin) : null;
@@ -309,7 +304,7 @@ async function start(): Promise<void> {
   const hud: Hud = createHud(element('hud', HTMLDivElement), hudApi);
   const profilePanel = startProfile(lobby, { api: hudApi, content, pictures, hosts: { play: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement) } });
   const overlays: Overlays = createPlayOverlays({ world, camera, touch: mobile.touch, gameSettings, actors, hud, send });
-  const hideout = startHideout(serverUrl, { scene: stage.scene, library, content, feather: mobile.quality.tier.msaaSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) });
+  const hideout = startHideout(serverUrl, { scene: stage.scene, library, content, feather: mobile.quality.tier.msaaSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saveHeld) return false; dirty = true; urgent = true; saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) });
   const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, camera, element('hud', HTMLDivElement), hud.targets);
   const ladder: GameBoard | null = lobby === null ? null : mountGameBoard(element('hud', HTMLDivElement), lobby, { isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'ladder', overlays: overlayManager });
   const minimap: Minimap = createMinimap(element('hud', HTMLDivElement), { world, touch: mobile.touch, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'minimap', characters: (): readonly MapCharacter[] => hideout?.characters() ?? [] });
@@ -364,7 +359,7 @@ async function start(): Promise<void> {
   let last: number = performance.now();
 
   const persist = (): void => {
-    if (watching !== null || (!dirty && !urgent) || saveHeld) return;
+    if (watching !== null || hideout?.copy.remote() === true || (!dirty && !urgent) || saveHeld) return;
     dirty = !backend.save(toSave(world), { urgent });
     urgent = false;
     sinceSave = 0;
@@ -514,7 +509,8 @@ async function start(): Promise<void> {
       if (watching !== null) {
         events = watchTicks(watching, worldDt);
         watchCaptionView?.show(watchCaption(watching));
-      } else {
+      } else if (hideout?.copy.drives() === true) events = hideout.copy.step(world, queue);
+      else {
         let remaining: number = worldDt;
         while (remaining > 1e-5 && !events.some((event: WorldEvent): boolean => event.type === 'zone_changed')) {
           const step: number = Math.min(MAX_STEP, remaining);
@@ -527,7 +523,7 @@ async function start(): Promise<void> {
     }
     debug.record(events);
     hideout?.frame(dt, playing, world, gate.present);
-    if (watching === null && minter?.pump(world) === true) urgent = true;
+    if (watching === null && hideout?.copy.remote() !== true && minter?.pump(world) === true) urgent = true;
     if (events.some((event: WorldEvent): boolean => event.type === 'zone_changed')) {
       if (watching === null) void portal.adBreak?.('travel');
       const held: WorldEvent[] = events;

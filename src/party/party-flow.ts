@@ -92,6 +92,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'moves':
       case 'friends':
       case 'trade':
+      case 'copy':
       case 'away':
         return;
     }

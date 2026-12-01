@@ -1,0 +1,265 @@
+import type { CopyLeft, CopyServerFrame } from '../../sim/copy/protocol.ts';
+import { copyCommandFrame, copyEnterFrame, copyLeaveFrame } from '../../sim/copy/protocol.ts';
+import type { Command } from '../../sim/world/command-types.ts';
+import type { Live, LiveEvent } from '../backend/live.ts';
+
+export const COPY_FLOW = {
+  unsent: 'Not connected. Try again in a moment.',
+  noParty: 'Join a party first.',
+  unsaved: 'Your progress has not reached the server yet. Try again in a moment.',
+  refused: 'The party copy could not be opened.',
+  closed: 'The party copy closed.',
+  returning: 'Returning to your own world.',
+  heldFrames: 600,
+} as const;
+
+export type CopyPhase =
+  | { readonly kind: 'off' }
+  | { readonly kind: 'saving' }
+  | { readonly kind: 'asking' }
+  | { readonly kind: 'in'; readonly zone: string; readonly hero: number }
+  | { readonly kind: 'left'; readonly reason: CopyLeft };
+
+export interface CopyFlowOptions {
+  readonly live: Pick<Live, 'canCopy' | 'copy' | 'subscribe'>;
+  readonly inParty: () => boolean;
+  readonly save: () => Promise<boolean>;
+}
+
+export interface CopyFlow {
+  phase(): CopyPhase;
+  available(): boolean;
+  remote(): boolean;
+  drives(): boolean;
+  enter(): Promise<boolean>;
+  leave(): void;
+  command(command: Command): boolean;
+  take(): CopyServerFrame[];
+  resync(): void;
+  subscribe(listener: () => void): () => void;
+  onNote(listener: (text: string) => void): () => void;
+}
+
+export type PartyCopy = Pick<CopyFlow, 'phase' | 'available' | 'enter' | 'leave' | 'subscribe'>;
+
+const OFF: CopyPhase = { kind: 'off' };
+
+function tell<T>(listeners: ReadonlySet<(value: T) => void>, value: T): void {
+  for (const listener of listeners) {
+    try {
+      listener(value);
+    } catch {
+      continue;
+    }
+  }
+}
+
+function refusalNote(reason: CopyLeft): string | null {
+  switch (reason) {
+    case 'refused':
+      return COPY_FLOW.refused;
+    case 'closed':
+      return COPY_FLOW.closed;
+    case 'left':
+      return null;
+  }
+  return null;
+}
+
+export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
+  const { live } = options;
+  const listeners: Set<() => void> = new Set<() => void>();
+  const noteListeners: Set<(text: string) => void> = new Set<(text: string) => void>();
+  let phase: CopyPhase = OFF;
+  let held: CopyServerFrame[] = [];
+  let waitingForEntry: boolean = false;
+  let cancelled: boolean = false;
+
+  const current = (): CopyPhase => phase;
+
+  const set = (next: CopyPhase): void => {
+    if (next === phase) return;
+    phase = next;
+    tell(listeners, undefined);
+  };
+
+  const note = (text: string | null): void => {
+    if (text !== null) tell(noteListeners, text);
+  };
+
+  const goHome = (): void => {
+    held = [];
+    waitingForEntry = false;
+    set({ kind: 'left', reason: 'left' });
+    note(COPY_FLOW.returning);
+  };
+
+  const askAgain = (): void => {
+    held = [];
+    waitingForEntry = true;
+    if (live.copy(copyEnterFrame())) return;
+    if (phase.kind === 'in') {
+      goHome();
+      return;
+    }
+    waitingForEntry = false;
+    cancelled = false;
+    set(OFF);
+    note(COPY_FLOW.unsent);
+  };
+
+  const leaveInside = (): void => {
+    cancelled = true;
+    if (!live.copy(copyLeaveFrame())) goHome();
+  };
+
+  const receive = (frame: CopyServerFrame): void => {
+    switch (frame.type) {
+      case 'copy_enter':
+        if (phase.kind !== 'asking' && phase.kind !== 'in') return;
+        waitingForEntry = false;
+        held = [frame];
+        set({ kind: 'in', zone: frame.zone, hero: frame.hero });
+        if (cancelled) leaveInside();
+        return;
+      case 'copy_frame':
+        if (phase.kind !== 'in' || waitingForEntry) return;
+        if (held.length >= COPY_FLOW.heldFrames) {
+          askAgain();
+          return;
+        }
+        held.push(frame);
+        return;
+      case 'copy_left':
+        if (phase.kind === 'asking') {
+          waitingForEntry = false;
+          set(OFF);
+          if (!cancelled) note(refusalNote(frame.reason));
+          cancelled = false;
+          return;
+        }
+        if (phase.kind !== 'in') return;
+        waitingForEntry = false;
+        held = [];
+        set({ kind: 'left', reason: frame.reason });
+        note(cancelled ? COPY_FLOW.returning : (refusalNote(frame.reason) ?? COPY_FLOW.returning));
+        return;
+    }
+  };
+
+  live.subscribe((event: LiveEvent): void => {
+    switch (event.type) {
+      case 'welcome':
+        if (phase.kind === 'asking' || phase.kind === 'in') askAgain();
+        return;
+      case 'copy':
+        receive(event.frame);
+        return;
+      case 'gone':
+        if (phase.kind === 'asking' && cancelled) {
+          cancelled = false;
+          waitingForEntry = false;
+          set(OFF);
+        }
+        return;
+      case 'present':
+      case 'said':
+      case 'refused':
+      case 'whisper':
+      case 'unsent':
+      case 'joined':
+      case 'left':
+      case 'look':
+      case 'moves':
+      case 'friends':
+      case 'trade':
+      case 'party':
+      case 'away':
+        return;
+    }
+  });
+
+  return {
+    phase: current,
+    available: (): boolean => live.canCopy() && options.inParty(),
+    remote: (): boolean => phase.kind === 'asking' || phase.kind === 'in' || phase.kind === 'left',
+    drives: (): boolean => phase.kind !== 'off',
+    async enter(): Promise<boolean> {
+      if (phase.kind !== 'off') return false;
+      if (!live.canCopy()) {
+        note(COPY_FLOW.unsent);
+        return false;
+      }
+      if (!options.inParty()) {
+        note(COPY_FLOW.noParty);
+        return false;
+      }
+      set({ kind: 'saving' });
+      const saved: boolean = await options.save().catch((): boolean => false);
+      if (current().kind !== 'saving') return false;
+      if (!saved) {
+        set(OFF);
+        note(COPY_FLOW.unsaved);
+        return false;
+      }
+      if (!live.copy(copyEnterFrame())) {
+        set(OFF);
+        note(COPY_FLOW.unsent);
+        return false;
+      }
+      held = [];
+      waitingForEntry = true;
+      cancelled = false;
+      set({ kind: 'asking' });
+      return true;
+    },
+    leave(): void {
+      switch (phase.kind) {
+        case 'saving':
+          set(OFF);
+          return;
+        case 'asking':
+          cancelled = true;
+          return;
+        case 'in':
+          leaveInside();
+          return;
+        case 'off':
+        case 'left':
+          return;
+      }
+    },
+    command(command: Command): boolean {
+      if (phase.kind !== 'in' || waitingForEntry) return false;
+      return live.copy(copyCommandFrame(command));
+    },
+    take(): CopyServerFrame[] {
+      const taken: CopyServerFrame[] = held;
+      held = [];
+      return taken;
+    },
+    resync(): void {
+      if (phase.kind === 'in') askAgain();
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return (): void => {
+        listeners.delete(listener);
+      };
+    },
+    onNote(listener: (text: string) => void): () => void {
+      noteListeners.add(listener);
+      return (): void => {
+        noteListeners.delete(listener);
+      };
+    },
+  };
+}
+
+export function joinShown(phase: CopyPhase, available: boolean, online: boolean): boolean {
+  return phase.kind === 'off' && available && online;
+}
+
+export function returnShown(phase: CopyPhase): boolean {
+  return phase.kind === 'asking' || phase.kind === 'in';
+}

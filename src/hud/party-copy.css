@@ -1,0 +1,53 @@
+.party-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.party-join,
+.party-return {
+  overflow: hidden;
+  max-width: 0;
+  padding-right: 0;
+  padding-left: 0;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.92);
+  transition:
+    max-width var(--spring-smooth-ms) var(--spring-smooth),
+    padding var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    background var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.party-join {
+  margin-left: auto;
+  align-self: center;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.party-join.shown,
+.party-return.shown {
+  max-width: 64px;
+  padding-right: 8px;
+  padding-left: 8px;
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.party-join.shown,
+.party-return.shown {
+  background: rgba(159, 217, 168, 0.14);
+  color: var(--party);
+}
+
+.party-join.shown:hover,
+.party-return.shown:hover {
+  background: rgba(159, 217, 168, 0.22);
+  color: #d3f0d8;
+}

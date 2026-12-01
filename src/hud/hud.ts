@@ -108,10 +108,12 @@ import runTableCss from './run-table.css?inline';
 import auctionCss from './auction.css?inline';
 import playerTradeCss from './player-trade.css?inline';
 import partyCss from './party.css?inline';
+import partyCopyCss from './party-copy.css?inline';
 import type { PlayerTradeMount } from './player-trade-panel.ts';
 import { mountPlayerTrade } from './player-trade-panel.ts';
 import type { PartyMount } from './party-panel.ts';
 import { mountParty } from './party-panel.ts';
+import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import dropdownCss from './dropdown.css?inline';
@@ -148,7 +150,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
-  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${stallCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
+  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${stallCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
   const hovered: Set<HTMLElement> = new Set<HTMLElement>();
   const track = (element: HTMLElement): void => {
     element.addEventListener('pointerenter', (): void => {
@@ -569,8 +571,8 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     attachPlayerTrade(flow: PlayerTrade): void {
       playerTrade ??= mountPlayerTrade(root, context, flow, track);
     },
-    attachParty(flow: PartyFlow): void {
-      party ??= mountParty(root, context, flow, track);
+    attachParty(flow: PartyFlow, copy: PartyCopy | null): void {
+      party ??= mountParty(root, context, flow, copy, track);
     },
     isPointerOverUi(): boolean {
       return hovered.size > 0;

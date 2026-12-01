@@ -1,6 +1,7 @@
 import type { Clock, Timers } from './backend.ts';
 import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
 import type { ChatLine, ChatRefusal, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
+import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
 import type { Play } from './play.ts';
@@ -41,6 +42,7 @@ export type LiveEvent =
   | { readonly type: 'friends' }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
+  | { readonly type: 'copy'; readonly frame: CopyServerFrame }
   | { readonly type: 'away' }
   | { readonly type: 'gone' };
 
@@ -64,6 +66,8 @@ export interface Live {
   trade(frame: string): boolean;
   canParty(): boolean;
   party(frame: string): boolean;
+  canCopy(): boolean;
+  copy(frame: string): boolean;
   subscribe(listener: LiveListener): () => void;
 }
 
@@ -114,6 +118,7 @@ export function createLive(options: LiveOptions): Live {
   let muted: readonly string[] = [];
   let trading: boolean = false;
   let partying: boolean = false;
+  let copying: boolean = false;
   let elsewhere: boolean = false;
 
   const emit = (event: LiveEvent): void => {
@@ -146,6 +151,7 @@ export function createLive(options: LiveOptions): Live {
     welcomed = false;
     trading = false;
     partying = false;
+    copying = false;
     entered = false;
     present = false;
     sent = null;
@@ -171,6 +177,7 @@ export function createLive(options: LiveOptions): Live {
         welcomed = true;
         trading = frame.trade;
         partying = frame.party;
+        copying = frame.copy;
         if (frame.claimed) options.play?.claimed();
         failures = 0;
         roaming = frame.roaming !== null;
@@ -202,6 +209,7 @@ export function createLive(options: LiveOptions): Live {
         emit({ type: 'party', frame: frame.frame });
         return;
       case 'copy':
+        emit({ type: 'copy', frame: frame.frame });
         return;
       case 'joined':
         emit({ type: 'joined', player: frame.player });
@@ -363,6 +371,11 @@ export function createLive(options: LiveOptions): Live {
     canParty: (): boolean => welcomed && partying,
     party(frame: string): boolean {
       if (!welcomed || !partying) return false;
+      return send(frame);
+    },
+    canCopy: (): boolean => welcomed && copying,
+    copy(frame: string): boolean {
+      if (!welcomed || !copying) return false;
       return send(frame);
     },
     subscribe(listener: LiveListener): () => void {

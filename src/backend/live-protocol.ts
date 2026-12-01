@@ -2,7 +2,7 @@ import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
 import { gestureOf } from '../../sim/content/gestures.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
-import { readCopyServerFrame } from '../../sim/copy/protocol.ts';
+import { COPY_VERSION, readCopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import { PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
@@ -104,7 +104,7 @@ export interface Welcome {
 }
 
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly claimed: boolean }
+  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly copy: boolean; readonly claimed: boolean }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
@@ -227,7 +227,7 @@ function readEach<T>(value: unknown, read: (entry: unknown) => T | null, limit: 
 function readFields(source: Fields): ServerFrame | null {
   switch (source['type']) {
     case 'welcome':
-      return { type: 'welcome', roaming: readWelcome(source), trade: source['trade'] === LIVE_TRADE_VERSION, party: source['party'] === PARTY_VERSION, claimed: source['claimed'] === true };
+      return { type: 'welcome', roaming: readWelcome(source), trade: source['trade'] === LIVE_TRADE_VERSION, party: source['party'] === PARTY_VERSION, copy: source['copy'] === COPY_VERSION, claimed: source['claimed'] === true };
     case 'full':
       return { type: 'full' };
     case 'replaced':
@@ -305,9 +305,9 @@ export function readServerFrame(data: unknown): ServerFrame | null {
 }
 
 export function helloFrame(token: string, play: PlayStamp | null = null): string {
-  if (play === null) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION });
-  if (play.claim) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, play: play.id, claim: true });
-  return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, play: play.id });
+  if (play === null) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION });
+  if (play.claim) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, play: play.id, claim: true });
+  return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, play: play.id });
 }
 
 function rounded(value: number): number {

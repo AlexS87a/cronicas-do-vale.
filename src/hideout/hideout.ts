@@ -27,10 +27,14 @@ import type { Hud } from '../hud/hud-api.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import { createTradeFlow } from '../player-trade/trade-flow.ts';
 import { tradeBusy } from '../player-trade/trade-model.ts';
+import type { CopyFlow } from '../copy/copy-flow.ts';
+import { createCopyFlow } from '../copy/copy-flow.ts';
+import type { CopyGame } from '../copy/copy-game.ts';
+import { startCopyGame } from '../copy/copy-game.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
 import { createPartyFlow } from '../party/party-flow.ts';
 import type { PartyStanding } from '../party/party-model.ts';
-import { partyStanding } from '../party/party-model.ts';
+import { inParty, partyStanding } from '../party/party-model.ts';
 import type { OtherTarget } from '../render/others.ts';
 import type { MapCharacter } from '../minimap/marks.ts';
 import type { WorldTag } from '../render/world-tag.ts';
@@ -60,6 +64,8 @@ export interface HideoutParts {
   readonly sight: Sight;
   readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty'>;
   readonly sync: () => Promise<void>;
+  readonly copySave: () => Promise<boolean>;
+  readonly reload: () => void;
   readonly openProfile: ((name: string) => void) | null;
   readonly speak: (audio: ArrayBuffer, at: Ground) => Promise<void>;
   readonly headRiseOf: (actorId: number, dt: number) => number;
@@ -72,6 +78,7 @@ export interface Hideout {
   pressPlayer(id: string | null): boolean;
   characters(): readonly MapCharacter[];
   tags(): readonly WorldTag[];
+  readonly copy: CopyGame;
 }
 
 const WINDOW_TIMERS: Timers = {
@@ -89,7 +96,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   let current: World | null = null;
   const mutes: Mutes = createMutes(createBrowserStore());
   const party: PartyFlow = createPartyFlow({ live: server.live });
-  parts.screen.attachParty(party);
+  const copy: CopyFlow = createCopyFlow({ live: server.live, inParty: (): boolean => inParty(party.state()), save: parts.copySave });
+  parts.screen.attachParty(party, copy);
   const chat: HideoutChat = startHideoutChat(
     server,
     parts.hud,
@@ -179,11 +187,17 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     chat.handle(event);
     menu.handle(event);
   });
+  copy.onNote((text: string): void => {
+    chat.notice(text);
+  });
+  const copyGame: CopyGame = startCopyGame({ flow: copy, reload: parts.reload, timers: WINDOW_TIMERS });
   let drawn: World['zone'] | null = null;
   return {
+    copy: copyGame,
     frame(dt: number, playing: boolean, world: World, presenting: boolean): void {
       current = world;
       step = dt;
+      copyGame.played(playing);
       server.live.update({ zone: playing ? world.zone.id : null, x: world.player.pos.x, z: world.player.pos.z, facing: world.player.facing });
       if (playing) party.where(world.zone.id, world.player.level);
       chat.frame(playing, world.zone.id === LIVE_ZONE);

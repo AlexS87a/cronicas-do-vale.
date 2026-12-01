@@ -614,6 +614,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       void push();
     },
     sync: (): Promise<void> => syncFrom(0),
+    settled: (): boolean => latest === null && record !== null && !record.pending && !record.overwriteCloud && !frozen,
     async account(): Promise<boolean> {
       if (record !== null) return true;
       if (closed || frozen) return false;

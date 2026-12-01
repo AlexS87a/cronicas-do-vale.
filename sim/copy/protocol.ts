@@ -60,3 +60,11 @@ export function readCopyServerFrame(source: Fields): CopyServerFrame | null {
 export function copyCommandFrame(command: Command): string {
   return JSON.stringify({ type: 'copy_command', command });
 }
+
+export function copyEnterFrame(): string {
+  return JSON.stringify({ type: 'copy_enter' });
+}
+
+export function copyLeaveFrame(): string {
+  return JSON.stringify({ type: 'copy_leave' });
+}

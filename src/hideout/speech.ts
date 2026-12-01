@@ -92,6 +92,7 @@ export function heard(state: SpeechState, event: LiveEvent): SpeechState {
     case 'friends':
     case 'trade':
     case 'party':
+    case 'copy':
       return state;
   }
   return state;
@@ -114,6 +115,7 @@ export function spokenOf(state: SpeechState, event: LiveEvent): SpokenLine | nul
     case 'friends':
     case 'trade':
     case 'party':
+    case 'copy':
     case 'away':
     case 'gone':
       return null;
