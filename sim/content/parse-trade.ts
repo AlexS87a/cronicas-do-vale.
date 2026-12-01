@@ -10,15 +10,26 @@ export function service(source: Fields, where: string): ServiceKind | null {
   return choice(source, 'service', SERVICE_KINDS, where);
 }
 
-export function remarks(source: Fields, where: string): Readonly<Partial<Record<RemarkKind, string>>> {
+function remarkLines(said: Fields, key: string, where: string): readonly string[] {
+  const value: unknown = said[key];
+  if (!Array.isArray(value)) return [text(said, key, where)];
+  const lines: string[] = value.map((entry: unknown, index: number): string => {
+    if (typeof entry !== 'string' || entry.length === 0) throw new ContentError(`${where}.${key}[${index}]`, 'expected a line id');
+    return entry;
+  });
+  if (lines.length === 0) throw new ContentError(`${where}.${key}`, 'expected at least one line id');
+  return lines;
+}
+
+export function remarks(source: Fields, where: string): Readonly<Partial<Record<RemarkKind, readonly string[]>>> {
   const value: unknown = source['remarks'];
   if (value === undefined) return {};
   const said: Fields = fields(value, `${where}.remarks`);
-  const kept: Partial<Record<RemarkKind, string>> = {};
+  const kept: Partial<Record<RemarkKind, readonly string[]>> = {};
   for (const key of Object.keys(said)) {
     const kind: RemarkKind | undefined = REMARK_KINDS.find((candidate: RemarkKind): boolean => candidate === key);
     if (kind === undefined) throw new ContentError(`${where}.remarks.${key}`, `expected one of ${REMARK_KINDS.join(', ')}`);
-    kept[kind] = text(said, key, `${where}.remarks`);
+    kept[kind] = remarkLines(said, key, `${where}.remarks`);
   }
   return kept;
 }

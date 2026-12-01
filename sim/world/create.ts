@@ -213,6 +213,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
     shoreBlocks: null,
     events: [],
     service: null,
+    lastRemark: null,
     vendors: save === null ? {} : copyVendors(save.vendors),
     now: Math.max(options.now ?? 0, save?.porterClock ?? 0),
     porterUntil: save?.porterUntil ?? 0,

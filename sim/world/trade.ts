@@ -250,9 +250,13 @@ function unstash(world: World, index: number): void {
 function remark(world: World, kind: RemarkKind): void {
   const owner: string | undefined = world.service?.owner;
   const def: NpcDef | undefined = owner === undefined ? undefined : world.content.npcs.get(owner);
-  const lineId: string | undefined = def?.remarks[kind];
+  const lineIds: readonly string[] = def?.remarks[kind] ?? [];
+  const fresh: readonly string[] = lineIds.length > 1 ? lineIds.filter((id: string): boolean => id !== world.lastRemark) : lineIds;
+  const lineId: string | undefined = fresh[fresh.length > 1 ? world.rng.int(0, fresh.length - 1) : 0];
   const line: LineDef | undefined = lineId === undefined ? undefined : world.content.lines.get(lineId);
-  if (def !== undefined && line !== undefined) world.events.push({ type: 'bark', speaker: def.id, line });
+  if (def === undefined || line === undefined) return;
+  world.lastRemark = line.id;
+  world.events.push({ type: 'bark', speaker: def.id, line });
 }
 
 function short(world: World): void {

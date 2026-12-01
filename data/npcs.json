@@ -770,7 +770,13 @@
     "service": "identify",
     "remarks": {
       "no_gold": "warden_appraiser_short",
-      "good_find": "warden_appraiser_good"
+      "good_find": [
+        "warden_appraiser_good",
+        "warden_appraiser_good_keep",
+        "warden_appraiser_good_hiding",
+        "warden_appraiser_good_rare",
+        "warden_appraiser_good_hold"
+      ]
     }
   }
 ]

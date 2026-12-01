@@ -560,6 +560,7 @@ export interface World {
   shoreBlocks: GridStamp | null;
   events: WorldEvent[];
   service: OpenService | null;
+  lastRemark: string | null;
   vendors: Record<string, VendorStock>;
   now: number;
   lootFilter: LootFilter;

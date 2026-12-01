@@ -362,8 +362,8 @@ void test('too little gold leaves the item hidden, the gold untouched, and the a
   assert.equal(world.player.gold, before);
   assert.equal(isUnidentified(must(world.stash[1], 'held')), true);
   assert.deepEqual(notices(events), ['no_gold']);
-  const short: string | undefined = appraiserIn(world).def.remarks.no_gold;
-  assert.ok(events.some((event: WorldEvent): boolean => event.type === 'bark' && event.line.id === short));
+  const short: readonly string[] = appraiserIn(world).def.remarks.no_gold ?? [];
+  assert.ok(events.some((event: WorldEvent): boolean => event.type === 'bark' && short.includes(event.line.id)));
 });
 
 void test('identify all takes the sum for the bag and the stash, or nothing at all when it is short', (): void => {
