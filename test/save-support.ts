@@ -36,7 +36,7 @@ export function played(): World {
   player.equipped.weapon = made('stormsteel_sword', 'rare', 7);
   world.surge = 3;
   world.nextItemUid = 40;
-  world.flags[armedFlag('heavy')] = 'bag';
+  world.player.flags[armedFlag('heavy')] = 'bag';
   return world;
 }
 

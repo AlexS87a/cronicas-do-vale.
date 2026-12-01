@@ -53,7 +53,7 @@ export function stepTriggers(world: World): void {
   if (!world.player.alive) return;
   for (const trigger of world.zone.triggers) {
     if (distance(world.player.pos, trigger) > trigger.radius || !allHold(world, trigger.when)) continue;
-    if (Object.keys(trigger.sets).every((key: string): boolean => world.flags[key] === trigger.sets[key])) continue;
+    if (Object.keys(trigger.sets).every((key: string): boolean => world.player.flags[key] === trigger.sets[key])) continue;
     world.events.push({ type: 'triggered', trigger: trigger.id, pos: { x: trigger.x, z: trigger.z } });
     setFlags(world, trigger.sets);
   }

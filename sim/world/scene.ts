@@ -224,7 +224,7 @@ function ward(world: World, scene: SceneState): void {
 }
 
 function heard(world: World, scene: SceneState): boolean {
-  return world.heard.includes(scene.def.talk);
+  return world.player.heard.includes(scene.def.talk);
 }
 
 function talkingWith(world: World, npc: NpcState): boolean {

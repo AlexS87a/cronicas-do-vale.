@@ -27,12 +27,12 @@ function fromWorldEvent(event: WorldEvent, world: World, at: number): PlayerEven
   if (event.type === 'zone_changed') return playerEvent('zone', world, at, { from: event.from, to: event.to });
   if (event.type === 'level_up') return event.hero !== world.player.id ? null : playerEvent('level', world, at, { level: event.level });
   if (event.type === 'death') return event.team === 'player' && event.actorId === world.player.id ? playerEvent('died', world, at, { level: world.player.level }) : null;
-  if (event.type === 'boss_defeated') return playerEvent('boss', world, at, { monster: event.monster, first: event.first });
-  if (event.type === 'quest_started') return playerEvent('quest', world, at, { quest: event.quest, stage: 'started' });
-  if (event.type === 'quest_completed') return playerEvent('quest', world, at, { quest: event.quest, stage: 'completed' });
-  if (event.type === 'skill_unlocked') return playerEvent('skill', world, at, { skill: event.skill });
+  if (event.type === 'boss_defeated') return !event.heroes.includes(world.player.id) ? null : playerEvent('boss', world, at, { monster: event.monster, first: event.firstFor.includes(world.player.id) });
+  if (event.type === 'quest_started') return event.hero !== world.player.id ? null : playerEvent('quest', world, at, { quest: event.quest, stage: 'started' });
+  if (event.type === 'quest_completed') return event.hero !== world.player.id ? null : playerEvent('quest', world, at, { quest: event.quest, stage: 'completed' });
+  if (event.type === 'skill_unlocked') return event.hero !== world.player.id ? null : playerEvent('skill', world, at, { skill: event.skill });
   if (event.type === 'flask_upgraded') return playerEvent('flask', world, at, { flask: event.flask, tier: event.tier });
-  if (event.type === 'waypoint_unlocked') return playerEvent('waypoint', world, at, { unlocked: event.zone });
+  if (event.type === 'waypoint_unlocked') return event.hero !== world.player.id ? null : playerEvent('waypoint', world, at, { unlocked: event.zone });
   if (event.type === 'run_set') return playerEvent('run', world, at, { run: event.zone, stage: 'set' });
   if (event.type === 'run_ended') return playerEvent('run', world, at, { run: event.zone, stage: event.end });
   return null;

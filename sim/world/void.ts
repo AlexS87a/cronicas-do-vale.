@@ -7,6 +7,7 @@ import { stepEncounters } from './encounters.ts';
 import { moveExit } from './exits.ts';
 import { EXPLORE, shiftExplored } from './exploration.ts';
 import { shiftMoments } from './moments.ts';
+import { partyMembers } from './party.ts';
 import { lowerShore, raiseShore } from './shore-props.ts';
 import type { Command, Intent, PlayerState, World } from './types.ts';
 import { stepWake } from './wake.ts';
@@ -25,12 +26,15 @@ function shiftedPress(press: Buffered | null, by: Vec2): Buffered | null {
   return command.type === 'move' || command.type === 'walk' ? { ...press, command: { ...command, dest: moved(command.dest, by) } } : press;
 }
 
-export function shiftWorld(world: World, by: Vec2): void {
-  const player: PlayerState = world.player;
+function shiftHero(player: PlayerState, by: Vec2): void {
   player.pos = moved(player.pos, by);
   player.path = player.path.map((point: Vec2): Vec2 => moved(point, by));
   player.intent = shiftedIntent(player.intent, by);
   player.buffered = { ...player.buffered, move: shiftedPress(player.buffered.move, by) };
+}
+
+export function shiftWorld(world: World, by: Vec2): void {
+  for (const hero of partyMembers(world)) shiftHero(hero, by);
   for (const ground of world.ground) {
     ground.pos = moved(ground.pos, by);
     ground.from = moved(ground.from, by);
@@ -40,7 +44,7 @@ export function shiftWorld(world: World, by: Vec2): void {
   if (world.shore !== null) world.shore = { at: moved(world.shore.at, by), facing: world.shore.facing, returned: world.shore.returned };
   for (const exit of world.zone.exits) moveExit(world, exit.id, moved(exit, by));
   shiftMoments(world, by);
-  shiftExplored(world, by);
+  for (const hero of partyMembers(world)) shiftExplored(world, by, hero);
   world.trail = moved(world.trail, by);
   world.shift = moved(world.shift, by);
   raiseShore(world);

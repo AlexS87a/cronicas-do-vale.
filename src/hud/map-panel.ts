@@ -222,7 +222,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     else if (state === 'visited') {
       if (canTeleport(world, node.zone.id)) line = MAP.stateNames.travel;
       else if (node.zone.waypoint === null) line = MAP.stateNames.none;
-      else line = world.waypoints.includes(node.zone.id) ? MAP.stateNames.found : MAP.stateNames.unfound;
+      else line = world.player.waypoints.includes(node.zone.id) ? MAP.stateNames.found : MAP.stateNames.unfound;
     }
     setText(tipState, line, false);
   };
@@ -306,7 +306,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
       const travel: boolean = canTeleport(world, node.zone.id);
       if (travel) reachable += 1;
       node.parts.group.classList.toggle('travel', travel);
-      node.parts.group.classList.toggle('found', world.waypoints.includes(node.zone.id));
+      node.parts.group.classList.toggle('found', world.player.waypoints.includes(node.zone.id));
       if (state === node.state) continue;
       node.state = state;
       setState(node.parts.group, PLACE_STATES, state);

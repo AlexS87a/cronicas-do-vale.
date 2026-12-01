@@ -154,12 +154,12 @@ void test('turned echoes are hostile monsters of the echo faction; killing them 
     assert.equal(momentOfEcho(world, echo.id), moment);
   }
   assert.equal(moment.figures.filter((figure): boolean => figure.turned).length, 2);
-  assert.equal(world.flags['moment_test'], undefined);
+  assert.equal(world.player.flags['moment_test'], undefined);
   const gold: number = world.player.gold;
   slay(world, echoes);
   const events: WorldEvent[] = run(world, DT * 2);
   assert.equal(moment.outcome, 'resolved');
-  assert.equal(world.flags['moment_test'], 'cleared');
+  assert.equal(world.player.flags['moment_test'], 'cleared');
   assert.ok(events.some((event: WorldEvent): boolean => event.type === 'drop' && event.ground.content.kind === 'gold'));
   assert.equal(world.player.gold, gold);
   run(world, world.content.moments.fade + DT * 2);
@@ -205,7 +205,7 @@ void test('a moment the hero walks out of before it is cleared dissolves at once
   assert.equal(echoesOf(world, moment).filter((monster: MonsterState): boolean => monster.alive).length, 0);
   assert.equal(world.player.xp, before);
   assert.equal(events.some((event: WorldEvent): boolean => event.type === 'drop' || event.type === 'xp' || event.type === 'chart_point'), false);
-  assert.equal(world.flags['first_moment'] === 'cleared', false);
+  assert.equal(world.player.flags['first_moment'] === 'cleared', false);
 });
 
 void test('a field without combat never turns an echo', (): void => {
@@ -497,7 +497,7 @@ void test('no strike ever lands near the safe ground or close enough to a living
   const guarded: ZoneDef = { ...hall, npcs: [{ ...keeper, x: SAFE_PROBE.x, z: SAFE_PROBE.z, when: [] }] };
   for (let seed: number = 1; seed <= 6; seed += 1) {
     const world: World = createWorld(shipped, { seed, save: null });
-    world.flags['first_moment'] = 'cleared';
+    world.player.flags['first_moment'] = 'cleared';
     enterZone(world, guarded, { type: 'start' });
     const spots = safeSpots(world, field.clearance);
     assert.ok(spots.some((spot): boolean => distance(spot.at, SAFE_PROBE) < 1e-6 && spot.clear === field.clearance.safe));

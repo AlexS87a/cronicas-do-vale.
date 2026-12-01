@@ -15,9 +15,9 @@ const waypointKind: MarkerKind = must(content.markers.kinds.get(content.markers.
 
 void test('a waypoint sleeps until the hero has reached it and wakes once he has', (): void => {
   const world: World = worldIn(content, 'under_hall', 9);
-  world.waypoints.splice(0, world.waypoints.length);
+  world.player.waypoints.splice(0, world.player.waypoints.length);
   assert.equal(placeState(world, { type: 'waypoint' }).awake, false);
-  world.waypoints.push('under_hall');
+  world.player.waypoints.push('under_hall');
   assert.equal(placeState(world, { type: 'waypoint' }).awake, true);
 });
 

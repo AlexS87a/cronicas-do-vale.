@@ -18,7 +18,7 @@ function rank(content: Content, rarity: string): number {
 
 function fresh(seed: number): World {
   const world: World = arena(seed);
-  delete world.flags[world.content.player.firstDrop.flag];
+  delete world.player.flags[world.content.player.firstDrop.flag];
   return world;
 }
 
@@ -33,7 +33,7 @@ void test('the first drop of a new character fills an empty slot with a base he 
     assert.equal(world.player.equipped[must(base.slot, 'slot')], null);
     assert.ok(rank(world.content, item.rarity) >= rank(world.content, world.content.player.firstDrop.rarity), item.rarity);
     assert.equal(rarityOf(world.content, item).powers, false);
-    assert.equal(world.flags[world.content.player.firstDrop.flag], 'yes');
+    assert.equal(world.player.flags[world.content.player.firstDrop.flag], 'yes');
   }
 });
 
@@ -56,7 +56,7 @@ void test('a floored drop is never taken for the first drop: it rolls at its flo
     const world: World = fresh(seed);
     const item: ItemInstance = must(rollDrop(world, 20, null, MONSTER, 'rare'), 'floored drop');
     assert.ok(rank(world.content, item.rarity) >= rank(world.content, 'rare'), item.rarity);
-    assert.equal(world.flags[world.content.player.firstDrop.flag], 'yes');
+    assert.equal(world.player.flags[world.content.player.firstDrop.flag], 'yes');
     rarities.add(item.rarity);
   }
   assert.ok(rarities.has('stormtouched'), [...rarities].join(', '));
@@ -79,7 +79,7 @@ void test('with every slot filled the first drop falls back to an ordinary roll'
   }
   assert.deepEqual(firstDropBases(world.content, world.player, 1), []);
   assert.notEqual(rollDrop(world, 1, null, MONSTER), null);
-  assert.equal(world.flags[world.content.player.firstDrop.flag], 'yes');
+  assert.equal(world.player.flags[world.content.player.firstDrop.flag], 'yes');
 });
 
 void test('the first drop is chosen for the hero and spends no ticket, and a later drop is rolled from a ticket', (): void => {

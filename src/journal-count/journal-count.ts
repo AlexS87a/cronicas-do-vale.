@@ -47,7 +47,7 @@ export function createJournalCount(deps: JournalCountDeps): JournalCount {
 
   return {
     update(): void {
-      if (shouldAsk(state, world.flags[JOURNAL_COUNT.flag] === JOURNAL_COUNT.taken, client.signedIn())) {
+      if (shouldAsk(state, world.player.flags[JOURNAL_COUNT.flag] === JOURNAL_COUNT.taken, client.signedIn())) {
         state = { ...state, asked: true };
         void ask();
       }

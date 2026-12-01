@@ -79,7 +79,7 @@ void test('the trader always sells the portal good for its data price, it never 
   assert.equal(portalBase().dropWeight, 0);
   const world: World = worldIn(content, content.world.town, 2);
   const vendor: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.service === 'vendor'), 'vendor');
-  for (const talk of vendor.def.talks) if (talk.once) world.heard.push(talk.id);
+  for (const talk of vendor.def.talks) if (talk.once) world.player.heard.push(talk.id);
   world.player.pos = { x: vendor.pos.x + 1, z: vendor.pos.z };
   meetNpc(world, vendor);
   world.player.gold = good.price - 1;
@@ -99,7 +99,7 @@ void test('the trader always sells the portal good for its data price, it never 
 function atTrader(): World {
   const world: World = worldIn(content, content.world.town, 2);
   const vendor: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.service === 'vendor'), 'vendor');
-  for (const talk of vendor.def.talks) if (talk.once) world.heard.push(talk.id);
+  for (const talk of vendor.def.talks) if (talk.once) world.player.heard.push(talk.id);
   world.player.pos = { x: vendor.pos.x + 1, z: vendor.pos.z };
   meetNpc(world, vendor);
   return world;

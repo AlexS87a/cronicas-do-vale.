@@ -67,7 +67,7 @@ function staves(world: World): number {
 void test('a Stormcaller saved with a sword in hand loads with a staff in the bag, and a second load lays no other', (): void => {
   const once: World = reload(stormcaller());
   assert.equal(staves(once), 1);
-  assert.equal(once.flags[armedFlag('staff')], 'bag');
+  assert.equal(once.player.flags[armedFlag('staff')], 'bag');
   assert.equal(must(once.player.equipped.weapon, 'sword').base, 'warden_shortsword');
   once.player.inventory = once.player.inventory.map((): ItemInstance | null => null);
   assert.equal(staves(reload(once)), 0);

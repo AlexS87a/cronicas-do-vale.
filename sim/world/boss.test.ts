@@ -308,10 +308,10 @@ void test('a pack whose condition fails does not spawn, so a beaten boss is not 
   boss.spawnTime = 0;
   hurt(world, boss, 0);
   assert.equal(boss.alive, false);
-  assert.deepEqual(world.quests, { hunt: 1 });
+  assert.deepEqual(world.player.quests, { hunt: 1 });
   enterZone(world, zoneOf(content, ROOM), { type: 'start' });
   assert.equal(world.monsters.length, 0);
-  world.quests = { hunt: 0 };
+  world.player.quests = { hunt: 0 };
   enterZone(world, zoneOf(content, ROOM), { type: 'start' });
   assert.equal(world.monsters.length, 1);
 });
@@ -399,8 +399,8 @@ void test('the first Gatekeeper kill pays once: a share of a level, a purse of g
   const opening: MonsterState = bossOf(world);
   opening.spawnTime = 0;
   const won: WorldEvent[] = hurt(world, opening, 0);
-  assert.deepEqual(ofType(won, 'boss_defeated'), [{ type: 'boss_defeated', monsterId: opening.id, monster: opening.def.id, first: true, yielded: false }]);
-  assert.equal(world.flags[first.flag], 'defeated');
+  assert.deepEqual(ofType(won, 'boss_defeated'), [{ type: 'boss_defeated', monsterId: opening.id, monster: opening.def.id, heroes: [world.player.id], firstFor: [world.player.id], yielded: false }]);
+  assert.equal(world.player.flags[first.flag], 'defeated');
   assert.ok(ofType(won, 'xp').some((event): boolean => event.amount === bonus), `no first-kill experience of ${bonus}`);
   const firstDrops = bossDrops(won);
   assert.equal(firstDrops.items, block.drop.items);
@@ -409,12 +409,12 @@ void test('the first Gatekeeper kill pays once: a share of a level, a purse of g
   assert.ok(firstDrops.gold.some((amount: number): boolean => amount >= first.goldMin && amount <= first.goldMax));
   const rematch: World = armed(worldIn(room('timekeeper_gatekeeper'), ROOM, 9));
   rematch.player.level = 9;
-  rematch.flags[first.flag] = 'defeated';
+  rematch.player.flags[first.flag] = 'defeated';
   const again: MonsterState = bossOf(rematch);
   assert.equal(again.alive, true);
   again.spawnTime = 0;
   const rewon: WorldEvent[] = hurt(rematch, again, 0);
-  assert.deepEqual(ofType(rewon, 'boss_defeated').map((event): boolean => event.first), [false]);
+  assert.deepEqual(ofType(rewon, 'boss_defeated').map((event): readonly number[] => event.firstFor), [[]]);
   assert.equal(ofType(rewon, 'xp').some((event): boolean => event.amount === Math.round(xpToNextLevel(shipped.player.xp, rematch.player.level) * first.xpShare)), false);
   const laterDrops = bossDrops(rewon);
   assert.equal(laterDrops.items, block.drop.items);
@@ -433,7 +433,7 @@ void test('a beaten Gatekeeper stays beaten: a fresh entry leaves the lair empty
   const boss: MonsterState = bossOf(world);
   boss.spawnTime = 0;
   hurt(world, boss, 0);
-  assert.equal(world.flags['keeper_defeated'], 'defeated');
+  assert.equal(world.player.flags['keeper_defeated'], 'defeated');
   enterZone(world, zoneOf(shipped, 'hall_of_time'), { type: 'exit', exit: 'gate' });
   enterZone(world, zoneOf(shipped, 'keepers_gate'), { type: 'exit', exit: 'hall' });
   world.events = [];

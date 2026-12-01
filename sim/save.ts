@@ -28,7 +28,7 @@ import { readGlitchSave } from './world/glitch-save.ts';
 import { emptyPathLog, pathToSave, readPathLog } from './world/path-log.ts';
 import { LEDGER_ID } from './world/ledger.ts';
 import { decodeExplored, encodeExplored, exploredSize, grownExplored, savedExplored } from './world/exploration.ts';
-import type { Equipment, GroundItem, ItemInstance, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
+import type { Equipment, GroundItem, ItemInstance, PlayerState, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
 import type { PortalSave } from './world/portal-types.ts';
 import { portalToSave, readPortal } from './world/portal-save.ts';
 import type { RunState } from './world/run-types.ts';
@@ -121,11 +121,11 @@ export function toSave(world: World): SaveData {
     nextItemUid: world.nextItemUid,
     zone: world.zone.duel?.home.zone ?? world.zone.id,
     respawn: world.zone.duel === null ? world.player.respawn : { type: 'exit', exit: world.zone.duel.home.exit },
-    visited: [...world.visited],
-    heard: [...world.heard],
-    quests: { ...world.quests },
-    waypoints: [...world.waypoints],
-    explored: Object.fromEntries(Object.entries(world.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
+    visited: [...world.player.visited],
+    heard: [...world.player.heard],
+    quests: { ...world.player.quests },
+    waypoints: [...world.player.waypoints],
+    explored: Object.fromEntries(Object.entries(world.player.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
     flasks: flaskCharges(player.flasks),
     flaskTiers: flaskTiers(player.flasks),
     porterClock: world.porterUntil > world.now ? world.now : 0,
@@ -133,13 +133,45 @@ export function toSave(world: World): SaveData {
     satchel: [...world.satchel],
     stash: [...world.stash],
     vendors: copyVendors(world.vendors),
-    flags: { ...world.flags },
+    flags: { ...world.player.flags },
     glitch: glitchToSave(world.glitch),
     path: pathToSave(world.path),
     purse: world.purse,
     tally: tallyToSave(player.tally),
     portal: portalToSave(world),
     run: copyRun(world.run),
+  };
+}
+
+export function memberSave(world: World, hero: PlayerState, base: SaveData): SaveData {
+  const carried: readonly (ItemInstance | null)[] = [...hero.inventory, ...Object.values(hero.equipped)];
+  return {
+    ...base,
+    hero: hero.hero,
+    level: hero.level,
+    xp: hero.xp,
+    gold: hero.gold,
+    kills: hero.kills,
+    skillPoints: hero.skillPoints,
+    allocated: [...hero.allocated],
+    changes: { ...hero.changes },
+    learned: [...hero.learned],
+    grants: [...hero.grantsTaken],
+    treeRevision: world.content.chart.revision,
+    freeReset: hero.freeReset,
+    bar: [...hero.bar],
+    inventory: [...hero.inventory],
+    equipped: { ...hero.equipped },
+    visited: [...hero.visited],
+    heard: [...hero.heard],
+    quests: { ...hero.quests },
+    waypoints: [...hero.waypoints],
+    explored: Object.fromEntries(Object.entries(hero.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
+    flasks: flaskCharges(hero.flasks),
+    flaskTiers: flaskTiers(hero.flasks),
+    flags: { ...hero.flags },
+    tally: tallyToSave(hero.tally),
+    nextItemUid: Math.max(base.nextItemUid, ...carried.map((item: ItemInstance | null): number => (item?.uid ?? 0) + 1)),
   };
 }
 

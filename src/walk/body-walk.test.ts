@@ -33,7 +33,7 @@ void test('the walk goes from the opening through the Hall, the Hideout and the 
 void test('the walk opens flag and level gates and leaves the others to the world', (): void => {
   const world: World = freshWorld();
   assert.equal(open(world, { type: 'flag', flag: 'keeper_defeated', is: 'defeated', not: false }), true);
-  assert.equal(world.flags['keeper_defeated'], 'defeated');
+  assert.equal(world.player.flags['keeper_defeated'], 'defeated');
   assert.equal(open(world, { type: 'level', atLeast: 8, not: false }), true);
   assert.equal(world.player.level, 8);
   assert.equal(open(world, { type: 'visited', zone: 'no_such_zone', not: false }), false);

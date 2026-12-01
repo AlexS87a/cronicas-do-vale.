@@ -5,7 +5,8 @@ import { grantXp } from './character.ts';
 import { writeFlags } from './flags.ts';
 import { rollDrop } from './loot.ts';
 import { dropOnGround } from './ground.ts';
-import type { ItemInstance, MonsterState, World, WorldEvent } from './types.ts';
+import { lootOwner } from './party.ts';
+import type { ItemInstance, MonsterState, PlayerState, World, WorldEvent } from './types.ts';
 
 export const BOSS_DEFEATED: string = 'defeated';
 
@@ -49,27 +50,27 @@ export function bark(world: World, lineIds: readonly string[]): void {
   }
 }
 
-function reward(world: World, monster: MonsterState, boss: BossDef): void {
+function reward(world: World, monster: MonsterState, boss: BossDef, hero: PlayerState): void {
   for (let dropped: number = 0; dropped < boss.drop.items; dropped += 1) {
     const item: ItemInstance | null = world.content.leaning
-      ? rollDrop(world, Math.max(monster.level, world.player.level), null, { kind: 'boss', monster: monster.def.id, zone: world.zone.id }, boss.drop.floor)
-      : rollDrop(world, Math.max(monster.level, world.player.level), boss.drop.floor, { kind: 'boss', monster: monster.def.id, zone: world.zone.id });
+      ? rollDrop(world, Math.max(monster.level, hero.level), null, { kind: 'boss', monster: monster.def.id, zone: world.zone.id }, boss.drop.floor, hero)
+      : rollDrop(world, Math.max(monster.level, hero.level), boss.drop.floor, { kind: 'boss', monster: monster.def.id, zone: world.zone.id }, null, hero);
     if (item === null) continue;
-    dropOnGround(world, monster.pos, { kind: 'item', item });
+    dropOnGround(world, monster.pos, { kind: 'item', item }, lootOwner(world, hero));
   }
-  if (boss.drop.goldMax > 0) dropOnGround(world, monster.pos, { kind: 'gold', amount: Math.max(1, Math.round(world.rng.int(boss.drop.goldMin, boss.drop.goldMax) * (1 + world.player.stats.goldFind))) });
+  if (boss.drop.goldMax > 0) dropOnGround(world, monster.pos, { kind: 'gold', amount: Math.max(1, Math.round(world.rng.int(boss.drop.goldMin, boss.drop.goldMax) * (1 + hero.stats.goldFind))) }, lootOwner(world, hero));
 }
 
-function firstVictory(world: World, boss: BossDef): BossFirstKill | null {
+function firstVictory(boss: BossDef, hero: PlayerState): BossFirstKill | null {
   const first: BossFirstKill | null = boss.firstKill;
-  return first === null || world.flags[first.flag] !== undefined ? null : first;
+  return first === null || hero.flags[first.flag] !== undefined ? null : first;
 }
 
-function rewardFirst(world: World, monster: MonsterState, first: BossFirstKill): void {
-  writeFlags(world, { [first.flag]: BOSS_DEFEATED });
-  const xp: number = Math.round(xpToNextLevel(world.content.player.xp, world.player.level) * first.xpShare);
-  if (xp > 0) grantXp(world, xp);
-  if (first.goldMax > 0) dropOnGround(world, monster.pos, { kind: 'gold', amount: Math.max(1, world.rng.int(first.goldMin, first.goldMax)) });
+function rewardFirst(world: World, monster: MonsterState, first: BossFirstKill, hero: PlayerState): void {
+  writeFlags(world, { [first.flag]: BOSS_DEFEATED }, hero);
+  const xp: number = Math.round(xpToNextLevel(world.content.player.xp, hero.level) * first.xpShare);
+  if (xp > 0) grantXp(world, xp, null, hero);
+  if (first.goldMax > 0) dropOnGround(world, monster.pos, { kind: 'gold', amount: Math.max(1, world.rng.int(first.goldMin, first.goldMax)) }, lootOwner(world, hero));
 }
 
 function bossOf(world: World, monsterId: number): MonsterState | null {
@@ -109,10 +110,14 @@ function onDeath(world: World, monsterId: number): void {
   const monster: MonsterState | null = bossOf(world, monsterId);
   const boss: BossDef | null = monster?.def.boss ?? null;
   if (monster === null || boss === null) return;
-  reward(world, monster, boss);
-  const first: BossFirstKill | null = firstVictory(world, boss);
-  world.events.push({ type: 'boss_defeated', monsterId: monster.id, monster: monster.def.id, first: first !== null, yielded: monster.yielded });
-  if (first !== null) rewardFirst(world, monster, first);
+  const sharing: readonly PlayerState[] = world.heroes.filter((hero: PlayerState): boolean => monster.credited.includes(hero.id));
+  for (const hero of sharing) reward(world, monster, boss, hero);
+  const victories: readonly (readonly [PlayerState, BossFirstKill])[] = sharing.flatMap((hero: PlayerState): (readonly [PlayerState, BossFirstKill])[] => {
+    const victory: BossFirstKill | null = firstVictory(boss, hero);
+    return victory === null ? [] : [[hero, victory]];
+  });
+  world.events.push({ type: 'boss_defeated', monsterId: monster.id, monster: monster.def.id, heroes: sharing.map((hero: PlayerState): number => hero.id), firstFor: victories.map(([hero]): number => hero.id), yielded: monster.yielded });
+  for (const [hero, victory] of victories) rewardFirst(world, monster, victory, hero);
   bark(world, boss.barks.death);
 }
 

@@ -76,8 +76,8 @@ function holdAlongArrow(world: World, arrived: (world: World) => boolean, limit:
 
 function onTheWay(zoneId: string, seed: number): World {
   const world: World = worldIn(content, zoneId, seed);
-  world.quests['out_of_the_mist'] = 1;
-  world.quests['the_first_taker'] = 1;
+  world.player.quests['out_of_the_mist'] = 1;
+  world.player.quests['the_first_taker'] = 1;
   setFlags(world, content.moments.cleared);
   startQuests(world);
   clearMoments(world);
@@ -156,8 +156,8 @@ function armedOnShore(seed: number): World {
   const world: World = createWorld(content, { seed, save: null, opening: true });
   const plan = world.wake?.plan;
   if (plan !== undefined) for (let step: number = 0; step < Math.ceil(wakeLength(plan) / ARROW_WALK.dt) + 1; step += 1) stepWorld(world, [], ARROW_WALK.dt);
-  world.flags['first_choice'] = 'took_journal';
-  world.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
+  world.player.flags['opening'] = 'read';
   world.player.invulnerable = 1e9;
   for (let seconds: number = 0; world.player.equipped.weapon === null && seconds < ARROW_WALK.armLimit; seconds += ARROW_WALK.dt) {
     const blade: GroundItem | undefined = world.ground.find((ground: GroundItem): boolean => ground.find === 'blade');

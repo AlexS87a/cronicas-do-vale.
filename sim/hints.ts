@@ -47,7 +47,7 @@ export function createHintState(seen: Iterable<string>): HintState {
 }
 
 export function seedVeteran(defs: HintsDef, state: HintState, world: World): void {
-  if (world.player.level <= 1 && world.player.kills === 0 && !Object.keys(world.quests).some((quest: string): boolean => questState(world, quest) === 'done')) return;
+  if (world.player.level <= 1 && world.player.kills === 0 && !Object.keys(world.player.quests).some((quest: string): boolean => questState(world, quest) === 'done')) return;
   for (const hint of defs.hints) {
     if (hint.forNewPlayers) state.seen.add(hint.id);
   }
@@ -183,7 +183,7 @@ function observe(state: HintState, world: World, events: readonly WorldEvent[]):
   for (const event of events) {
     if (event.type === 'dialogue_line') state.talked = true;
     else if (event.type === 'zone_changed') state.zoneChanged = true;
-    else if (event.type === 'pickup') state.pickedUp = true;
+    else if (event.type === 'pickup' && event.hero === world.player.id) state.pickedUp = true;
     else if (event.type === 'flask_used') state.drank.add(event.resource);
     else if (event.type === 'flask_upgraded') state.upgraded = true;
     else if (event.type === 'skill_start' && event.actorId === world.player.id) state.skillsUsed.add(event.skill.id);

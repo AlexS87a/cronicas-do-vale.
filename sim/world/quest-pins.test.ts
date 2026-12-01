@@ -14,7 +14,7 @@ const LIMIT: number = 60;
 
 function atTheFire(content: Content = SHIPPED): World {
   const world: World = withoutGlitches(worldIn(content, 'hideout', 3));
-  world.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 1, wardens_lesson: 0 };
+  world.player.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 1, wardens_lesson: 0 };
   world.events = [];
   return world;
 }
@@ -71,8 +71,8 @@ void test('anyone with a once talk waiting carries the pin, from the data alone'
 
 void test('a step that points at a way out pins that way out, and no one in the zone', (): void => {
   const world: World = withoutGlitches(worldIn(SHIPPED, 'hall_of_time', 3));
-  world.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
-  world.flags['warden_met'] = 'yes';
+  world.player.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
+  world.player.flags['warden_met'] = 'yes';
   const toShelter: string = must(world.zone.exits.find((exit): boolean => exit.to === 'hideout'), 'the way to the Hideout').id;
   assert.deepEqual(questPins(world), [{ kind: 'exit', exit: toShelter }]);
 });

@@ -206,16 +206,16 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       found = portalCues(audio, event.stage, event.pos);
       break;
     case 'quest_started':
-      found = worldCues(audio, 'quest_started', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'quest_started', null);
       break;
     case 'quest_advanced':
-      found = worldCues(audio, 'quest_advanced', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'quest_advanced', null);
       break;
     case 'quest_completed':
-      found = worldCues(audio, 'quest_completed', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'quest_completed', null);
       break;
     case 'waypoint_unlocked':
-      found = worldCues(audio, 'waypoint_unlocked', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'waypoint_unlocked', null);
       break;
     case 'item_identified':
       found = worldCues(audio, 'item_identified', null);

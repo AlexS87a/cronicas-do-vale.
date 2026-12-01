@@ -48,7 +48,7 @@ void test('taking and reading the journal in the opening is in the save, and a r
   const changed: string[] = [];
   const world: World = risen(3);
   takeJournal(world, changed);
-  assert.equal(world.flags['first_choice'], 'took_journal');
+  assert.equal(world.player.flags['first_choice'], 'took_journal');
   assert.equal(toSave(world).flags['first_choice'], 'took_journal');
   changed.push(...changedFlags(stepWorld(world, [{ type: 'read', book: OPENING.book, page: OPENING.page }], OPENING.dt)));
   assert.ok(changed.includes('first_choice'));

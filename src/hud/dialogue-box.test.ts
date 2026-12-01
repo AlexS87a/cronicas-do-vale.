@@ -10,7 +10,7 @@ void test('the dialogue hint says click on a desk and tap on a phone', (): void 
 });
 
 void test('closing a talk on purpose fades the line, and a talk broken off by walking, a hit or a new zone lets the line finish', (): void => {
-  const closed = { type: 'dialogue_closed', npcId: 1, npc: 'warden_guide', talk: 'warden_first', replay: false } as const;
+  const closed = { type: 'dialogue_closed', npcId: 1, npc: 'warden_guide', talk: 'warden_first', replay: false, heroes: [1] } as const;
   assert.equal(skipsVoice({ ...closed, finished: true }), true);
   assert.equal(skipsVoice({ ...closed, finished: false }), false);
 });

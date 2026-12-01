@@ -116,7 +116,7 @@ void test('an item rolled as loot is found under its rarity, and a starting item
   world.events = [];
   const loot = must(makeItem(world, 2, null, rarity, { kind: 'monster', monster: 'mended', zone: world.zone.id }), 'loot');
   makeItem(world, 1, null, rarity, { kind: 'start', base: loot.base });
-  assert.deepEqual(world.events.filter((event: WorldEvent): boolean => event.type === 'item_found'), [{ type: 'item_found', rarity }]);
+  assert.deepEqual(world.events.filter((event: WorldEvent): boolean => event.type === 'item_found'), [{ type: 'item_found', hero: world.player.id, rarity }]);
   stepTally(world, 0);
   assert.equal(world.player.tally.found[rarity], before + 1);
 });
@@ -124,7 +124,7 @@ void test('an item rolled as loot is found under its rarity, and a starting item
 void test('the stats name the furthest zone reached, the quests finished and every counter', (): void => {
   const world: World = createWorld(OUTPOST_CONTENT, { seed: 3, save: null });
   const quest: QuestDef = must([...OUTPOST_CONTENT.quests.values()][0], 'a quest');
-  world.quests[quest.id] = quest.objectives.length;
+  world.player.quests[quest.id] = quest.objectives.length;
   world.player.kills = 12;
   world.player.tally = { ...emptyTally(), bosses: 1, played: 60 };
   const save: SaveData = toSave(world);

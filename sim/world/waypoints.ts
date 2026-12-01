@@ -26,22 +26,22 @@ export function wakeRadius(world: World, waypoint: ZoneWaypoint): number {
   return Math.max(waypoint.radius, kind?.awaken?.radius ?? 0);
 }
 
-export function restAtWaypoint(world: World, hero: PlayerState): void {
+function restAtWaypoint(world: World, hero: PlayerState): void {
   if (onWaypoint(world, hero) && hero.respawn.type !== 'waypoint' && !insideCheckpoint(world, hero)) hero.respawn = { type: 'waypoint' };
 }
 
-export function stepWaypoints(world: World): void {
+export function stepWaypoints(world: World, hero: PlayerState = world.player): void {
   const waypoint: ZoneWaypoint | null = world.zone.waypoint;
-  if (waypoint === null || !world.player.alive) return;
-  restAtWaypoint(world, world.player);
-  if (world.waypoints.includes(world.zone.id) || distance(world.player.pos, waypoint) > wakeRadius(world, waypoint)) return;
-  world.waypoints.push(world.zone.id);
-  world.events.push({ type: 'waypoint_unlocked', zone: world.zone.id });
+  if (waypoint === null || !hero.alive) return;
+  restAtWaypoint(world, hero);
+  if (hero.waypoints.includes(world.zone.id) || distance(hero.pos, waypoint) > wakeRadius(world, waypoint)) return;
+  hero.waypoints.push(world.zone.id);
+  world.events.push({ type: 'waypoint_unlocked', hero: hero.id, zone: world.zone.id });
 }
 
 export function canTeleport(world: World, zoneId: string): boolean {
   const target: ZoneDef | undefined = world.content.zones.get(zoneId);
-  return target !== undefined && target.waypoint !== null && target.id !== world.zone.id && world.waypoints.includes(zoneId) && onWaypoint(world);
+  return target !== undefined && target.waypoint !== null && target.id !== world.zone.id && world.player.waypoints.includes(zoneId) && onWaypoint(world);
 }
 
 export function teleport(world: World, zoneId: string): void {

@@ -69,7 +69,7 @@ void test('the bot plays the whole act from a fresh save: every quest, in the ti
     assert.ok(report.seconds >= ACT.minSeconds && report.seconds <= ACT.maxSeconds, `seed ${seed} took ${report.seconds.toFixed(1)} seconds`);
     assert.ok(world.player.level >= ACT.minLevel && world.player.level <= ACT.maxLevel, `seed ${seed} ended at level ${world.player.level}`);
     assert.ok(report.deaths <= ACT.maxDeaths, `seed ${seed} died ${report.deaths} times`);
-    assert.deepEqual(world.visited.toSorted(), needed, `seed ${seed}`);
+    assert.deepEqual(world.player.visited.toSorted(), needed, `seed ${seed}`);
   }
 });
 

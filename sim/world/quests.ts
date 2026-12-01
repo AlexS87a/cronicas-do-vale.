@@ -7,105 +7,115 @@ import { allHold, defeated, questState } from './conditions.ts';
 import { refreshNpcs } from './dialogue.ts';
 import { spawnPacks } from './monsters.ts';
 import { endedActs, reportEndedActs, writeFlags } from './flags.ts';
-import type { ItemInstance, MonsterState, World, WorldEvent } from './types.ts';
+import { lootOwner, partyMembers } from './party.ts';
+import type { ItemInstance, MonsterState, PlayerState, World, WorldEvent } from './types.ts';
 
-export function currentObjective(world: World, quest: QuestDef): ObjectiveDef | null {
-  const index: number | undefined = world.quests[quest.id];
+export function currentObjective(world: World, quest: QuestDef, hero: PlayerState = world.player): ObjectiveDef | null {
+  const index: number | undefined = hero.quests[quest.id];
   return index === undefined ? null : (quest.objectives[index] ?? null);
 }
 
-export function activeQuests(world: World): QuestDef[] {
-  return [...world.content.quests.values()].filter((quest: QuestDef): boolean => questState(world, quest.id) === 'active');
+export function activeQuests(world: World, hero: PlayerState = world.player): QuestDef[] {
+  return [...world.content.quests.values()].filter((quest: QuestDef): boolean => questState(world, quest.id, hero) === 'active');
 }
 
-function ready(world: World, quest: QuestDef): boolean {
-  return quest.requires.every((required: string): boolean => questState(world, required) === 'done');
+function ready(world: World, quest: QuestDef, hero: PlayerState): boolean {
+  return quest.requires.every((required: string): boolean => questState(world, required, hero) === 'done');
 }
 
-export function settleQuests(world: World): void {
-  const unready: Set<string> = new Set<string>([...world.content.quests.values()].filter((quest: QuestDef): boolean => world.quests[quest.id] === 0 && !ready(world, quest)).map((quest: QuestDef): string => quest.id));
-  world.quests = Object.fromEntries(Object.entries(world.quests).filter(([id]: [string, number]): boolean => !unready.has(id)));
+export function settleQuests(world: World, hero: PlayerState = world.player): void {
+  const unready: Set<string> = new Set<string>([...world.content.quests.values()].filter((quest: QuestDef): boolean => hero.quests[quest.id] === 0 && !ready(world, quest, hero)).map((quest: QuestDef): string => quest.id));
+  hero.quests = Object.fromEntries(Object.entries(hero.quests).filter(([id]: [string, number]): boolean => !unready.has(id)));
 }
 
-export function startQuests(world: World): void {
+export function startQuests(world: World, hero: PlayerState = world.player): boolean {
+  let any: boolean = false;
   let started: boolean = true;
   while (started) {
     started = false;
     for (const quest of world.content.quests.values()) {
-      if (world.quests[quest.id] !== undefined) continue;
-      if (!ready(world, quest) || !allHold(world, quest.when)) continue;
-      world.quests[quest.id] = 0;
-      world.events.push({ type: 'quest_started', quest: quest.id });
+      if (hero.quests[quest.id] !== undefined) continue;
+      if (!ready(world, quest, hero) || !allHold(world, quest.when, hero)) continue;
+      hero.quests[quest.id] = 0;
+      world.events.push({ type: 'quest_started', hero: hero.id, quest: quest.id });
       started = true;
+      any = true;
     }
   }
+  return any;
 }
 
-function give(world: World, quest: QuestDef, gift: ObjectiveGift | null): void {
+function give(world: World, quest: QuestDef, gift: ObjectiveGift | null, hero: PlayerState): void {
   if (gift === null) return;
   for (let given: number = 0; given < gift.items; given += 1) {
-    const item: ItemInstance | null = rollDrop(world, world.player.level, world.content.leaning ? null : gift.rarity, { kind: 'find', find: quest.id, zone: world.zone.id }, gift.rarity);
-    if (item !== null) dropOnGround(world, world.player.pos, { kind: 'item', item });
+    const item: ItemInstance | null = rollDrop(world, hero.level, world.content.leaning ? null : gift.rarity, { kind: 'find', find: quest.id, zone: world.zone.id }, gift.rarity, hero);
+    if (item !== null) dropOnGround(world, hero.pos, { kind: 'item', item }, lootOwner(world, hero));
   }
 }
 
-function advance(world: World, quest: QuestDef, objective: ObjectiveDef, path: PathObjective): void {
-  const next: number = (world.quests[quest.id] ?? 0) + 1;
-  world.quests[quest.id] = next;
-  world.events.push({ type: 'quest_advanced', quest: quest.id, objective: objective.id });
-  if (path !== objective) writeFlags(world, path.sets);
-  writeFlags(world, objective.sets);
-  if (path !== objective) give(world, quest, path.gift);
-  give(world, quest, objective.gift);
-  if (next >= quest.objectives.length) world.events.push({ type: 'quest_completed', quest: quest.id });
+function advance(world: World, quest: QuestDef, objective: ObjectiveDef, path: PathObjective, hero: PlayerState): void {
+  const next: number = (hero.quests[quest.id] ?? 0) + 1;
+  hero.quests[quest.id] = next;
+  world.events.push({ type: 'quest_advanced', hero: hero.id, quest: quest.id, objective: objective.id });
+  if (path !== objective) writeFlags(world, path.sets, hero);
+  writeFlags(world, objective.sets, hero);
+  if (path !== objective) give(world, quest, path.gift, hero);
+  give(world, quest, objective.gift, hero);
+  if (next >= quest.objectives.length) world.events.push({ type: 'quest_completed', hero: hero.id, quest: quest.id });
 }
 
-function died(world: World, events: readonly WorldEvent[], monsterId: string): boolean {
+function died(world: World, events: readonly WorldEvent[], monsterId: string, hero: PlayerState): boolean {
   return events.some((event: WorldEvent): boolean => {
     if (event.type !== 'death' || event.team !== 'monster') return false;
-    return world.monsters.some((monster: MonsterState): boolean => monster.id === event.actorId && monster.def.id === monsterId);
+    return world.monsters.some((monster: MonsterState): boolean => monster.id === event.actorId && monster.def.id === monsterId && (world.party === null || monster.credited.includes(hero.id)));
   });
 }
 
-function pathMet(world: World, objective: PathObjective, events: readonly WorldEvent[]): boolean {
-  if (!allHold(world, objective.when)) return false;
+function pathMet(world: World, objective: PathObjective, events: readonly WorldEvent[], hero: PlayerState): boolean {
+  if (!allHold(world, objective.when, hero)) return false;
   let done: boolean;
   switch (objective.type) {
     case 'talk':
-      done = events.some((event: WorldEvent): boolean => event.type === 'dialogue_closed' && event.finished && !event.replay && event.npc === objective.npc && (objective.talk === null || event.talk === objective.talk));
+      done = events.some((event: WorldEvent): boolean => event.type === 'dialogue_closed' && event.heroes.includes(hero.id) && event.finished && !event.replay && event.npc === objective.npc && (objective.talk === null || event.talk === objective.talk));
       break;
     case 'reach':
-      done = world.zone.id === objective.zone && world.player.alive && distance(world.player.pos, objective) <= objective.radius;
+      done = world.zone.id === objective.zone && hero.alive && distance(hero.pos, objective) <= objective.radius;
       break;
     case 'defeat':
-      done = died(world, events, objective.monster) || defeated(world, objective.monster);
+      done = died(world, events, objective.monster, hero) || defeated(world, objective.monster, hero);
       break;
     case 'moment':
-      done = events.some((event: WorldEvent): boolean => event.type === 'moment_ended' && event.outcome === 'resolved');
+      done = events.some((event: WorldEvent): boolean => event.type === 'moment_ended' && event.outcome === 'resolved' && event.heroes.includes(hero.id));
       break;
   }
   return done;
 }
 
-function metPath(world: World, objective: ObjectiveDef, events: readonly WorldEvent[]): PathObjective | null {
-  if (!allHold(world, objective.when)) return null;
-  return objectivePaths(objective).find((path: PathObjective): boolean => pathMet(world, path, events)) ?? null;
+function metPath(world: World, objective: ObjectiveDef, events: readonly WorldEvent[], hero: PlayerState): PathObjective | null {
+  if (!allHold(world, objective.when, hero)) return null;
+  return objectivePaths(objective).find((path: PathObjective): boolean => pathMet(world, path, events, hero)) ?? null;
+}
+
+function advanceQuests(world: World, events: readonly WorldEvent[], hero: PlayerState): boolean {
+  const ended: ReadonlySet<string> = endedActs(world, hero);
+  let changed: boolean = false;
+  for (const quest of world.content.quests.values()) {
+    const objective: ObjectiveDef | null = currentObjective(world, quest, hero);
+    const path: PathObjective | null = objective === null ? null : metPath(world, objective, events, hero);
+    if (objective === null || path === null) continue;
+    advance(world, quest, objective, path, hero);
+    changed = true;
+  }
+  if (!changed) return world.party !== null && events.some((event: WorldEvent): boolean => event.type === 'flags_changed' && event.hero === hero.id) && startQuests(world, hero);
+  reportEndedActs(world, ended, hero);
+  startQuests(world, hero);
+  return true;
 }
 
 export function stepQuests(world: World): void {
   const events: readonly WorldEvent[] = [...world.events];
-  const ended: ReadonlySet<string> = endedActs(world);
-  let changed: boolean = false;
-  for (const quest of world.content.quests.values()) {
-    const objective: ObjectiveDef | null = currentObjective(world, quest);
-    const path: PathObjective | null = objective === null ? null : metPath(world, objective, events);
-    if (objective === null || path === null) continue;
-    advance(world, quest, objective, path);
-    changed = true;
-  }
-  if (!changed) return;
-  reportEndedActs(world, ended);
-  startQuests(world);
+  const changed: readonly boolean[] = partyMembers(world).map((hero: PlayerState): boolean => advanceQuests(world, events, hero));
+  if (!changed.includes(true)) return;
   refreshNpcs(world);
   spawnPacks(world);
 }

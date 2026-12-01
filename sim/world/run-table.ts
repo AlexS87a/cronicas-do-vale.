@@ -74,7 +74,7 @@ export function runPrice(content: Content, zone: ZoneDef, pins: readonly RunPin[
 export function reachedLevels(world: World): ZoneDef[] {
   return world.content.runTable.levels.flatMap((id: string): ZoneDef[] => {
     const zone: ZoneDef | undefined = world.content.zones.get(id);
-    return zone !== undefined && world.waypoints.includes(id) ? [zone] : [];
+    return zone !== undefined && world.player.waypoints.includes(id) ? [zone] : [];
   });
 }
 

@@ -66,14 +66,14 @@ export function open(world: World, condition: Condition): boolean {
   if (holds(world, condition)) return true;
   switch (condition.type) {
     case 'flag':
-      if (!condition.not) world.flags[condition.flag] = condition.is ?? BODY_WALK.flagValue;
+      if (!condition.not) world.player.flags[condition.flag] = condition.is ?? BODY_WALK.flagValue;
       break;
     case 'level':
       if (!condition.not) world.player.level = Math.max(world.player.level, condition.atLeast);
       break;
     case 'defeated': {
       const flag: string | undefined = world.content.monsters.get(condition.monster)?.boss?.firstKill?.flag;
-      if (!condition.not && flag !== undefined) world.flags[flag] = BOSS_DEFEATED;
+      if (!condition.not && flag !== undefined) world.player.flags[flag] = BOSS_DEFEATED;
       break;
     }
     case 'quest':

@@ -53,7 +53,7 @@ function living(world: World, monster: string): MonsterState[] {
 
 function past(id: string): World {
   const world: World = withoutGlitches(worldIn(SHIPPED, id, 5));
-  world.flags['keeper_defeated'] = 'defeated';
+  world.player.flags['keeper_defeated'] = 'defeated';
   startQuests(world);
   setFlags(world, { opening: 'begun' });
   world.events = [];
@@ -76,7 +76,7 @@ void test('at the bottom the Warden holds the way, the Reclaimer comes up for hi
   assert.deepEqual(living(world, 'timekeeper_reclaimer'), []);
   const held: WorldEvent[] = talk(world, 'warden_below');
   assert.deepEqual(said(held), ['warden_below_as_far', 'warden_below_behind_me']);
-  assert.equal(world.flags['warden_stand'], 'held');
+  assert.equal(world.player.flags['warden_stand'], 'held');
   assert.ok(barked(held).includes('warden_below_not_for_you'));
   const reclaimer: MonsterState = must(living(world, 'timekeeper_reclaimer')[0], 'the Reclaimer');
   assert.ok(barked(stand(world, 157, 109)).includes('warden_below_not_forgotten'));
@@ -86,7 +86,7 @@ void test('at the bottom the Warden holds the way, the Reclaimer comes up for hi
   assert.equal(currentObjective(world, quest('the_bottom'))?.id, 'go');
   stand(world, 150, 128);
   assert.deepEqual(said(talk(world, 'warden_below')), ['warden_below_hold_way', 'warden_below_go_now', 'warden_below_never_its_own']);
-  assert.equal(world.flags['warden_fell'], 'fell');
+  assert.equal(world.player.flags['warden_fell'], 'fell');
   assert.equal(world.npcs.some((npc: NpcState): boolean => npc.def.id === 'warden_below'), false);
   assert.ok(living(world, 'timekeeper_marshal').length > 0);
   assert.equal(currentObjective(world, quest('the_bottom'))?.id, 'down');
@@ -96,14 +96,14 @@ void test('once the Warden has fallen he no longer stands at the Hideout fire, a
   const world: World = past('hideout');
   assert.ok(world.npcs.some((npc: NpcState): boolean => npc.def.id === 'warden_guide'));
   assert.equal(world.npcs.some((npc: NpcState): boolean => npc.def.id === 'reeve'), false);
-  world.visited.push('ledger_hall');
+  world.player.visited.push('ledger_hall');
   setFlags(world, { ledger_keeper_defeated: 'defeated', warden_fell: 'fell' });
   stepWorld(world, [], DT);
   assert.equal(world.npcs.some((npc: NpcState): boolean => npc.def.id === 'warden_guide'), false);
   assert.equal(currentObjective(world, quest('the_count'))?.id, 'fire');
   const freed: WorldEvent[] = talk(world, 'reeve');
   assert.deepEqual(said(freed), ['reeve_kept_book', 'reeve_believed', 'reeve_wrong', 'reeve_one_book', 'reeve_not_again']);
-  assert.equal(world.flags['reeve_freed'], 'freed');
+  assert.equal(world.player.flags['reeve_freed'], 'freed');
   assert.ok(freed.some((event: WorldEvent): boolean => event.type === 'act_ended' && event.act === 'act_1'));
   assert.deepEqual(said(talk(world, 'reeve')), ['reeve_into_fire', 'reeve_not_lost']);
   assert.deepEqual(said(talk(world, 'reeve')), ['reeve_ask_again']);
@@ -117,19 +117,19 @@ void test('Reeve names the fight and yields in words of his own', (): void => {
 
 void test('restraint is the moments left untouched plus a journal left lying in the mist', (): void => {
   const world: World = past('hideout');
-  world.visited.push('hall_of_time');
+  world.player.visited.push('hall_of_time');
   world.player.tally.restraint = 3;
   assert.equal(restraintOf(world), 4);
-  world.flags['first_choice'] = 'took_journal';
+  world.player.flags['first_choice'] = 'took_journal';
   assert.equal(restraintOf(world), 3);
 });
 
 void test('a freed Reeve gives a hero who left five moments untouched a legendary find, and gives nothing to one who left four', (): void => {
   for (const [left, given] of [[5, 1], [4, 0]] as const) {
     const world: World = past('hideout');
-    world.flags['first_choice'] = 'took_journal';
+    world.player.flags['first_choice'] = 'took_journal';
     world.player.tally.restraint = left;
-    world.visited.push('ledger_hall');
+    world.player.visited.push('ledger_hall');
     setFlags(world, { ledger_keeper_defeated: 'defeated' });
     stepWorld(world, [], DT);
     talk(world, 'reeve');

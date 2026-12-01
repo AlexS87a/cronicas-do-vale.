@@ -36,8 +36,8 @@ function armedOnShore(): World {
   const world: World = createWorld(content, { seed: 5, save: null, opening: true });
   const wake: WakeState = must(world.wake, 'wake');
   for (let step: number = 0; step < Math.ceil(wakeLength(wake.plan) / DT) + 1; step += 1) stepWorld(world, [], DT);
-  world.flags['first_choice'] = 'took_journal';
-  world.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
+  world.player.flags['opening'] = 'read';
   stepWorld(world, [], DT);
   const heading: Vec2 = { x: world.heading.x, z: world.heading.z };
   let seconds: number = 0;

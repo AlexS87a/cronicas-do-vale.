@@ -128,7 +128,7 @@ function carriedBooks(world: World): BookDef[] {
 
 function unreadPage(world: World): { readonly book: string; readonly page: string } | null {
   for (const book of carriedBooks(world)) {
-    const page: PageDef | undefined = readablePages(world, book).find((entry: PageDef): boolean => Object.keys(entry.sets).some((key: string): boolean => world.flags[key] !== entry.sets[key]));
+    const page: PageDef | undefined = readablePages(world, book).find((entry: PageDef): boolean => Object.keys(entry.sets).some((key: string): boolean => world.player.flags[key] !== entry.sets[key]));
     if (page !== undefined) return { book: book.id, page: page.id };
   }
   return null;

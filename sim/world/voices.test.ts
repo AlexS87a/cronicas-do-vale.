@@ -44,25 +44,25 @@ void test('a voice speaks its lines in order the first time the hero steps into 
   assert.ok(Math.hypot(SPOT.x - AWAY.x, SPOT.z - AWAY.z) > 2);
   const world: World = createWorld(staged([]), { seed: 3, save: null });
   assert.deepEqual(spoken(standing(world, AWAY)), []);
-  assert.deepEqual(world.heard.includes('whisper'), false);
+  assert.deepEqual(world.player.heard.includes('whisper'), false);
   assert.deepEqual(spoken(standing(world, SPOT)), WORDS);
   assert.deepEqual(spoken(standing(world, SPOT)), []);
   assert.deepEqual(spoken(standing(world, AWAY)), []);
   assert.deepEqual(spoken(standing(world, SPOT)), []);
-  assert.deepEqual(world.heard.filter((id: string): boolean => id === 'whisper'), ['whisper']);
+  assert.deepEqual(world.player.heard.filter((id: string): boolean => id === 'whisper'), ['whisper']);
 });
 
 void test('a voice waits for its condition and is not used up while it waits', (): void => {
   const after: Condition = { type: 'quest', quest: opening.id, is: 'done', not: false };
   const world: World = createWorld(staged([after]), { seed: 3, save: null });
   assert.deepEqual(spoken(standing(world, SPOT)), []);
-  assert.equal(world.heard.includes('whisper'), false);
-  world.quests[opening.id] = opening.objectives.length;
+  assert.equal(world.player.heard.includes('whisper'), false);
+  world.player.quests[opening.id] = opening.objectives.length;
   assert.deepEqual(spoken(standing(world, SPOT)), WORDS);
 
   const before: Condition = { ...after, not: true };
   const late: World = createWorld(staged([before]), { seed: 3, save: null });
-  late.quests[opening.id] = opening.objectives.length;
+  late.player.quests[opening.id] = opening.objectives.length;
   assert.deepEqual(spoken(standing(late, SPOT)), []);
   const early: World = createWorld(staged([before]), { seed: 3, save: null });
   assert.deepEqual(spoken(standing(early, SPOT)), WORDS);

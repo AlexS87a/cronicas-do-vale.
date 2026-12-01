@@ -69,7 +69,7 @@ void test('clicking on the first fire\'s thrower from inside clears the moment w
       assert.ok(distance(world.player.pos, moment.pos) <= moment.def.radius, `seed ${String(seed)}: the hero left at ${(tick * PROBE.dt).toFixed(1)} s`);
     }
     assert.equal(moment.outcome, 'resolved', `seed ${String(seed)}`);
-    assert.equal(world.flags['first_moment'], 'cleared');
+    assert.equal(world.player.flags['first_moment'], 'cleared');
   }
 });
 

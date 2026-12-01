@@ -24,24 +24,24 @@ function rank(content: Content, rarity: string | null): number {
   return rarity === null ? -1 : content.rarities.findIndex((candidate: RarityDef): boolean => candidate.id === rarity);
 }
 
-function firstDrop(world: World, level: number, rarity: string | null): ItemInstance | null {
+function firstDrop(world: World, level: number, rarity: string | null, hero: PlayerState): ItemInstance | null {
   const content: Content = world.content;
-  const base: ItemBaseDef | null = pickWeighted(world.rng, firstDropBases(content, world.player, level).map((candidate: ItemBaseDef): { weight: number; base: ItemBaseDef } => ({ weight: candidate.dropWeight, base: candidate })))?.base ?? null;
+  const base: ItemBaseDef | null = pickWeighted(world.rng, firstDropBases(content, hero, level).map((candidate: ItemBaseDef): { weight: number; base: ItemBaseDef } => ({ weight: candidate.dropWeight, base: candidate })))?.base ?? null;
   if (base === null) return null;
   const floor: string = content.player.firstDrop.rarity;
   const chosen: string = rarity !== null && rank(content, rarity) > rank(content, floor) ? rarity : floor;
   return generateItem(content, world.rng, world.nextItemUid, level, base.id, chosen);
 }
 
-export function rollDrop(world: World, level: number, rarity: string | null, source: ItemSource, floor: string | null = null): ItemInstance | null {
+export function rollDrop(world: World, level: number, rarity: string | null, source: ItemSource, floor: string | null = null, hero: PlayerState = world.player): ItemInstance | null {
   const flag: string = world.content.player.firstDrop.flag;
-  const first: ItemInstance | null = world.flags[flag] === undefined && floor === null ? firstDrop(world, level, rarity) : null;
+  const first: ItemInstance | null = hero.flags[flag] === undefined && floor === null ? firstDrop(world, level, rarity, hero) : null;
   if (first !== null) {
     world.nextItemUid += 1;
-    world.events.push({ type: 'item_found', rarity: first.rarity });
+    world.events.push({ type: 'item_found', hero: hero.id, rarity: first.rarity });
   }
-  const item: ItemInstance | null = first ?? makeItem(world, level, null, rarity, source, world.rng, floor);
+  const item: ItemInstance | null = first ?? makeItem(world, level, null, rarity, source, world.rng, floor, hero);
   if (item === null) return null;
-  writeFlags(world, { [flag]: 'yes' });
+  writeFlags(world, { [flag]: 'yes' }, hero);
   return item;
 }

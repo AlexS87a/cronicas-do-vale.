@@ -41,7 +41,7 @@ void test('walking into a trigger sets its flags once and reports it', (): void 
   const world: World = roadWorld(roadZone({ triggers: [MARK] }));
   world.player.pos = { x: 20.5, z: 8 };
   const first: WorldEvent[] = stepWorld(world, [], 0.01);
-  assert.equal(world.flags['seen_mark'], 'yes');
+  assert.equal(world.player.flags['seen_mark'], 'yes');
   assert.ok(first.some((event: WorldEvent): boolean => event.type === 'triggered' && event.trigger === 'mark'));
   const again: WorldEvent[] = stepWorld(world, [], 0.01);
   assert.equal(again.some((event: WorldEvent): boolean => event.type === 'triggered'), false);
@@ -51,10 +51,10 @@ void test('a trigger waits for its conditions', (): void => {
   const world: World = roadWorld(roadZone({ triggers: [{ ...MARK, when: [{ type: 'flag', flag: 'ready', is: null, not: false }] }] }));
   world.player.pos = { x: 20, z: 8 };
   stepWorld(world, [], 0.01);
-  assert.equal(world.flags['seen_mark'], undefined);
-  world.flags['ready'] = 'now';
+  assert.equal(world.player.flags['seen_mark'], undefined);
+  world.player.flags['ready'] = 'now';
   stepWorld(world, [], 0.01);
-  assert.equal(world.flags['seen_mark'], 'yes');
+  assert.equal(world.player.flags['seen_mark'], 'yes');
 });
 
 void test('a hero in the middle of a wide patch as it goes is still set down on firm ground', (): void => {

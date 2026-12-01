@@ -14,8 +14,8 @@ const TWICE: number = 2;
 
 function atTable(): World {
   const world: World = worldIn(content, content.world.town, 4);
-  world.waypoints.push(CAVE);
-  world.visited.push(CAVE);
+  world.player.waypoints.push(CAVE);
+  world.player.visited.push(CAVE);
   world.player.gold = 100000;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   return world;

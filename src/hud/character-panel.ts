@@ -105,7 +105,7 @@ export function foundTip(found: readonly FoundLine[]): HTMLElement {
 }
 
 function ownRecord(world: World): RecordFigures {
-  const stats: PlayerStats = playerStats(world.content, { kills: world.player.kills, level: world.player.level, zone: world.zone.id, visited: world.visited, quests: world.quests, tally: world.player.tally });
+  const stats: PlayerStats = playerStats(world.content, { kills: world.player.kills, level: world.player.level, zone: world.zone.id, visited: world.player.visited, quests: world.player.quests, tally: world.player.tally });
   return ownFigures(world.content, stats);
 }
 

@@ -151,11 +151,11 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
     },
     update(world: World): LayerRect | null {
       const stampChanged: boolean = stamp !== world.shoreBlocks;
-      if (grid === world.grid && revision === world.exploredRevision && !stampChanged) return null;
+      if (grid === world.grid && revision === world.player.exploredRevision && !stampChanged) return null;
       const nav: NavGrid = world.grid;
       const explore: ExploreGrid = exploreGrid(world.zone);
-      const seen: Uint8Array = world.explored[world.zone.id] ?? new Uint8Array(explore.columns * explore.rows);
-      revision = world.exploredRevision;
+      const seen: Uint8Array = world.player.explored[world.zone.id] ?? new Uint8Array(explore.columns * explore.rows);
+      revision = world.player.exploredRevision;
       stamp = world.shoreBlocks;
       const resized: boolean = grid !== nav || drawnSeen.length !== seen.length;
       if (resized) {

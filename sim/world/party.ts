@@ -27,6 +27,10 @@ export function rewardedHeroes(world: World, at: ReadonlyVec2): PlayerState[] {
   return partyMembers(world).filter((hero: PlayerState): boolean => hero.alive && distance(hero.pos, at) <= range);
 }
 
+export function besideFirst(world: World): number[] {
+  return rewardedHeroes(world, world.player.pos).map((hero: PlayerState): number => hero.id);
+}
+
 export function partyXpTimes(rules: PartyRules, sharing: number): number {
   return 1 + rules.xpPerMember * Math.max(0, sharing - 1);
 }

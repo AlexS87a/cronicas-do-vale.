@@ -44,7 +44,7 @@ void test('a talk objective in this zone marks the person to talk to', (): void 
 
 void test('an objective in another zone marks the exit that leads toward it', (): void => {
   const world: World = worldIn(content, 'hub', 2);
-  world.quests = { march: 1 };
+  world.player.quests = { march: 1 };
   const marks = questMarks(world).filter((mark): boolean => mark.quest === 'march');
   const exit = must(world.zone.exits.find((candidate): boolean => candidate.to === 'outpost'), 'way out');
   assert.deepEqual(marks, [{ quest: 'march', pos: { x: exit.x, z: exit.z }, here: false }]);
@@ -52,7 +52,7 @@ void test('an objective in another zone marks the exit that leads toward it', ()
 
 void test('a reach objective in this zone marks its spot', (): void => {
   const world: World = worldIn(content, 'outpost', 3);
-  world.quests = { march: 1 };
+  world.player.quests = { march: 1 };
   const mark = must(questMarks(world).find((candidate): boolean => candidate.quest === 'march'), 'mark');
   assert.deepEqual(mark, { quest: 'march', pos: { x: 38, z: 9.6 }, here: true });
 });
@@ -84,7 +84,7 @@ const STEP: number = 1 / 60;
 function walkedVoid(seconds: number, flags: Record<string, string>): World {
   const world: World = worldIn(shipped, voidId, 3);
   world.wake = null;
-  Object.assign(world.flags, flags);
+  Object.assign(world.player.flags, flags);
   for (let step: number = 0; step < Math.round(seconds / STEP); step += 1) {
     stepWorld(world, [{ type: 'move', held: true, dest: { x: world.player.pos.x + world.heading.x * 20, z: world.player.pos.z + world.heading.z * 20 } }], STEP);
   }

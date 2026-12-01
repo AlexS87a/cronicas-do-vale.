@@ -239,7 +239,7 @@ export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, 
     if (options.labels && name !== undefined) placeLabel(context, at, MARKS.exit * unit * 0.55, 'below', name, options);
   }
   const waypoint = zone.waypoint;
-  if (waypoint !== null && (isExplored(world, waypoint.x, waypoint.z) || world.waypoints.includes(zone.id))) {
+  if (waypoint !== null && (isExplored(world, waypoint.x, waypoint.z) || world.player.waypoints.includes(zone.id))) {
     const at: MapPoint = toMap(matrix, waypoint.x, waypoint.z);
     if (placeShown(at, options, MARKS.waypoint * unit)) {
       diamond(context, at, MARKS.waypoint * unit, MARKS.waypointColour);

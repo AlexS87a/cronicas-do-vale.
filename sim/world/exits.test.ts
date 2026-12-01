@@ -41,7 +41,7 @@ void test('a locked exit that hides while locked is not shown, a plain locked on
 
 void test('a hidden exit is shown once what it requires holds', (): void => {
   const world: World = worldIn(content, 'hub', 2);
-  world.quests = { march: 1 };
+  world.player.quests = { march: 1 };
   assert.equal(exitShown(world, secret), true);
 });
 
@@ -50,7 +50,7 @@ void test('the exit under a point is the shown one whose circle holds it', (): v
   assert.equal(exitUnder(world, { x: 26.5, z: 4.5 }), null);
   assert.equal(exitUnder(world, { x: 40.5, z: 4.5 })?.id, 'barred');
   assert.equal(exitUnder(world, { x: 43, z: 4 }), null);
-  world.quests = { march: 1 };
+  world.player.quests = { march: 1 };
   assert.equal(exitUnder(world, { x: 26.5, z: 4.5 })?.id, 'secret');
 });
 
@@ -93,7 +93,7 @@ void test('the lair\'s way down to the cave stays hidden and shut until the boss
   const zoneNow = (): string => world.zone.id;
   for (let step: number = 0; step < 300; step += 1) stepWorld(world, [], DT);
   assert.equal(zoneNow(), 'keepers_gate');
-  world.flags['keeper_defeated'] = 'defeated';
+  world.player.flags['keeper_defeated'] = 'defeated';
   assert.equal(exitShown(world, down), true);
   stepWorld(world, [{ type: 'travel', exit: down.id }], DT);
   for (let step: number = 0; step < 600 && zoneNow() === 'keepers_gate'; step += 1) stepWorld(world, [], DT);

@@ -104,7 +104,7 @@ function converse(world: World, npcId: string): WorldEvent[] {
 
 void test('a quest with no requirements starts with the world and one that requires it stays locked', (): void => {
   const world: World = createWorld(staged(), { seed: 1, save: null });
-  assert.deepEqual(world.quests, { errand: 0 });
+  assert.deepEqual(world.player.quests, { errand: 0 });
   assert.equal(questState(world, 'errand'), 'active');
   assert.equal(questState(world, 'sequel'), 'locked');
   assert.equal(questState(world, 'no_such_quest'), 'locked');
@@ -116,7 +116,7 @@ void test('a quest with no requirements starts with the world and one that requi
 
 void test('conditions read locked, active and done quests and pending, current and done objectives', (): void => {
   const world: World = createWorld(staged(), { seed: 2, save: null });
-  world.quests = { errand: 1 };
+  world.player.quests = { errand: 1 };
   assert.equal(objectiveState(world, 'errand', 'ask'), 'done');
   assert.equal(objectiveState(world, 'errand', 'go'), 'current');
   assert.equal(objectiveState(world, 'errand', 'kill'), 'pending');
@@ -128,7 +128,7 @@ void test('conditions read locked, active and done quests and pending, current a
   assert.equal(allHold(world, []), true);
   assert.equal(allHold(world, [...during('go'), { type: 'quest', quest: 'sequel', is: 'locked', not: false }]), true);
   assert.equal(allHold(world, [...during('go'), { type: 'quest', quest: 'sequel', is: 'active', not: false }]), false);
-  world.quests = { errand: 3 };
+  world.player.quests = { errand: 3 };
   assert.equal(questState(world, 'errand'), 'done');
   assert.equal(objectiveState(world, 'errand', 'kill'), 'done');
 });
@@ -140,29 +140,29 @@ void test('a talk objective is done by finishing a conversation with that npc, n
   const keeper: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.id === 'keeper'), 'keeper');
   until(world, (): boolean => world.dialogue !== null, [{ type: 'talk', npcId: keeper.id }]);
   send(world, { type: 'stop' });
-  assert.deepEqual(world.quests, { errand: 0 });
+  assert.deepEqual(world.player.quests, { errand: 0 });
   const events: WorldEvent[] = converse(world, 'keeper');
-  assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', quest: 'errand', objective: 'ask' }]);
-  assert.deepEqual(world.quests, { errand: 1 });
+  assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', hero: 1, quest: 'errand', objective: 'ask' }]);
+  assert.deepEqual(world.player.quests, { errand: 1 });
 });
 
 void test('a reach objective is done by standing in the circle, in the right zone, only while it is current', (): void => {
   const world: World = createWorld(staged(), { seed: 4, save: null });
   until(world, (): boolean => world.player.intent.type === 'idle', [{ type: 'move', held: false, dest: { x: 20, z: 18 } }]);
-  assert.deepEqual(world.quests, { errand: 0 });
-  world.quests = { errand: 1 };
+  assert.deepEqual(world.player.quests, { errand: 0 });
+  world.player.quests = { errand: 1 };
   const events: WorldEvent[] = send(world);
-  assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', quest: 'errand', objective: 'go' }]);
+  assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', hero: 1, quest: 'errand', objective: 'go' }]);
   const elsewhere: World = worldIn(staged(), 'outpost', 4);
-  elsewhere.quests = { errand: 1 };
+  elsewhere.player.quests = { errand: 1 };
   elsewhere.monsters = [];
   until(elsewhere, (): boolean => elsewhere.player.intent.type === 'idle', [{ type: 'move', held: false, dest: { x: 20, z: 18 } }]);
-  assert.deepEqual(elsewhere.quests, { errand: 1 });
+  assert.deepEqual(elsewhere.player.quests, { errand: 1 });
 });
 
 void test('a defeat objective is done when a monster of that kind dies, and completing a quest starts the next', (): void => {
   const world: World = worldIn(staged(), 'outpost', 5);
-  world.quests = { errand: 2 };
+  world.player.quests = { errand: 2 };
   const caller: MonsterState = must(world.monsters.find((monster: MonsterState): boolean => monster.def.id === 'mender'), 'caller');
   const thrall: MonsterState = must(world.monsters.find((monster: MonsterState): boolean => monster.def.id === 'mended'), 'thrall');
   for (const victim of [thrall, caller]) {
@@ -176,11 +176,11 @@ void test('a defeat objective is done when a monster of that kind dies, and comp
       assert.equal(ofType(events, 'quest_advanced').length, 0);
       continue;
     }
-    assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', quest: 'errand', objective: 'kill' }]);
-    assert.deepEqual(ofType(events, 'quest_completed'), [{ type: 'quest_completed', quest: 'errand' }]);
-    assert.deepEqual(ofType(events, 'quest_started'), [{ type: 'quest_started', quest: 'sequel' }]);
+    assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', hero: 1, quest: 'errand', objective: 'kill' }]);
+    assert.deepEqual(ofType(events, 'quest_completed'), [{ type: 'quest_completed', hero: 1, quest: 'errand' }]);
+    assert.deepEqual(ofType(events, 'quest_started'), [{ type: 'quest_started', hero: 1, quest: 'sequel' }]);
   }
-  assert.deepEqual(world.quests, { errand: 3, sequel: 0 });
+  assert.deepEqual(world.player.quests, { errand: 3, sequel: 0 });
   assert.equal(questState(world, 'errand'), 'done');
 });
 
@@ -189,7 +189,7 @@ void test('an exit with a requirement refuses travel with its hint until the con
   const refused: WorldEvent[] = send(world, { type: 'travel', exit: 'outpost_stair' });
   assert.deepEqual(ofType(refused, 'exit_locked'), [{ type: 'exit_locked', exit: 'outpost_stair', hint: 'Not yet' }]);
   assert.deepEqual(world.player.intent, { type: 'idle' });
-  world.quests = { errand: 2 };
+  world.player.quests = { errand: 2 };
   const allowed: WorldEvent[] = until(world, (): boolean => world.zone.id !== 'hub', [{ type: 'travel', exit: 'outpost_stair' }]);
   assert.equal(ofType(allowed, 'exit_locked').length, 0);
   assert.equal(world.zone.id, 'outpost');
@@ -201,10 +201,10 @@ void test('a conversation with a condition is offered only while the condition h
   const runner: NpcDef = { ...COURIER, id: 'runner', talks: [{ id: 'runner_first', once: true, when: during('go'), lines: ['courier_first_1'] }, { id: 'runner_idle', once: false, when: [], lines: ['courier_idle_1'] }] };
   assert.equal(nextTalk(world, guide)?.id, 'guide_wake');
   assert.equal(nextTalk(world, runner)?.id, 'runner_idle');
-  world.quests = { errand: 1 };
+  world.player.quests = { errand: 1 };
   assert.equal(nextTalk(world, runner)?.id, 'runner_first');
   assert.equal(nextTalk(world, guide)?.id, 'guide_idle');
-  world.quests = { errand: 2 };
+  world.player.quests = { errand: 2 };
   assert.equal(nextTalk(world, runner)?.id, 'runner_idle');
 });
 
@@ -213,23 +213,23 @@ void test('an npc placed with a condition arrives and leaves as the quest moves,
   const count = (): number => world.npcs.filter((npc: NpcState): boolean => npc.def.id === 'courier').length;
   assert.equal(count(), 1);
   const stayed: number[] = world.npcs.map((npc: NpcState): number => npc.id);
-  world.quests = { errand: 1 };
-  until(world, (): boolean => world.quests['errand'] === 2, [{ type: 'move', held: false, dest: { x: 20, z: 18 } }]);
+  world.player.quests = { errand: 1 };
+  until(world, (): boolean => world.player.quests['errand'] === 2, [{ type: 'move', held: false, dest: { x: 20, z: 18 } }]);
   assert.equal(count(), 2);
   assert.ok(stayed.every((id: number): boolean => world.npcs.some((npc: NpcState): boolean => npc.id === id)));
   const visitor: NpcState = must(world.npcs.find((npc: NpcState): boolean => !stayed.includes(npc.id)), 'visitor');
   assert.deepEqual(visitor.pos, { x: 18, z: 20 });
   until(world, (): boolean => world.dialogue !== null, [{ type: 'talk', npcId: visitor.id }]);
   assert.equal(world.dialogue?.npcId, visitor.id);
-  world.quests = { errand: 3 };
+  world.player.quests = { errand: 3 };
   const events: WorldEvent[] = [];
   world.events = events;
-  world.quests = { errand: 2 };
+  world.player.quests = { errand: 2 };
   const caller: MonsterState = { ...must(worldIn(staged(), 'outpost', 8).monsters.find((monster: MonsterState): boolean => monster.def.id === 'mender'), 'caller'), alive: false };
   world.monsters = [caller];
   world.events.push({ type: 'death', actorId: caller.id, team: 'monster', pos: caller.pos, direction: { x: 0, z: 1 } });
   const after: WorldEvent[] = send(world);
-  assert.equal(world.quests['errand'], 2);
+  assert.equal(world.player.quests['errand'], 2);
   assert.equal(ofType(after, 'quest_advanced').length, 0);
   assert.equal(count(), 2);
 });
@@ -239,13 +239,13 @@ void test('a condition marked not holds exactly when the plain one does not', ()
   const plain: Condition = { type: 'objective', quest: 'errand', objective: 'go', is: 'done', not: false };
   const negated: Condition = { ...plain, not: true };
   for (const progress of [0, 1, 2, 3]) {
-    world.quests = { errand: progress };
+    world.player.quests = { errand: progress };
     assert.notEqual(holds(world, negated), holds(world, plain), `progress ${progress}`);
   }
-  world.quests = { errand: 1 };
+  world.player.quests = { errand: 1 };
   assert.equal(holds(world, negated), true);
   assert.equal(allHold(world, [negated, ...during('go')]), true);
-  world.quests = { errand: 2 };
+  world.player.quests = { errand: 2 };
   assert.equal(holds(world, negated), false);
   assert.equal(allHold(world, [negated, ...during('kill')]), false);
   assert.equal(holds(world, { type: 'quest', quest: 'sequel', is: 'active', not: true }), true);
@@ -270,10 +270,10 @@ function hunted(): Content {
 void test('a pack whose condition starts to hold while the hero is in the zone appears then, and once a visit', (): void => {
   const content: Content = hunted();
   const world: World = worldIn(content, 'outpost', 6);
-  assert.deepEqual(world.quests, { errand: 0 });
+  assert.deepEqual(world.player.quests, { errand: 0 });
   assert.equal(world.monsters.length, 0);
   const events: WorldEvent[] = send(world);
-  assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', quest: 'errand', objective: 'go' }]);
+  assert.deepEqual(ofType(events, 'quest_advanced'), [{ type: 'quest_advanced', hero: 1, quest: 'errand', objective: 'go' }]);
   assert.equal(ofType(events, 'monster_spawn').length, 1);
   assert.deepEqual(world.monsters.map((monster: MonsterState): string => monster.def.id), ['mender']);
   spawnPacks(world);
@@ -281,7 +281,7 @@ void test('a pack whose condition starts to hold while the hero is in the zone a
   assert.equal(world.monsters.length, 1);
   enterZone(world, zoneOf(content, 'outpost'), { type: 'start' });
   assert.equal(world.monsters.length, 1);
-  world.quests = { errand: 2 };
+  world.player.quests = { errand: 2 };
   enterZone(world, zoneOf(content, 'outpost'), { type: 'start' });
   assert.equal(world.monsters.length, 0);
 });
@@ -318,8 +318,8 @@ void test('an either objective is done by whichever path is met first, and sets 
   world.player.pos = { x: 28, z: 8 };
   stepWorld(world, [], DT);
   assert.equal(currentObjective(world, crossing)?.id, 'after');
-  assert.equal(world.flags['crossing'], 'fought');
-  assert.equal(world.flags['crossed'], 'yes');
+  assert.equal(world.player.flags['crossing'], 'fought');
+  assert.equal(world.player.flags['crossed'], 'yes');
 });
 
 void test('a path with a condition cannot be met until the condition holds', (): void => {
@@ -327,10 +327,10 @@ void test('a path with a condition cannot be met until the condition holds', ():
   world.player.pos = { x: 4, z: 14 };
   stepWorld(world, [], DT);
   assert.equal(currentObjective(world, crossing)?.id, 'through');
-  world.flags['token'] = 'carried';
+  world.player.flags['token'] = 'carried';
   stepWorld(world, [], DT);
   assert.equal(currentObjective(world, crossing)?.id, 'after');
-  assert.equal(world.flags['crossing'], 'quiet');
+  assert.equal(world.player.flags['crossing'], 'quiet');
 });
 
 void test('an act that ends on a quest being done reports its end when the last objective is met', (): void => {
@@ -348,19 +348,19 @@ void test('reaching the fire marks the camp, and the Warden gives the lesson wit
   const outOfMist: QuestDef = must(content.quests.get('out_of_the_mist'), 'quest');
   const firstTaker: QuestDef = must(content.quests.get('the_first_taker'), 'quest');
   const world: World = worldIn(content, 'hideout', 9);
-  world.quests = { out_of_the_mist: outOfMist.objectives.length, the_first_taker: firstTaker.objectives.length };
+  world.player.quests = { out_of_the_mist: outOfMist.objectives.length, the_first_taker: firstTaker.objectives.length };
   startQuests(world);
   world.player.pos = { x: 24, z: 20 };
   stepWorld(world, [], DT);
   assert.equal(questState(world, 'to_the_waystation'), 'done');
-  assert.equal(world.flags['camp'], 'reached');
-  assert.equal(world.flags['alpha_slice_complete'], undefined);
+  assert.equal(world.player.flags['camp'], 'reached');
+  assert.equal(world.player.flags['alpha_slice_complete'], undefined);
   assert.equal(questState(world, 'wardens_lesson'), 'active');
   world.player.pos = { x: 20, z: 21 };
   converse(world, 'warden_guide');
   assert.equal(questState(world, 'wardens_lesson'), 'done');
-  assert.equal(world.flags['fire_lesson'], 'given');
-  assert.equal(world.flags['alpha_slice_complete'], undefined);
+  assert.equal(world.player.flags['fire_lesson'], 'given');
+  assert.equal(world.player.flags['alpha_slice_complete'], undefined);
 });
 
 const HALL_ARRIVAL = { x: 14, z: 30 } as const;
@@ -432,7 +432,7 @@ void test('on first arrival in the Hall the only objective is to clear a moment,
 void test('clear a moment, then go: shelter appears only after the clear, its arrow leads east, and the fire ends it', (): void => {
   const world: World = arrivedInHall(5);
   clearFirstMoment(world);
-  assert.equal(world.flags['first_moment'] !== undefined, true);
+  assert.equal(world.player.flags['first_moment'] !== undefined, true);
   assert.deepEqual(activeIds(world), ['to_the_waystation']);
   const east: ZoneExit = exitOf(world, 'east');
   assert.deepEqual(arrow(world), { quest: 'to_the_waystation', pos: { x: east.x, z: east.z }, here: false });
@@ -440,7 +440,7 @@ void test('clear a moment, then go: shelter appears only after the clear, its ar
   assert.equal(arrow(world).here, true);
   standAtFire(world);
   assert.equal(questState(world, 'to_the_waystation'), 'done');
-  assert.equal(world.flags['camp'], 'reached');
+  assert.equal(world.player.flags['camp'], 'reached');
   assert.deepEqual(activeIds(world), ['wardens_lesson']);
 });
 
@@ -449,7 +449,7 @@ void test('go without clearing: the fire gives no credit, the tracker keeps the 
   travel(world, 'hideout', 'west');
   standAtFire(world);
   assert.equal(questState(world, 'to_the_waystation'), 'locked');
-  assert.equal(world.flags['camp'], undefined);
+  assert.equal(world.player.flags['camp'], undefined);
   assert.deepEqual(activeIds(world), ['the_first_taker']);
   const west: ZoneExit = exitOf(world, 'west');
   assert.deepEqual(arrow(world), { quest: 'the_first_taker', pos: { x: west.x, z: west.z }, here: false });
@@ -495,12 +495,12 @@ void test('a save that started shelter before the first clear loads with shelter
   const content: Content = loadContent();
   const outOfMist: number = must(content.quests.get('out_of_the_mist'), 'quest').objectives.length;
   const older: World = createWorld(content, { seed: 8, save: null });
-  older.quests = { out_of_the_mist: outOfMist, to_the_waystation: 0 };
+  older.player.quests = { out_of_the_mist: outOfMist, to_the_waystation: 0 };
   const loaded: World = createWorld(content, { seed: 8, save: toSave(older) });
   assert.equal(questState(loaded, 'to_the_waystation'), 'locked');
   assert.deepEqual(activeIds(loaded), ['the_first_taker']);
   const shelter: number = must(content.quests.get('to_the_waystation'), 'quest').objectives.length;
-  older.quests = { out_of_the_mist: outOfMist, to_the_waystation: shelter };
+  older.player.quests = { out_of_the_mist: outOfMist, to_the_waystation: shelter };
   const reached: World = createWorld(content, { seed: 8, save: toSave(older) });
   assert.equal(questState(reached, 'to_the_waystation'), 'done');
   assert.equal(questState(reached, 'the_first_taker'), 'active');
@@ -512,7 +512,7 @@ void test('the Gate quest opens after the Warden\'s Lesson, names its level whil
   const world: World = worldIn(content, 'hall_of_time', 9);
   startQuests(world);
   assert.equal(questState(world, gateQuest.id), 'locked');
-  for (const quest of content.quests.values()) if (gateQuest.requires.includes(quest.id)) world.quests[quest.id] = quest.objectives.length;
+  for (const quest of content.quests.values()) if (gateQuest.requires.includes(quest.id)) world.player.quests[quest.id] = quest.objectives.length;
   startQuests(world);
   assert.equal(questState(world, gateQuest.id), 'active');
   const objective = must(currentObjective(world, gateQuest), 'objective');
@@ -525,7 +525,7 @@ void test('the Gate quest opens after the Warden\'s Lesson, names its level whil
   const gate: ZoneExit = must(world.zone.exits.find((exit: ZoneExit): boolean => exit.to === 'keepers_gate'), 'gate');
   assert.deepEqual(target.pos, { x: gate.x, z: gate.z });
   enterZone(world, zoneOf(content, 'keepers_gate'), { type: 'exit', exit: 'hall' });
-  assert.equal(world.flags['alpha_slice_complete'], undefined);
+  assert.equal(world.player.flags['alpha_slice_complete'], undefined);
   const boss: MonsterState = must(world.monsters.find((monster: MonsterState): boolean => monster.def.boss !== null), 'boss');
   boss.spawnTime = 0;
   boss.life = 1;
@@ -536,29 +536,29 @@ void test('the Gate quest opens after the Warden\'s Lesson, names its level whil
   assert.equal(boss.alive, false);
   assert.equal(questState(world, gateQuest.id), 'done');
   assert.ok(ofType(events, 'quest_completed').some((event): boolean => event.quest === gateQuest.id));
-  assert.equal(world.flags['alpha_slice_complete'], 'reached');
+  assert.equal(world.player.flags['alpha_slice_complete'], 'reached');
 });
 
 void test('a boss beaten before the quest that asks for its defeat began counts as defeated once that quest reaches the step', (): void => {
   const content: Content = loadContent();
   const world: World = worldIn(content, 'hall_of_time', 6);
-  world.flags['keeper_defeated'] = 'defeated';
-  for (const quest of content.quests.values()) if (quest.id !== 'the_gate') world.quests[quest.id] = quest.objectives.length;
+  world.player.flags['keeper_defeated'] = 'defeated';
+  for (const quest of content.quests.values()) if (quest.id !== 'the_gate') world.player.quests[quest.id] = quest.objectives.length;
   world.player.level = 8;
   startQuests(world);
   assert.equal(questState(world, 'the_gate'), 'active');
   const events: WorldEvent[] = stepWorld(world, [], DT);
   assert.equal(questState(world, 'the_gate'), 'done');
   assert.ok(ofType(events, 'quest_completed').some((event): boolean => event.quest === 'the_gate'));
-  assert.equal(world.flags['alpha_slice_complete'], 'reached');
+  assert.equal(world.player.flags['alpha_slice_complete'], 'reached');
 });
 
 void test('at the fire the first lines the Warden still owes come once before his lesson, and only the lesson answers the step that names it', (): void => {
   const real: Content = loadContent();
   const world: World = worldIn(real, 'hideout', 5);
-  for (const id of ['out_of_the_mist', 'the_first_taker', 'to_the_waystation']) world.quests[id] = must(real.quests.get(id), id).objectives.length;
-  world.quests['wardens_lesson'] = 0;
-  world.flags['warden_met'] = 'owed';
+  for (const id of ['out_of_the_mist', 'the_first_taker', 'to_the_waystation']) world.player.quests[id] = must(real.quests.get(id), id).objectives.length;
+  world.player.quests['wardens_lesson'] = 0;
+  world.player.flags['warden_met'] = 'owed';
   const guide: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.id === 'warden_guide'), 'the Guide');
   world.player.pos = { x: guide.pos.x + 1, z: guide.pos.z };
   const hear = (): string => {
@@ -569,10 +569,10 @@ void test('at the fire the first lines the Warden still owes come once before hi
   };
   assert.equal(hear(), 'warden_guide_first');
   assert.equal(questState(world, 'wardens_lesson'), 'active');
-  assert.equal(world.flags['fire_lesson'], undefined);
+  assert.equal(world.player.flags['fire_lesson'], undefined);
   assert.equal(hear(), 'warden_guide_lesson');
   assert.equal(questState(world, 'wardens_lesson'), 'done');
-  assert.equal(world.flags['fire_lesson'], 'given');
+  assert.equal(world.player.flags['fire_lesson'], 'given');
   assert.equal(hear(), 'warden_guide_between');
   assert.equal(nextTalk(world, guide.def)?.id, 'warden_guide_gate');
 });

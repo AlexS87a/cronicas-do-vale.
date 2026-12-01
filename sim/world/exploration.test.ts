@@ -20,20 +20,20 @@ void test('a fresh world has the ground around the hero explored and nothing far
   const pos = world.player.pos;
   assert.ok(isExplored(world, pos.x, pos.z));
   assert.ok(!isExplored(world, pos.x + EXPLORE.revealRadius + 3, pos.z));
-  assert.ok(world.exploredRevision > 0);
+  assert.ok(world.player.exploredRevision > 0);
 });
 
 void test('walking reveals new ground and bumps the revision only when something new is seen', (): void => {
   const world: World = worldIn(content, content.world.start, 2);
-  const before: number = world.exploredRevision;
+  const before: number = world.player.exploredRevision;
   assert.equal(revealAround(world, world.player.pos), false);
-  assert.equal(world.exploredRevision, before);
+  assert.equal(world.player.exploredRevision, before);
   const far = { x: world.player.pos.x + EXPLORE.revealRadius * 2, z: world.player.pos.z };
   assert.ok(!isExplored(world, far.x, far.z));
   world.player.pos = { ...far };
   stepWorld(world, [], DT);
   assert.ok(isExplored(world, far.x, far.z));
-  assert.ok(world.exploredRevision > before);
+  assert.ok(world.player.exploredRevision > before);
 });
 
 void test('each zone keeps its own explored ground across zone changes', (): void => {
@@ -44,7 +44,7 @@ void test('each zone keeps its own explored ground across zone changes', (): voi
   assert.ok(isExplored(world, world.player.pos.x, world.player.pos.z));
   enterZone(world, zoneOf(content, content.world.start), { type: 'start' });
   assert.ok(isExplored(world, homeSpot.x, homeSpot.z));
-  assert.ok(world.explored['hall_of_time'] !== undefined);
+  assert.ok(world.player.explored['hall_of_time'] !== undefined);
 });
 
 void test('explored ground survives a save and a broken record is dropped', (): void => {
@@ -52,7 +52,7 @@ void test('explored ground survives a save and a broken record is dropped', (): 
   stepWorld(world, [], DT);
   const save = must(parseSaveText(content, JSON.stringify(toSave(world))), 'save');
   const restored: World = createWorld(content, { seed: 5, save });
-  assert.deepEqual(restored.explored['hall_of_time'], world.explored['hall_of_time']);
+  assert.deepEqual(restored.player.explored['hall_of_time'], world.player.explored['hall_of_time']);
   const broken = must(parseSaveText(content, JSON.stringify({ ...toSave(world), explored: { shallows: '3.4', atlantis: '1', waystation: 7 } })), 'save');
   assert.deepEqual(broken.explored, {});
   const older = must(parseSaveText(content, JSON.stringify({ ...toSave(world), explored: undefined })), 'save');
@@ -76,16 +76,16 @@ void test('a shifted world carries its explored ground with it and loses what le
   stepWorld(world, [], DT);
   const spot = { ...world.player.pos };
   const by = { x: -12, z: 7 };
-  const before: number = world.exploredRevision;
+  const before: number = world.player.exploredRevision;
   assert.ok(isExplored(world, spot.x, spot.z));
   shiftExplored(world, by);
-  assert.ok(world.exploredRevision > before);
+  assert.ok(world.player.exploredRevision > before);
   assert.ok(isExplored(world, spot.x + by.x, spot.z + by.z));
   assert.ok(isExplored(world, spot.x + by.x + EXPLORE.revealRadius - 2, spot.z + by.z));
   assert.ok(!isExplored(world, spot.x + EXPLORE.revealRadius - 2, spot.z - EXPLORE.revealRadius + 2));
-  const settled: number = world.exploredRevision;
+  const settled: number = world.player.exploredRevision;
   shiftExplored(world, { x: 0.2, z: -0.2 });
-  assert.equal(world.exploredRevision, settled);
+  assert.equal(world.player.exploredRevision, settled);
 });
 
 void test('ground shifted off the edge of the zone is forgotten', (): void => {
@@ -93,18 +93,18 @@ void test('ground shifted off the edge of the zone is forgotten', (): void => {
   stepWorld(world, [], DT);
   const grid = world.zone.tiles.length * world.zone.cellSize;
   shiftExplored(world, { x: grid * 2, z: 0 });
-  assert.ok(must(world.explored[world.zone.id], 'explored').every((cell: number): boolean => cell === 0));
+  assert.ok(must(world.player.explored[world.zone.id], 'explored').every((cell: number): boolean => cell === 0));
 });
 
 function freshlyEncoded(world: World): Record<string, string> {
-  return Object.fromEntries(Object.entries(world.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, encodeExplored(cells)]));
+  return Object.fromEntries(Object.entries(world.player.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, encodeExplored(cells)]));
 }
 
 void test('the saved explored text always matches a fresh encoding as the hero walks, shifts and changes zone', (): void => {
   const world: World = worldIn(content, content.world.start, 7);
   stepWorld(world, [], DT);
   assert.deepEqual(toSave(world).explored, freshlyEncoded(world));
-  const home: Uint8Array = must(world.explored[content.world.start], 'home ground');
+  const home: Uint8Array = must(world.player.explored[content.world.start], 'home ground');
   const first: string = savedExplored(home);
   world.player.pos = { x: world.player.pos.x + EXPLORE.revealRadius * 2, z: world.player.pos.z };
   stepWorld(world, [], DT);

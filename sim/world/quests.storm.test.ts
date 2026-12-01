@@ -91,11 +91,11 @@ void test('the Warden waits at the far side of the Eye, says where he has been, 
   stand(world, 233, 35);
   assert.equal(currentObjective(world, quest('the_storm'))?.id, 'warden');
   const eye: World = after('storm_eye', {}, 49);
-  eye.quests = { ...world.quests };
+  eye.player.quests = { ...world.player.quests };
   const warden: NpcState = npcOf(eye, 'warden_returned');
   stand(eye, warden.pos.x + 1, warden.pos.z + 1);
   assert.deepEqual(said(talk(eye, 'warden_returned')), ['warden_returned_storm', 'warden_returned_fire', 'warden_returned_changed', 'warden_returned_together']);
-  assert.equal(eye.flags['warden_returned'], 'returned');
+  assert.equal(eye.player.flags['warden_returned'], 'returned');
   wait(eye, LEAVE);
   assert.equal(hasNpc(eye, 'warden_returned'), false);
   assert.equal(currentObjective(eye, quest('the_storm'))?.id, 'calm');
@@ -103,7 +103,7 @@ void test('the Warden waits at the far side of the Eye, says where he has been, 
 
 void test('in the Calm the Seeker comes once the hero has spoken with the Warden, is fought beside him, and its fall ends the act', (): void => {
   const world: World = after('the_search', { warden_returned: 'returned' }, 50);
-  world.quests = { ...world.quests, the_storm: 2 };
+  world.player.quests = { ...world.player.quests, the_storm: 2 };
   assert.deepEqual(living(world, 'the_seeker'), []);
   const heard: WorldEvent[] = stand(world, 25, 36);
   assert.equal(currentObjective(world, quest('the_storm'))?.id, 'stand');
@@ -111,7 +111,7 @@ void test('in the Calm the Seeker comes once the hero has spoken with the Warden
   stand(world, 20, 32);
   const stood: WorldEvent[] = talk(world, 'warden_returned');
   assert.deepEqual(said(stood), ['warden_returned_quiet', 'warden_returned_fair']);
-  assert.equal(world.flags['seeker_stand'], 'stood');
+  assert.equal(world.player.flags['seeker_stand'], 'stood');
   assert.ok(barked(stood).includes('warden_returned_two'));
   const seeker: MonsterState = must(living(world, 'the_seeker')[0], 'the Seeker');
   assert.equal(seeker.level, 50);
@@ -122,7 +122,7 @@ void test('in the Calm the Seeker comes once the hero has spoken with the Warden
   kill(world, seeker, directionOf(0));
   stepBosses(world);
   const ended: WorldEvent[] = [...world.events, ...wait(world, 0.5)];
-  assert.equal(world.flags['seeker_defeated'], 'defeated');
+  assert.equal(world.player.flags['seeker_defeated'], 'defeated');
   assert.ok(ended.some((event: WorldEvent): boolean => event.type === 'act_ended' && event.act === 'act_2'));
   assert.equal(currentObjective(world, quest('the_storm'))?.id, 'fire');
   wait(world, LEAVE);
@@ -131,9 +131,9 @@ void test('in the Calm the Seeker comes once the hero has spoken with the Warden
 
 void test('after the Seeker the Warden stands at the Hideout fire, and a hero who left ten moments untouched is given a Legendary by Reeve', (): void => {
   const world: World = after('hideout', { warden_returned: 'returned', seeker_stand: 'stood', seeker_defeated: 'defeated', warden_fell: 'fell', ledger_keeper_defeated: 'defeated' }, 50);
-  world.quests = { ...world.quests, the_storm: 5, the_count: quest('the_count').objectives.length, the_untouched: quest('the_untouched').objectives.length, the_next_count: quest('the_next_count').objectives.length };
+  world.player.quests = { ...world.player.quests, the_storm: 5, the_count: quest('the_count').objectives.length, the_untouched: quest('the_untouched').objectives.length, the_next_count: quest('the_next_count').objectives.length };
   world.player.tally.restraint = 10;
-  world.visited.push('ledger_hall');
+  world.player.visited.push('ledger_hall');
   stepWorld(world, [], DT);
   const warden: NpcState = npcOf(world, 'warden_returned');
   stand(world, warden.pos.x + 1, warden.pos.z);

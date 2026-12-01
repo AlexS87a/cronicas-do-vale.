@@ -13,7 +13,7 @@ const NOTHING: RunReward = { xp: 0, gold: 0, items: 0, rarity: 0 };
 
 function table(): World {
   const world: World = worldIn(content, content.world.town, 3);
-  world.waypoints.push('under_hall');
+  world.player.waypoints.push('under_hall');
   world.player.gold = 100000;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   return world;

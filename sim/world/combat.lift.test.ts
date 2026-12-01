@@ -26,14 +26,14 @@ function lifting(rarity: number): Content {
 
 function claimsAfterKills(content: Content, pinned: boolean): { readonly world: World; readonly claims: readonly MintClaim[] } {
   const world: World = worldIn(content, content.world.town, 9);
-  world.waypoints.push(CAVE);
-  world.visited.push(CAVE);
+  world.player.waypoints.push(CAVE);
+  world.player.visited.push(CAVE);
   world.player.gold = 1000000;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   setOut(world, { zone: CAVE, pins: pinned ? [{ condition: LIFTING, pick: null }] : [] });
   assert.equal(world.zone.id, CAVE);
   world.ledger.waiting = [];
-  world.flags[content.player.firstDrop.flag] = 'yes';
+  world.player.flags[content.player.firstDrop.flag] = 'yes';
   const tickets: LootTicket[] = Array.from({ length: TICKETS }, (_: unknown, index: number): LootTicket => ({ id: index + 1, seed: FIRST_SEED + index }));
   giveTickets(world, tickets);
   for (const monster of world.monsters.filter((each: MonsterState): boolean => each.def.boss === null && each.def.rank === null)) kill(world, monster, { x: 1, z: 0 });

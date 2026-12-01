@@ -26,18 +26,18 @@ function reload(world: World): World {
 
 void test('a starter laid on load is announced on the first step only, and it stays marked as laid', (): void => {
   const world: World = createWorld(content, { seed: 2, save: null });
-  world.flags[armedFlag('staff')] = 'bag';
+  world.player.flags[armedFlag('staff')] = 'bag';
   assert.deepEqual(armedEvents(stepWorld(world, [], 0.01)), [{ type: 'armed', group: 'staff', base: 'driftwood_staff', where: 'bag' }]);
-  assert.equal(world.flags[armedFlag('staff')], 'bag');
-  assert.equal(world.flags[toldFlag('staff')], 'yes');
+  assert.equal(world.player.flags[armedFlag('staff')], 'bag');
+  assert.equal(world.player.flags[toldFlag('staff')], 'yes');
   assert.deepEqual(armedEvents(stepWorld(world, [], 0.01)), []);
 });
 
 void test('a starter that fell to the ground is announced there, and a group never armed or already told says nothing', (): void => {
   const world: World = createWorld(content, { seed: 2, save: null });
-  world.flags[armedFlag('heavy')] = 'ground';
-  world.flags[armedFlag('crossbow')] = 'bag';
-  world.flags[toldFlag('crossbow')] = 'yes';
+  world.player.flags[armedFlag('heavy')] = 'ground';
+  world.player.flags[armedFlag('crossbow')] = 'bag';
+  world.player.flags[toldFlag('crossbow')] = 'yes';
   world.events = [];
   announceArming(world);
   assert.deepEqual(armedEvents(world.events), [{ type: 'armed', group: 'heavy', base: 'tempest_greatsword', where: 'ground' }]);
@@ -48,7 +48,7 @@ void test('a character armed before the announcement existed is told once on the
   armedEarlier.player.level = 13;
   armedEarlier.player.allocated = ['storm_storm_bolt'];
   armedEarlier.player.inventory[0] = must(generateItem(content, createRng(70), 70, 13, 'driftwood_staff', 'common'), 'staff');
-  armedEarlier.flags[armedFlag('staff')] = 'yes';
+  armedEarlier.player.flags[armedFlag('staff')] = 'yes';
   const loaded: World = reload(armedEarlier);
   assert.equal(loaded.player.inventory.filter((item: ItemInstance | null): boolean => item?.base === 'driftwood_staff').length, 1);
   assert.deepEqual(armedEvents(stepWorld(loaded, [], 0.01)), [{ type: 'armed', group: 'staff', base: 'driftwood_staff', where: null }]);

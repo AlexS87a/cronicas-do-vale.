@@ -208,6 +208,13 @@ export interface PlayerState extends ActorState {
   death: DeathState | null;
   respawn: RespawnPoint;
   tailwind: TailwindState;
+  quests: Record<string, number>;
+  flags: Record<string, string>;
+  waypoints: string[];
+  visited: string[];
+  heard: string[];
+  explored: Record<string, Uint8Array>;
+  exploredRevision: number;
 }
 
 export type MonsterStance = 'approach' | 'engage' | 'hold' | 'retreat';
@@ -243,6 +250,7 @@ export interface MonsterState extends ActorState {
   strikeReady: number;
   held: boolean;
   yielded: boolean;
+  credited: readonly number[];
   readonly summonerId: number | null;
   summonTimer: number;
   trailFrom: Vec2;
@@ -431,11 +439,11 @@ export type WorldEvent =
   | { readonly type: 'aggro'; readonly monsterId: number }
   | { readonly type: 'drop'; readonly ground: GroundItem }
   | { readonly type: 'pickup'; readonly hero: number; readonly ground: GroundItem }
-  | { readonly type: 'item_found'; readonly rarity: string }
+  | { readonly type: 'item_found'; readonly hero: number; readonly rarity: string }
   | { readonly type: 'xp'; readonly hero: number; readonly amount: number; readonly reduced: XpReduction | null }
   | { readonly type: 'level_up'; readonly hero: number; readonly level: number }
-  | { readonly type: 'skill_unlocked'; readonly skill: string; readonly slot: number | null }
-  | { readonly type: 'chart_point'; readonly source: string; readonly points: number }
+  | { readonly type: 'skill_unlocked'; readonly hero: number; readonly skill: string; readonly slot: number | null }
+  | { readonly type: 'chart_point'; readonly hero: number; readonly source: string; readonly points: number }
   | { readonly type: 'surge'; readonly surge: number }
   | { readonly type: 'surge_cleared'; readonly surge: number; readonly delay: number }
   | { readonly type: 'player_respawn'; readonly hero: number }
@@ -446,19 +454,19 @@ export type WorldEvent =
   | { readonly type: 'wake'; readonly beat: WakeBeat }
   | { readonly type: 'encounter_nearing'; readonly encounter: string }
   | { readonly type: 'encounter_shown'; readonly encounter: string; readonly pos: Vec2 }
-  | { readonly type: 'explored'; readonly zone: string }
+  | { readonly type: 'explored'; readonly hero: number; readonly zone: string }
   | { readonly type: 'dialogue_line'; readonly npcId: number; readonly npc: string; readonly talk: string; readonly line: LineDef; readonly index: number; readonly last: boolean }
-  | { readonly type: 'dialogue_closed'; readonly npcId: number; readonly npc: string; readonly talk: string; readonly finished: boolean; readonly replay: boolean }
-  | { readonly type: 'quest_started'; readonly quest: string }
-  | { readonly type: 'quest_advanced'; readonly quest: string; readonly objective: string }
-  | { readonly type: 'quest_completed'; readonly quest: string }
-  | { readonly type: 'act_ended'; readonly act: string }
-  | { readonly type: 'flags_changed'; readonly flags: readonly string[] }
+  | { readonly type: 'dialogue_closed'; readonly npcId: number; readonly npc: string; readonly talk: string; readonly finished: boolean; readonly replay: boolean; readonly heroes: readonly number[] }
+  | { readonly type: 'quest_started'; readonly hero: number; readonly quest: string }
+  | { readonly type: 'quest_advanced'; readonly hero: number; readonly quest: string; readonly objective: string }
+  | { readonly type: 'quest_completed'; readonly hero: number; readonly quest: string }
+  | { readonly type: 'act_ended'; readonly hero: number; readonly act: string }
+  | { readonly type: 'flags_changed'; readonly hero: number; readonly flags: readonly string[] }
   | { readonly type: 'triggered'; readonly trigger: string; readonly pos: Vec2 }
-  | { readonly type: 'waypoint_unlocked'; readonly zone: string }
+  | { readonly type: 'waypoint_unlocked'; readonly hero: number; readonly zone: string }
   | { readonly type: 'exit_locked'; readonly exit: string; readonly hint: string }
   | { readonly type: 'boss_phase'; readonly monsterId: number; readonly phase: number }
-  | { readonly type: 'boss_defeated'; readonly monsterId: number; readonly monster: string; readonly first: boolean; readonly yielded: boolean }
+  | { readonly type: 'boss_defeated'; readonly monsterId: number; readonly monster: string; readonly heroes: readonly number[]; readonly firstFor: readonly number[]; readonly yielded: boolean }
   | { readonly type: 'boss_held'; readonly monsterId: number; readonly holders: readonly number[] }
   | { readonly type: 'count_broken'; readonly monsterId: number; readonly piece: number; readonly pos: Vec2 }
   | { readonly type: 'piece_unsealed'; readonly monsterId: number }
@@ -478,7 +486,7 @@ export type WorldEvent =
   | { readonly type: 'moment_mark'; readonly moment: MomentState }
   | { readonly type: 'moment_strike'; readonly moment: MomentState }
   | { readonly type: 'moment_woke'; readonly moment: MomentState; readonly turned: readonly number[] }
-  | { readonly type: 'moment_ended'; readonly moment: MomentState; readonly outcome: MomentOutcome }
+  | { readonly type: 'moment_ended'; readonly moment: MomentState; readonly outcome: MomentOutcome; readonly heroes: readonly number[] }
   | { readonly type: 'moment_gone'; readonly momentId: number }
   | { readonly type: 'moment_chest'; readonly moment: MomentState }
   | UnisonEvent
@@ -515,7 +523,6 @@ export interface World {
   readonly content: Content;
   zone: ZoneDef;
   grid: NavGrid;
-  visited: string[];
   readonly rng: Rng;
   time: number;
   readonly player: PlayerState;
@@ -530,11 +537,6 @@ export interface World {
   cachesOpened: number[];
   npcs: NpcState[];
   dialogue: DialogueState | null;
-  heard: string[];
-  quests: Record<string, number>;
-  waypoints: string[];
-  explored: Record<string, Uint8Array>;
-  exploredRevision: number;
   projectiles: ProjectileState[];
   shots: QueuedShot[];
   hazards: HazardState[];
@@ -556,7 +558,6 @@ export interface World {
   encounters: EncounterState[];
   shore: ShoreState | null;
   shoreBlocks: GridStamp | null;
-  flags: Record<string, string>;
   events: WorldEvent[];
   service: OpenService | null;
   vendors: Record<string, VendorStock>;

@@ -103,7 +103,7 @@ void test('a save that has already played skips the first-minute hints', (): voi
 
 void test('a save that has finished a quest skips the first-minute hints even at level one', (): void => {
   const world: World = fresh();
-  world.quests = { out_of_the_mist: 1 };
+  world.player.quests = { out_of_the_mist: 1 };
   const state: HintState = createHintState([]);
   seedVeteran(defs, state, world);
   assert.ok(defs.hints.filter((hint): boolean => hint.forNewPlayers).every((hint): boolean => state.seen.has(hint.id)));

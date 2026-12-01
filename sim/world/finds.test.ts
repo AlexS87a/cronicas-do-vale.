@@ -93,7 +93,7 @@ void test('a click on the journal or anywhere within its reach aims at it, and t
 
 void test('out on the black shore lies the first blade, and picking it up puts it in his hand', (): void => {
   const world: World = risen(4);
-  world.flags['opening'] = 'read';
+  world.player.flags['opening'] = 'read';
   const east: Vec2 = { x: world.heading.x, z: world.heading.z };
   walkUntil(world, east, (): boolean => findOf(world, 'blade') !== null);
   assert.ok(shoreDepth(world) >= 0.3);
@@ -103,7 +103,7 @@ void test('out on the black shore lies the first blade, and picking it up puts i
   stepWorld(world, [{ type: 'pickup', groundId: blade.id }], DT);
   stepUntil(world, (): readonly Command[] => [], (): boolean => world.player.equipped.weapon !== null);
   assert.equal(world.player.equipped.weapon?.base, 'rusted_blade');
-  assert.equal(world.flags['first_blade'], 'found');
+  assert.equal(world.player.flags['first_blade'], 'found');
 });
 
 void test('standing on a find with a full pack leaves it there without a notice every step', (): void => {

@@ -78,15 +78,15 @@ function stand(world: World, x: number, z: number): WorldEvent[] {
 function freed(level: number, choice: string | null): World {
   const world: World = withoutGlitches(worldIn(SHIPPED, 'hideout', 11));
   world.player.level = level;
-  world.flags['keeper_defeated'] = 'defeated';
+  world.player.flags['keeper_defeated'] = 'defeated';
   startQuests(world);
   setFlags(world, { opening: 'read', first_blade: 'found' });
   if (choice !== null) setFlags(world, { first_choice: choice });
-  world.visited.push('hall_of_time', 'ledger_hall');
+  world.player.visited.push('hall_of_time', 'ledger_hall');
   setFlags(world, { ledger_keeper_defeated: 'defeated', warden_fell: 'fell' });
   stepWorld(world, [], DT);
   talk(world, 'reeve');
-  assert.equal(world.flags['reeve_freed'], 'freed');
+  assert.equal(world.player.flags['reeve_freed'], 'freed');
   world.events = [];
   return world;
 }
@@ -160,7 +160,7 @@ void test('the voice from inside calls as the hero nears the door, and after abo
   const seamAt: number = events.indexOf(must(seam, 'seam'));
   const tornAt: number = events.findIndex((event: WorldEvent): boolean => event.type === 'zone_changed' && event.to === 'between');
   assert.ok(seamAt < tornAt);
-  assert.equal(world.flags['next_count'], 'flashed');
+  assert.equal(world.player.flags['next_count'], 'flashed');
   assert.equal(questState(world, 'the_next_count'), 'active');
   assert.equal(currentObjective(world, quest('the_next_count'))?.id, 'fire');
 });
@@ -196,9 +196,9 @@ void test('in the white the hero left the journal for, it lies on the ground aga
   walk(took, NORTH, (): boolean => journalAgain(took) !== null);
   const lying: GroundItem = must(journalAgain(took), 'the journal again');
   stepWorld(took, [{ type: 'pickup', groundId: lying.id }], DT);
-  wait(took, 5, (): boolean => took.flags['second_choice'] !== undefined);
-  assert.equal(took.flags['second_choice'], 'took_journal');
-  assert.equal(took.flags['first_choice'], undefined);
+  wait(took, 5, (): boolean => took.player.flags['second_choice'] !== undefined);
+  assert.equal(took.player.flags['second_choice'], 'took_journal');
+  assert.equal(took.player.flags['first_choice'], undefined);
   assert.equal(restraintOf(took), before);
 });
 
@@ -217,7 +217,7 @@ void test('the light in the white leads back to the fire, Reeve tells of the nex
   const travelled: WorldEvent[] = [...intoTheWhite(world), ...home(world)];
   assert.deepEqual(zonesEntered(travelled), ['next_moment', 'between', 'hideout']);
   assert.deepEqual(said(talk(world, 'reeve')), ['reeve_next_open', 'reeve_next_in_it', 'reeve_next_face', 'reeve_next_out', 'reeve_next_touch', 'reeve_next_wait']);
-  assert.equal(world.flags['next_count'], 'told');
+  assert.equal(world.player.flags['next_count'], 'told');
   assert.equal(currentObjective(world, quest('the_next_count'))?.id, 'out');
   assert.deepEqual(said(talk(world, 'reeve')), ['reeve_into_fire', 'reeve_not_lost']);
   assert.deepEqual(said(talk(world, 'reeve')), ['reeve_next_reminder']);

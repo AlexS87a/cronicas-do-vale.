@@ -135,10 +135,10 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   for (const hero of partyMembers(world)) hero.respawn = respawn;
   settleRunZone(world, keepRun);
   world.shift = { x: 0, z: 0 };
-  const arrival: VoidArrival = world.visited.includes(zone.id) ? 'return' : 'first';
-  if (arrival === 'first') world.visited.push(zone.id);
+  const arrival: VoidArrival = world.player.visited.includes(zone.id) ? 'return' : 'first';
+  for (const hero of partyMembers(world)) if (!hero.visited.includes(zone.id)) hero.visited.push(zone.id);
   for (const hero of partyMembers(world)) placePlayer(world, hero);
-  if (zone.restoresOnEntry && world.player.alive) restoreOnEntry(world.player);
+  if (zone.restoresOnEntry) for (const hero of partyMembers(world)) if (hero.alive) restoreOnEntry(hero);
   beginVoid(world, arrival);
   for (const item of carried) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
   spawnNpcs(world);

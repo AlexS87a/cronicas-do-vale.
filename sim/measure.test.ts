@@ -39,7 +39,7 @@ void test('the meter reports levels, milestones, xp and power from the world and
   assert.ok(first.some((entry: Measurement): boolean => entry.kind === 'power'));
   world.events = [];
   grantXp(world, 10_000);
-  world.flags['camp'] = 'reached';
+  world.player.flags['camp'] = 'reached';
   const events: WorldEvent[] = [...world.events];
   const next: Measurement[] = readMeter(world, meter, events);
   const kinds: string[] = next.map((entry: Measurement): string => entry.kind);

@@ -37,7 +37,7 @@ import { readPage } from './story.ts';
 import { chooseGait } from '../gait.ts';
 import type { GaitChoice } from '../gait.ts';
 import { chooseHero, HERO, heroRig } from '../hero.ts';
-import { restAtWaypoint, stepWaypoints, teleport } from './waypoints.ts';
+import { stepWaypoints, teleport } from './waypoints.ts';
 import { findExit, stepCheckpoints, travelThrough } from './zones.ts';
 import { exitWaits } from './scene.ts';
 import type { PortalEnd } from './portal-types.ts';
@@ -688,6 +688,5 @@ export function stepPlayer(world: World, player: PlayerState, dt: number): void 
   if (!isMember(world, player)) return;
   collectGold(world, player);
   stepCheckpoints(world, player);
-  if (isPrimary(world, player)) stepWaypoints(world);
-  else restAtWaypoint(world, player);
+  stepWaypoints(world, player);
 }

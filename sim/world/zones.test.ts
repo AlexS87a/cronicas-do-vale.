@@ -76,7 +76,7 @@ void test('a new world starts in the start zone, which is a safe town', (): void
   assert.equal(world.zone.kind, 'town');
   assert.deepEqual(world.player.pos, { x: town.playerStart.x, z: town.playerStart.z });
   assert.deepEqual(world.player.respawn, { type: 'start' });
-  assert.deepEqual(world.visited, [town.id]);
+  assert.deepEqual(world.player.visited, [town.id]);
   assert.equal(world.monsters.length, 0);
   run(world, 8);
   assert.equal(world.monsters.length, 0);
@@ -96,7 +96,7 @@ void test('travel walks to the exit, swaps the zone and grid and places the hero
   assert.deepEqual(world.player.pos, { x: arrival.x, z: arrival.z });
   assert.ok(isWalkable(world.grid, world.player.pos.x, world.player.pos.z));
   assert.deepEqual(world.player.respawn, { type: 'exit', exit: out.toExit });
-  assert.deepEqual(world.visited, [town.id, outpost.id]);
+  assert.deepEqual(world.player.visited, [town.id, outpost.id]);
   assert.deepEqual(world.player.intent, { type: 'idle' });
   assert.ok(world.monsters.length > 0);
   assert.ok(world.monsters.every((monster: MonsterState): boolean => monster.alive && isWalkable(world.grid, monster.pos.x, monster.pos.z)));

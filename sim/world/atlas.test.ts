@@ -124,7 +124,7 @@ void test('the In-Between is marked a void and is never offered for travel, even
   const town: World = worldIn(content, 'hideout', 1);
   const stone: ZoneWaypoint = must(town.zone.waypoint, 'hideout waypoint');
   town.player.pos = { x: stone.x, z: stone.z };
-  town.waypoints.push('between', 'hall_of_time', 'hideout');
+  town.player.waypoints.push('between', 'hall_of_time', 'hideout');
   assert.ok(onWaypoint(town));
   assert.equal(canTeleport(town, 'between'), false);
   assert.equal(zoneOf(content, 'between').waypoint, null);
@@ -140,12 +140,12 @@ void test('a road is walked only once both its ends are visited', (): void => {
 
 void test('a hero who woke in the In-Between has walked no road of act 1, and one who has been everywhere has walked every one', (): void => {
   const woke: World = worldIn(content, 'between', 1);
-  woke.visited.splice(0, woke.visited.length, 'between');
+  woke.player.visited.splice(0, woke.player.visited.length, 'between');
   for (const road of act.atlas.roads) assert.equal(roadWalked(woke, road), false, `${road.from} ${road.to}`);
   const intoHall: AtlasRoad = must(act.atlas.roads.find((road: AtlasRoad): boolean => road.from === 'between' && road.to === 'hall_of_time'), 'road into the hall');
   assert.equal(roadState(woke, intoHall), 'hidden');
   const travelled: World = worldIn(content, 'hideout', 1);
-  travelled.visited.splice(0, travelled.visited.length, 'between', 'hall_of_time', 'hideout', 'keepers_gate', 'under_hall', 'ledger_hall', 'under_hall_2', 'under_hall_3', 'ledger_hall_2', 'ledger_hall_3', 'lava_depths', 'lava_depths_2', 'lava_depths_3', 'ledger_court');
+  travelled.player.visited.splice(0, travelled.player.visited.length, 'between', 'hall_of_time', 'hideout', 'keepers_gate', 'under_hall', 'ledger_hall', 'under_hall_2', 'under_hall_3', 'ledger_hall_2', 'ledger_hall_3', 'lava_depths', 'lava_depths_2', 'lava_depths_3', 'ledger_court');
   for (const road of act.atlas.roads) assert.equal(roadWalked(travelled, road), true, `${road.from} ${road.to}`);
 });
 
@@ -157,7 +157,7 @@ void test('the cave under the Hall has no place on the map until the keeper of t
   assert.equal(placeState(travelled, 'under_hall'), 'unknown');
   const road: AtlasRoad = must(act.atlas.roads.find((joined: AtlasRoad): boolean => joined.to === 'under_hall'), 'cave road');
   assert.equal(roadState(travelled, road), 'hidden');
-  travelled.flags['keeper_defeated'] = 'defeated';
+  travelled.player.flags['keeper_defeated'] = 'defeated';
   assert.equal(placeShown(travelled, cave), true);
   assert.equal(roadState(travelled, road), 'open');
 });

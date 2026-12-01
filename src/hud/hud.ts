@@ -424,9 +424,10 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'quest_started':
           case 'quest_advanced':
           case 'quest_completed':
-            quests.handle(event, api.world);
+            if (event.hero === api.world.player.id) quests.handle(event, api.world);
             break;
           case 'act_ended': {
+            if (event.hero !== api.world.player.id) break;
             const act: ActDef | undefined = api.world.content.world.acts.find((candidate: ActDef): boolean => candidate.id === event.act);
             if (act !== undefined) banners.show(`${act.title} complete`, act.end?.line ?? null, 'act');
             break;
@@ -435,14 +436,14 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'triggered':
             break;
           case 'waypoint_unlocked':
-            banners.show('Waypoint', `${openWith(api.touch, 'map', keyOf('map'))} to travel between waypoints`, 'checkpoint');
+            if (event.hero === api.world.player.id) banners.show('Waypoint', `${openWith(api.touch, 'map', keyOf('map'))} to travel between waypoints`, 'checkpoint');
             break;
           case 'exit_locked':
             notices.say(event.hint);
             break;
           case 'boss_defeated': {
             const def: MonsterDef | undefined = api.world.content.monsters.get(event.monster);
-            if (def !== undefined) banners.show(`${def.name} defeated`, event.first ? 'First victory' : def.boss === null ? null : plateTitle(def.name, def.boss.title), 'boss');
+            if (def !== undefined && event.heroes.includes(api.world.player.id)) banners.show(`${def.name} defeated`, event.firstFor.includes(api.world.player.id) ? 'First victory' : def.boss === null ? null : plateTitle(def.name, def.boss.title), 'boss');
             break;
           }
           case 'bark':
@@ -453,6 +454,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'flask_used':
             break;
           case 'skill_unlocked':
+            if (event.hero !== api.world.player.id) break;
             if (event.slot !== null) skillBar.learned(event.slot);
             banners.show(api.world.content.skills.get(event.skill)?.name ?? event.skill, event.slot === null ? 'New skill · bar full' : 'New skill', 'quest');
             break;
@@ -462,6 +464,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             refreshOpen('character');
             break;
           case 'chart_point':
+            if (event.hero !== api.world.player.id) break;
             if (event.source !== 'level' && !hints.teaches('skill_point')) notices.say(`${openWith(api.touch, 'skill tree', keyOf('tree'))} to choose a place`);
             refreshOpen('tree');
             break;

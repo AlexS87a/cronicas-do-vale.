@@ -170,15 +170,15 @@ function lateWorld(seed: number, save: ReturnType<typeof readSave> = null): Worl
 
 void test('story progress comes from quests, never falls, and travels in the save', (): void => {
   const partial: World = lateWorld(1);
-  partial.quests = { out_of_the_mist: must(content.quests.get('out_of_the_mist'), 'quest').objectives.length };
+  partial.player.quests = { out_of_the_mist: must(content.quests.get('out_of_the_mist'), 'quest').objectives.length };
   assert.equal(storyProgress(partial), 1);
-  partial.quests = { to_the_waystation: must(content.quests.get('to_the_waystation'), 'quest').objectives.length };
+  partial.player.quests = { to_the_waystation: must(content.quests.get('to_the_waystation'), 'quest').objectives.length };
   assert.equal(storyProgress(partial), 2);
   const world: World = finishQuests(lateWorld(1));
   assert.equal(storyProgress(world), 4);
   stepWorld(world, [], DT);
   assert.equal(world.glitch.progress, 4);
-  world.quests = {};
+  world.player.quests = {};
   assert.equal(storyProgress(world), 4);
   const loaded: World = lateWorld(2, readSave(content, JSON.parse(JSON.stringify(toSave(world)))));
   assert.equal(loaded.glitch.progress, 4);
@@ -190,7 +190,7 @@ void test('a story trigger waits for its moment, fires once, and stays fired aft
   const triggered: GlitchDef = { ...loadGlitches(), triggers: [{ id: 'first_stutter', kind: 'stutter', during: 'calm', when: [done('to_the_waystation')] }] };
   const world: World = harmlessFight(7, 0, triggered);
   place(world, 'mended', { x: world.player.pos.x + 6, z: world.player.pos.z });
-  world.quests = { to_the_waystation: must(content.quests.get('to_the_waystation'), 'quest').objectives.length };
+  world.player.quests = { to_the_waystation: must(content.quests.get('to_the_waystation'), 'quest').objectives.length };
   for (const monster of world.monsters) monster.aggro = true;
   assert.equal(ofType(glitchOnly(world, 2, DT), 'glitch_start').length, 0);
   for (const monster of world.monsters) monster.aggro = false;

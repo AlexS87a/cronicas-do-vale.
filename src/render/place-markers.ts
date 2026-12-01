@@ -91,7 +91,7 @@ function exitOf(world: World, ref: PlaceRef): ZoneExit | null {
 export function placeState(world: World, ref: PlaceRef): PlaceState {
   switch (ref.type) {
     case 'waypoint':
-      return { shown: true, open: true, awake: world.waypoints.includes(world.zone.id), busy: false };
+      return { shown: true, open: true, awake: world.player.waypoints.includes(world.zone.id), busy: false };
     case 'checkpoint':
       return { shown: true, open: true, awake: world.player.respawn.type === 'checkpoint' && world.player.respawn.checkpoint === ref.checkpoint, busy: false };
     case 'exit': {

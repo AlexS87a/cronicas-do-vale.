@@ -216,7 +216,7 @@ void test('the zone, the respawn point and the zones visited survive a save', ()
   assert.equal(restored.zone.id, 'outpost');
   assert.deepEqual(restored.player.respawn, { type: 'exit', exit: 'stair' });
   assert.deepEqual(restored.player.pos, { x: 28, z: 12 });
-  assert.deepEqual(restored.visited, ['hall_of_time', 'outpost']);
+  assert.deepEqual(restored.player.visited, ['hall_of_time', 'outpost']);
   assert.ok(restored.monsters.length > 0);
 });
 
@@ -257,10 +257,10 @@ void test('the conversations and the voices of a place already heard survive a s
   const voiced: Content = { ...content, zones: new Map<string, ZoneDef>([...content.zones, [town.id, { ...town, voices: [whisper] }]]) };
   const voice: string = must([...voiced.zones.values()].flatMap((zone: ZoneDef): readonly ZoneVoice[] => zone.voices)[0], 'a zone voice').id;
   const world: World = createWorld(voiced, { seed: 8, save: null });
-  world.heard = ['warden_trader_talk', 'warden_guide_talk', voice];
+  world.player.heard = ['warden_trader_talk', 'warden_guide_talk', voice];
   const save: SaveData = must(parseSaveText(voiced, JSON.stringify(toSave(world))), 'save');
   assert.deepEqual(save.heard, ['warden_trader_talk', 'warden_guide_talk', voice]);
-  assert.deepEqual(createWorld(voiced, { seed: 9, save }).heard, ['warden_trader_talk', 'warden_guide_talk', voice]);
+  assert.deepEqual(createWorld(voiced, { seed: 9, save }).player.heard, ['warden_trader_talk', 'warden_guide_talk', voice]);
   const { heard: _heard, ...older } = toSave(world);
   assert.deepEqual(must(readSave(voiced, older), 'save').heard, []);
   assert.deepEqual(must(readSave(voiced, { ...toSave(world), heard: ['warden_trader_talk', 'a_rumour', 4] }), 'save').heard, ['warden_trader_talk']);
@@ -269,14 +269,14 @@ void test('the conversations and the voices of a place already heard survive a s
 
 void test('quest progress and unlocked waypoints survive a save, and bad entries are cleaned', (): void => {
   const world: World = createWorld(content, { seed: 10, save: null });
-  world.quests = { out_of_the_mist: 1, to_the_waystation: 0 };
-  world.waypoints = ['hideout', 'outpost'];
+  world.player.quests = { out_of_the_mist: 1, to_the_waystation: 0 };
+  world.player.waypoints = ['hideout', 'outpost'];
   const save: SaveData = roundTrip(world);
   assert.deepEqual(save.quests, { out_of_the_mist: 1, to_the_waystation: 0 });
   assert.deepEqual(save.waypoints, ['hideout', 'outpost']);
   const restored: World = createWorld(content, { seed: 11, save });
-  assert.deepEqual(restored.quests, { out_of_the_mist: 1, the_first_taker: 0 });
-  assert.deepEqual(restored.waypoints, ['hideout', 'outpost']);
+  assert.deepEqual(restored.player.quests, { out_of_the_mist: 1, the_first_taker: 0 });
+  assert.deepEqual(restored.player.waypoints, ['hideout', 'outpost']);
   const messy: SaveData = must(readSave(content, { ...toSave(world), quests: { out_of_the_mist: 99, a_rumour: 1, also: 'no' }, waypoints: ['hideout', 'atlantis', 7] }), 'save');
   assert.deepEqual(messy.quests, { out_of_the_mist: must(content.quests.get('out_of_the_mist'), 'quest').objectives.length });
   assert.deepEqual(messy.waypoints, ['hideout']);
@@ -290,7 +290,7 @@ void test('a save from before quests keeps the hero and starts the quests from t
   assert.deepEqual(save.waypoints, []);
   assert.equal(save.level, 4);
   const world: World = createWorld(content, { seed: 12, save });
-  assert.deepEqual(world.quests, { out_of_the_mist: 0 });
+  assert.deepEqual(world.player.quests, { out_of_the_mist: 0 });
   assert.equal(world.player.level, 4);
   assert.equal(readSave(content, { ...older, version: SAVE_VERSION + 1 }), null);
 });
@@ -437,12 +437,12 @@ void test('saved stalls of unknown or non-vendor characters are dropped, and a s
 
 void test('story flags survive a save, and bad entries are dropped', (): void => {
   const world: World = played();
-  world.flags['first_choice'] = 'took_journal';
+  world.player.flags['first_choice'] = 'took_journal';
   const save: SaveData = roundTrip(world);
   assert.equal(save.flags['first_choice'], 'took_journal');
   const dirty: SaveData = must(readSave(content, { ...toSave(world), flags: { first_choice: 'took_journal', broken: 7 } }), 'dirty save');
   assert.deepEqual(dirty.flags, { first_choice: 'took_journal', [content.player.dressedFlag]: 'yes', [armedFlag('heavy')]: 'bag' });
-  assert.deepEqual(createWorld(content, { seed: 3, save }).flags, save.flags);
+  assert.deepEqual(createWorld(content, { seed: 3, save }).player.flags, save.flags);
 });
 
 void test('a save from before story flags is a returning hero: the legacy flags mark the opening skipped, and a lost zone falls back to town', (): void => {
@@ -474,7 +474,7 @@ void test('a save from before the traveller clothes were items gets them once, i
   const world: World = played();
   const kept: ItemInstance = made('drowned_leathers', 'magic', 90);
   world.player.equipped = { ...emptyEquipment(), chest: kept };
-  const { [content.player.dressedFlag]: _given, ...older } = world.flags;
+  const { [content.player.dressedFlag]: _given, ...older } = world.player.flags;
   const before: Record<string, unknown> = { ...toSave(world), flags: { ...older, [armedFlag('blade')]: 'bag', [armedFlag('heavy')]: 'bag' } };
   const save: SaveData = must(readSave(content, before), 'old save');
   assert.deepEqual(save.equipped.chest, kept);
@@ -496,7 +496,7 @@ void test('a save from before the traveller clothes were items gets them once, i
 void test('a new hero starts bareheaded in the traveller coat, trousers and boots with the blade, already marked as dressed', (): void => {
   const world: World = createWorld(content, { seed: 9, save: null });
   assert.deepEqual([world.player.equipped.head?.base, world.player.equipped.chest?.base, world.player.equipped.legs?.base, world.player.equipped.feet?.base, world.player.equipped.weapon?.base], [undefined, 'traveller_coat', 'traveller_trousers', 'traveller_boots', 'rusted_blade']);
-  assert.equal(world.flags[content.player.dressedFlag], 'yes');
+  assert.equal(world.player.flags[content.player.dressedFlag], 'yes');
   assert.ok(world.player.inventory.every((item: ItemInstance | null): boolean => item === null));
 });
 

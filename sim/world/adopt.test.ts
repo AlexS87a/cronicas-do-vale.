@@ -45,9 +45,9 @@ void test('the ids of the adopted world carry on from the old ones, so no actor 
 
 void test('the explored revision only climbs, so a map drawn from the old world redraws', (): void => {
   const world: World = played();
-  const revision: number = world.exploredRevision;
+  const revision: number = world.player.exploredRevision;
   adoptWorld(world, { seed: 4, save: null });
-  assert.ok(world.exploredRevision > revision);
+  assert.ok(world.player.exploredRevision > revision);
 });
 
 void test('the adopted world steps like a fresh one', (): void => {

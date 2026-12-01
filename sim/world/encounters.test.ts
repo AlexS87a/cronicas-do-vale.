@@ -85,7 +85,7 @@ void test('a new game opens in the void, with the town quest held back and the H
   const world: World = createWorld(content, { seed: 1, save: null, opening: true });
   assert.equal(world.zone.id, opening.id);
   assert.notEqual(world.wake, null);
-  assert.equal(world.flags['opening'], 'begun');
+  assert.equal(world.player.flags['opening'], 'begun');
   assert.equal(questState(world, 'out_of_the_mist'), 'locked');
   assert.equal(hudHidden(world), true);
   const plain: World = createWorld(content, { seed: 1, save: null });
@@ -122,12 +122,12 @@ void test('taking the journal is the first choice and brings the HUD; reading it
   stepWorld(world, [{ type: 'pickup', groundId: journal.id }], DT);
   for (let step: number = 0; step < WALK.limit / DT && !carriesJournal(world); step += 1) stepWorld(world, [], DT);
   assert.ok(carriesJournal(world));
-  assert.equal(world.flags['first_choice'], 'took_journal');
+  assert.equal(world.player.flags['first_choice'], 'took_journal');
   assert.equal(questState(world, 'out_of_the_mist'), 'locked');
   assert.equal(hudHidden(world), false);
   const page: string = must(must(content.books.get('journal'), 'journal book').pages[0], 'page').id;
   stepWorld(world, [{ type: 'read', book: 'journal', page }], DT);
-  assert.equal(world.flags['opening'], 'read');
+  assert.equal(world.player.flags['opening'], 'read');
   assert.equal(questState(world, 'out_of_the_mist'), 'active');
   assert.equal(questState(world, 'to_the_waystation'), 'locked');
   assert.equal(hudHidden(world), false);
@@ -137,7 +137,7 @@ void test('taking the journal is the first choice and brings the HUD; reading it
   assert.equal(world.zone.id, opening.id);
   assert.equal(hudHidden(world), false);
   walkUntil(world, world.heading, (): boolean => world.ground.some((ground: GroundItem): boolean => ground.find === 'blade'));
-  assert.equal(world.flags['first_blade'], undefined);
+  assert.equal(world.player.flags['first_blade'], undefined);
   takeBlade(world);
   assert.equal(world.player.equipped.weapon?.base, 'rusted_blade');
   assert.equal(world.zone.id, opening.id);
@@ -152,7 +152,7 @@ void test('taking the journal is the first choice and brings the HUD; reading it
 void test('reading needs the book in the pack, and an unknown page does nothing', (): void => {
   const world: World = fresh(5);
   stepWorld(world, [{ type: 'read', book: 'journal', page: 'do_not' }], DT);
-  assert.equal(world.flags['opening'], 'begun');
+  assert.equal(world.player.flags['opening'], 'begun');
 });
 
 const SHORE_LIGHT = {
@@ -174,7 +174,7 @@ const HELD = {
 } as const;
 
 function tookJournal(world: World): boolean {
-  return world.flags['first_choice'] !== undefined;
+  return world.player.flags['first_choice'] !== undefined;
 }
 
 const SEEN = {
@@ -255,9 +255,9 @@ function onShore(world: World, point: Vec2): Vec2 {
 
 void test('while the hero is on the shore the light stands at the end of the road and never moves, however long he wanders, and he still crosses only when he clicks it', (): void => {
   const world: World = fresh(34);
-  world.flags['opening'] = 'read';
-  world.flags['first_choice'] = 'took_journal';
-  world.flags['first_blade'] = 'found';
+  world.player.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
+  world.player.flags['first_blade'] = 'found';
   const anchor: Vec2 = must(lightFind.shoreAt, 'light shore point');
   const around = (at: number): Vec2 => ({ x: world.player.pos.x + Math.cos(at * HELD.circle.turn) * HELD.circle.radius, z: world.player.pos.z + Math.sin(at * HELD.circle.turn) * HELD.circle.radius });
   let clock: number = 0;
@@ -284,9 +284,9 @@ void test('while the hero is on the shore the light stands at the end of the roa
 
 void test('a hero lost beyond the sides of the shore is still brought the light after its latest time of movement', (): void => {
   const world: World = fresh(36);
-  world.flags['opening'] = 'read';
-  world.flags['first_choice'] = 'took_journal';
-  world.flags['first_blade'] = 'found';
+  world.player.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
+  world.player.flags['first_blade'] = 'found';
   stepWorld(world, [], DT);
   const shore = must(world.shore, 'shore');
   const room = must(rules.shore?.room, 'shore room');
@@ -335,8 +335,8 @@ void test('clicking ahead every half second lays the journal in view without tak
 
 function readOnTheShore(seed: number): World {
   const world: World = fresh(seed);
-  world.flags['first_choice'] = 'took_journal';
-  world.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
+  world.player.flags['opening'] = 'read';
   return world;
 }
 
@@ -354,15 +354,15 @@ void test('the woman is laid a hand crossbow where the man is laid the blade, an
   const world: World = createWorld(content, { seed: 41, save: null, opening: true, hero: 'woman' });
   const waking: number = Math.ceil(wakeLength(must(world.wake, 'wake').plan) / DT) + 1;
   for (let step: number = 0; step < waking; step += 1) stepWorld(world, [], DT);
-  world.flags['first_choice'] = 'took_journal';
-  world.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
+  world.player.flags['opening'] = 'read';
   for (let seconds: number = 0; world.player.equipped.weapon === null && seconds < WALK.limit; seconds += DT) {
     const laid: GroundItem | undefined = world.ground.find((ground: GroundItem): boolean => ground.find !== null && ground.find !== journalFind.id);
     stepWorld(world, [laid === undefined ? walk(world, world.heading) : { type: 'pickup', groundId: laid.id }], DT);
   }
   assert.equal(world.player.equipped.weapon?.base, 'worn_crossbow');
   assert.equal(world.ground.some((ground: GroundItem): boolean => ground.find === 'blade'), false);
-  assert.equal(world.flags['first_blade'], 'found');
+  assert.equal(world.player.flags['first_blade'], 'found');
   assert.equal(must(world.player.skills[0], 'first skill').delivery.type, 'projectile');
   clickLight(world);
   assert.notEqual(world.zone.id, opening.id);
@@ -433,7 +433,7 @@ void test('walking back and forth, and the journal moving back in front of him, 
 
 void test('a hero who already took the journal hears neither moment', (): void => {
   const world: World = fresh(43);
-  world.flags['first_choice'] = 'took_journal';
+  world.player.flags['first_choice'] = 'took_journal';
   assert.deepEqual(listen(world, (): Vec2 => ({ x: 1, z: 0 }), HEARD.seconds), []);
 });
 
@@ -441,20 +441,20 @@ void test('only the journal for the current visit to the mist draws near, until 
   const world: World = fresh(41);
   const nearing = (): string[] => rules.encounters.filter((met: ZoneEncounter): boolean => met.nearing !== null && allHold(world, met.when)).map((met: ZoneEncounter): string => met.id);
   assert.deepEqual(nearing(), [journalFind.id]);
-  world.flags['next_count'] = 'flashed';
+  world.player.flags['next_count'] = 'flashed';
   assert.deepEqual(nearing(), ['journal_again']);
-  world.flags['second_choice'] = 'took_journal';
+  world.player.flags['second_choice'] = 'took_journal';
   assert.deepEqual(nearing(), []);
-  delete world.flags['second_choice'];
-  world.flags['first_choice'] = 'took_journal';
+  delete world.player.flags['second_choice'];
+  world.player.flags['first_choice'] = 'took_journal';
   assert.deepEqual(nearing(), []);
 });
 
 void test('a hero back from the Hall finds the light just behind him, and it stays there instead of going to the end of the road', (): void => {
   const world: World = fresh(37);
-  world.flags['opening'] = 'read';
-  world.flags['first_choice'] = 'took_journal';
-  world.flags['first_blade'] = 'found';
+  world.player.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
+  world.player.flags['first_blade'] = 'found';
   beginVoid(world, 'return');
   const start: Vec2 = { ...world.player.pos };
   const placed: Vec2 = { x: lightExit(world).x, z: lightExit(world).z };
@@ -466,11 +466,11 @@ void test('a hero back from the Hall finds the light just behind him, and it sta
 
 void test('a light first laid during a return visit follows the old rules and never goes to the end of the road', (): void => {
   const world: World = fresh(38);
-  world.flags['opening'] = 'read';
-  world.flags['first_choice'] = 'took_journal';
+  world.player.flags['opening'] = 'read';
+  world.player.flags['first_choice'] = 'took_journal';
   beginVoid(world, 'return');
   assert.equal(world.encounters.some((state): boolean => state.id === lightFind.id), false);
-  world.flags['first_blade'] = 'found';
+  world.player.flags['first_blade'] = 'found';
   for (let clock: number = 0; clock < SHORE_LIGHT.wait; clock += DT) stepWorld(world, [], DT);
   const pos: Vec2 = must(world.encounters.find((state): boolean => state.id === lightFind.id)?.pos, 'light laid');
   assert.ok(distance(pos, fromShore(must(world.shore, 'shore'), must(lightFind.shoreAt, 'light shore point'))) > SHORE_LIGHT.near);

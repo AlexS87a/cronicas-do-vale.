@@ -41,7 +41,7 @@ void test('a talk objective in this zone points at the person', (): void => {
 
 void test('an objective in another zone points at the exit that leads there', (): void => {
   const world: World = fresh(content.world.start);
-  world.quests['errand'] = 1;
+  world.player.quests['errand'] = 1;
   const target: ObjectiveTarget | null = objectiveTarget(world);
   assert.ok(target !== null);
   assert.equal(target.kind, 'exit');
@@ -50,7 +50,7 @@ void test('an objective in another zone points at the exit that leads there', ()
 
 void test('an exit moved in this zone moves the target with it', (): void => {
   const world: World = fresh(content.world.start);
-  world.quests['errand'] = 1;
+  world.player.quests['errand'] = 1;
   const exit: ZoneExit | undefined = world.zone.exits.find((candidate: ZoneExit): boolean => candidate.to === 'outpost');
   assert.ok(exit !== undefined);
   moveExit(world, exit.id, { x: exit.x + 40, z: exit.z - 25 });
@@ -60,7 +60,7 @@ void test('an exit moved in this zone moves the target with it', (): void => {
 
 void test('with no active quest there is no target and the fallback text stays', (): void => {
   const world: World = worldIn(content, content.world.start, 1);
-  for (const quest of content.quests.values()) world.quests[quest.id] = quest.objectives.length;
+  for (const quest of content.quests.values()) world.player.quests[quest.id] = quest.objectives.length;
   assert.equal(objectiveTarget(world), null);
   assert.equal(nextAction(null, 'keep'), 'keep');
 });
@@ -70,7 +70,7 @@ void test('a target in this zone shows the objective as written, and one past an
   const person: ObjectiveTarget | null = objectiveTarget(world);
   assert.ok(person !== null);
   assert.equal(nextAction(person, 'Ask about the storm'), 'Ask about the storm');
-  world.quests['errand'] = 1;
+  world.player.quests['errand'] = 1;
   const exit: ObjectiveTarget | null = objectiveTarget(world);
   assert.ok(exit !== null && exit.kind === 'exit');
   assert.equal(nextAction(exit, 'Reach the fire'), `Go to ${inSentence(exit.name)}`);
@@ -85,7 +85,7 @@ void test('an objective still locked shows its waiting line, and once open the l
   const lair: string = must([...shipped.zones.values()].find((zone): boolean => zone.packs.some((pack): boolean => pack.members.some((member): boolean => member.monster === step.monster))), 'the lair').id;
   const hall: string = must([...shipped.zones.values()].find((zone): boolean => zone.exits.some((exit: ZoneExit): boolean => exit.to === lair)), 'the zone before the lair').id;
   const world: World = worldIn(shipped, hall, 1);
-  for (const quest of shipped.quests.values()) world.quests[quest.id] = quest.id === gate.id ? gate.objectives.indexOf(step) : quest.objectives.length;
+  for (const quest of shipped.quests.values()) world.player.quests[quest.id] = quest.id === gate.id ? gate.objectives.indexOf(step) : quest.objectives.length;
   const line = (): string => nextAction(questTarget(world, gate), writtenLine(world, must(currentObjective(world, gate), 'the gate step')));
   world.player.level = 1;
   assert.equal(line(), step.waiting);
@@ -93,7 +93,7 @@ void test('an objective still locked shows its waiting line, and once open the l
   assert.equal(line(), `Go to ${inSentence(zoneOf(shipped, lair).name)}`);
   enterZone(world, zoneOf(shipped, lair), { type: 'start' });
   assert.equal(line(), `Defeat ${inSentence(must(shipped.monsters.get(step.monster), 'the boss').name)}`);
-  world.quests[gate.id] = gate.objectives.length;
+  world.player.quests[gate.id] = gate.objectives.length;
   assert.ok(!activeQuests(world).includes(gate));
 });
 
@@ -112,14 +112,14 @@ void test('frame targets give the live target and keep it within a step until re
   assert.deepEqual(first, objectiveTarget(world));
   assert.equal(targets.objective(world), first);
   assert.equal(targets.quest(world, errand), first);
-  world.quests['errand'] = 1;
+  world.player.quests['errand'] = 1;
   assert.equal(targets.objective(world), first);
   targets.renew();
   const next: ObjectiveTarget | null = targets.objective(world);
   assert.deepEqual(next, objectiveTarget(world));
   assert.deepEqual(targets.quest(world, errand), questTarget(world, errand));
   assert.equal(next?.kind, 'exit');
-  world.quests['errand'] = 0;
+  world.player.quests['errand'] = 0;
   assert.equal(targets.objective(world), next);
   stepWorld(world, [], STEP);
   assert.deepEqual(targets.objective(world), objectiveTarget(world));

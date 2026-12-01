@@ -48,7 +48,7 @@ function exitOf(world: World, id: string): ZoneExit {
 function quiet(world: World): World {
   for (const monster of world.monsters) world.events.push({ type: 'monster_remove', monsterId: monster.id });
   world.monsters = [];
-  world.flags['first_moment'] = 'cleared';
+  world.player.flags['first_moment'] = 'cleared';
   world.strikeTimer = QUIET;
   world.events = [];
   return world;
@@ -182,7 +182,7 @@ void test('after his cut he raises a ward around himself and the hero: nothing o
   const ward: WardState = wardOf(world);
   const npc: NpcState = warden(world);
   assert.ok(distance(world.player.pos, ward.pos) < ward.def.radius && distance(npc.pos, ward.pos) < ward.def.radius, 'both stand inside it');
-  assert.equal(world.flags['warden_met'], 'owed');
+  assert.equal(world.player.flags['warden_met'], 'owed');
   const brute: MonsterDef = must(content.monsters.get('unfinished_brute'), 'a brute');
   const away: Vec2 = { x: ward.pos.x, z: ward.pos.z + ward.def.radius + 6 };
   const foe: MonsterState = spawnMonster(world, brute, world.nextPackId, away, { summonerId: null, scatter: 0, revived: false, level: monsterLevel(world) });
@@ -208,7 +208,7 @@ void test('after his cut he raises a ward around himself and the hero: nothing o
 
 void test('the hero clicks him inside the ward and hears the three first lines in order with their voices, then he lowers the ward and walks straight into the way out', (): void => {
   const world: World = hall();
-  world.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
+  world.player.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
   untilPhase(world, 'ward', towardExit(world));
   const npc: NpcState = warden(world);
   const ward: WardState = wardOf(world);
@@ -216,7 +216,7 @@ void test('the hero clicks him inside the ward and hears the three first lines i
   const said: WorldEvent[] = talkTo(world, npc);
   assert.deepEqual(ofType(said, 'dialogue_line').map((event): string => event.line.id), firstTalk().lines);
   assert.ok(ofType(said, 'dialogue_closed').some((event): boolean => event.talk === meeting().talk && event.finished));
-  assert.ok(world.heard.includes(meeting().talk));
+  assert.ok(world.player.heard.includes(meeting().talk));
   run(world, DT * 2);
   assert.equal(world.scene?.phase, 'lead');
   assert.notEqual(ward.lowering, null, 'the ward comes down once he has spoken');
@@ -247,8 +247,8 @@ void test('a hero who walks off without speaking with him leaves him to lower th
   assert.notEqual(ward.lowering, null);
   run(world, LIMIT.walk, (): Command[] => [], (): boolean => world.scene === null);
   assert.ok(!world.npcs.includes(npc), 'he went in alone');
-  assert.equal(world.flags['warden_met'], 'owed');
-  assert.ok(!world.heard.includes(meeting().talk));
+  assert.equal(world.player.flags['warden_met'], 'owed');
+  assert.ok(!world.player.heard.includes(meeting().talk));
   enterZone(world, zoneOf(content, 'hideout'), { type: 'start' });
   const guide: NpcState = must(world.npcs.find((entry: NpcState): boolean => entry.def.id === meeting().npc), 'the Guide at the fire');
   assert.equal(nextTalk(world, guide.def)?.id, meeting().talk);
@@ -340,7 +340,7 @@ void test('a save that already reached the Hideout before the meeting existed wa
   world.player.pos = { ...APPROACH };
   run(world, LIMIT.walk, (): Command[] => [{ type: 'travel', exit: meeting().lead.exit }], (): boolean => world.zone.id !== HALL || world.scene !== null);
   assert.equal(world.scene, null);
-  assert.equal(world.flags['warden_met'], undefined);
+  assert.equal(world.player.flags['warden_met'], undefined);
   assert.equal(world.zone.id, 'hideout');
 });
 
@@ -356,7 +356,7 @@ void test('a hero who dies before the Warden arrives meets him on the next appro
 
 void test('a hero already fighting in a moment at the far end has that fight cut short, and no second moment is brought', (): void => {
   const world: World = hall();
-  world.flags['warden_met'] = 'yes';
+  world.player.flags['warden_met'] = 'yes';
   const at: Vec2 = { x: meeting().x, z: meeting().z };
   world.player.pos = { ...at };
   const own: MomentState = must(forceStrike(world, at, 'charge'), 'a moment of the hero’s own');
@@ -364,7 +364,7 @@ void test('a hero already fighting in a moment at the far end has that fight cut
   wakeMoment(world, own, true);
   run(world, 1);
   assert.equal(world.scene, null);
-  world.flags = Object.fromEntries(Object.entries(world.flags).filter(([name]: [string, string]): boolean => name !== 'warden_met'));
+  world.player.flags = Object.fromEntries(Object.entries(world.player.flags).filter(([name]: [string, string]): boolean => name !== 'warden_met'));
   run(world, 1);
   assert.equal(momentIdOf(world), own.id);
   assert.deepEqual(world.moments.map((moment: MomentState): number => moment.id), [own.id]);
@@ -372,12 +372,12 @@ void test('a hero already fighting in a moment at the far end has that fight cut
 
 void test('a hero standing in a quiet moment at the far end has that one woken for the fight, and no second moment is brought', (): void => {
   const world: World = hall();
-  world.flags['warden_met'] = 'yes';
+  world.player.flags['warden_met'] = 'yes';
   const at: Vec2 = { x: meeting().x, z: meeting().z };
   world.player.pos = { ...at };
   const own: MomentState = must(forceStrike(world, at, 'charge'), 'a quiet moment around the hero');
   run(world, LIMIT.reach, (): Command[] => [], (): boolean => own.phase === 'dormant');
-  world.flags = Object.fromEntries(Object.entries(world.flags).filter(([name]: [string, string]): boolean => name !== 'warden_met'));
+  world.player.flags = Object.fromEntries(Object.entries(world.player.flags).filter(([name]: [string, string]): boolean => name !== 'warden_met'));
   run(world, LIMIT.reach, (): Command[] => [], (): boolean => momentIdOf(world) !== null);
   assert.equal(momentIdOf(world), own.id);
   run(world, 1);
@@ -387,7 +387,7 @@ void test('a hero standing in a quiet moment at the far end has that one woken f
 
 void test('a quiet moment beside the hero, where the brought one would land, is woken for the fight instead of a second moment overlapping it', (): void => {
   const world: World = hall();
-  world.flags['warden_met'] = 'yes';
+  world.player.flags['warden_met'] = 'yes';
   const hero: Vec2 = { x: meeting().x, z: meeting().z };
   world.player.pos = { ...hero };
   const radius: number = must(content.moments.defs.get('charge'), 'the charge moment').radius;
@@ -395,7 +395,7 @@ void test('a quiet moment beside the hero, where the brought one would land, is 
   run(world, LIMIT.reach, (): Command[] => [], (): boolean => own.phase === 'dormant');
   assert.ok(distance(world.player.pos, own.pos) > own.def.radius, 'the hero stands outside it');
   world.player.facing = facingOf({ x: -1, z: 0 });
-  world.flags = Object.fromEntries(Object.entries(world.flags).filter(([name]: [string, string]): boolean => name !== 'warden_met'));
+  world.player.flags = Object.fromEntries(Object.entries(world.player.flags).filter(([name]: [string, string]): boolean => name !== 'warden_met'));
   run(world, LIMIT.reach, (): Command[] => [], (): boolean => momentIdOf(world) !== null);
   assert.equal(momentIdOf(world), own.id);
   assert.deepEqual(world.moments.map((moment: MomentState): number => moment.id), [own.id]);
@@ -412,8 +412,8 @@ void test('a hero who reaches the way out before any fight is met at the door an
   assert.equal(world.zone.id, HALL, 'the way out waited while he came');
   run(world, LIMIT.meeting, travel, (): boolean => world.zone.id !== HALL);
   assert.equal(world.zone.id, exit.to);
-  assert.equal(world.flags['warden_met'], 'owed');
-  assert.ok(!world.heard.includes(meeting().talk));
+  assert.equal(world.player.flags['warden_met'], 'owed');
+  assert.ok(!world.player.heard.includes(meeting().talk));
   assert.ok(must(world.npcs.find((npc: NpcState): boolean => npc.def.id === meeting().npc), 'the Guide').route.length > 0, 'he came through with the hero');
 });
 
@@ -445,7 +445,7 @@ void test('with the hero beside him at the way out he does not stop: he walks on
   const fading: number = fades.filter((value: number): boolean => value < 1).length * DT;
   assert.ok(fading >= fade - DT * 2 && fading <= fade + DT * 2, 'a short eased fade, not a pop');
   assert.equal(world.zone.id, HALL, 'he does not take the hero with him');
-  assert.ok(world.heard.includes(meeting().talk));
+  assert.ok(world.player.heard.includes(meeting().talk));
   run(world, 1);
   assert.ok(!world.npcs.some((entry: NpcState): boolean => entry.def.id === meeting().npc), 'he does not come back');
 });
@@ -481,7 +481,7 @@ void test('on a lead that waits, a hero who falls back while he walks into the w
 
 void test('once he has gone through, the way out he took carries the quest pin until the hero follows, and the hero finds him at the fire', (): void => {
   const world: World = hall();
-  world.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
+  world.player.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
   heard(world);
   const exit: ZoneExit = exitOf(world, meeting().lead.exit);
   assert.equal(world.scene?.phase, 'lead');
@@ -502,7 +502,7 @@ const TALKS_AT_FIRE: number = 6;
 
 function onTheRoad(): World {
   const world: World = hall();
-  world.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
+  world.player.quests = { out_of_the_mist: 1, the_first_taker: 1, to_the_waystation: 0 };
   return world;
 }
 
@@ -529,10 +529,10 @@ function talksUntilTaught(world: World): string[] {
 void test('the whole road from the meeting to the lesson: the first lines heard in the Hall are not offered again, and the lesson ends the step at the fire', (): void => {
   const world: World = onTheRoad();
   heard(world);
-  assert.ok(world.heard.includes(meeting().talk));
+  assert.ok(world.player.heard.includes(meeting().talk));
   toTheFire(world);
   assert.deepEqual(talksUntilTaught(world), ['warden_guide_lesson']);
-  assert.equal(world.flags['fire_lesson'], 'given');
+  assert.equal(world.player.flags['fire_lesson'], 'given');
 });
 
 void test('the whole road from the meeting to the lesson: walked away from in the Hall, the first lines come once at the fire before the lesson, and the lesson still ends the step', (): void => {
@@ -544,7 +544,7 @@ void test('the whole road from the meeting to the lesson: walked away from in th
   assert.equal(world.scene?.phase, 'lead');
   toTheFire(world);
   assert.deepEqual(talksUntilTaught(world), [meeting().talk, 'warden_guide_lesson']);
-  assert.equal(world.flags['fire_lesson'], 'given');
+  assert.equal(world.player.flags['fire_lesson'], 'given');
   const guide: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.id === meeting().npc), 'the Guide at the fire');
   assert.notEqual(nextTalk(world, guide.def)?.id, meeting().talk, 'nothing is left owed');
 });

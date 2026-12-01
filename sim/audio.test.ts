@@ -179,10 +179,10 @@ void test('level ups, surges, notices and footsteps have sounds, and bookkeeping
 
 void test('quests, waypoints, flasks, respawns and cleared surges have sounds', (): void => {
   const world: World = fresh();
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_started', quest: 'q' })), ['page_turn']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_advanced', quest: 'q', objective: 'o' })), ['quest_update']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_completed', quest: 'q' })), ['quest_update']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'waypoint_unlocked', zone: 'z' })), ['waypoint_attune', 'shimmer_faint']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_started', hero: world.player.id, quest: 'q' })), ['page_turn']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_advanced', hero: world.player.id, quest: 'q', objective: 'o' })), ['quest_update']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_completed', hero: world.player.id, quest: 'q' })), ['quest_update']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'waypoint_unlocked', hero: world.player.id, zone: 'z' })), ['waypoint_attune', 'shimmer_faint']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'player_respawn', hero: world.player.id })), ['swell_slow']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'surge_cleared', surge: 1, delay: 3 })), ['shimmer_faint']);
 });

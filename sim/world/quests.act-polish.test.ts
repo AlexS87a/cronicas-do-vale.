@@ -15,7 +15,7 @@ const LIMIT: number = 30;
 
 function past(id: string): World {
   const world: World = withoutGlitches(worldIn(SHIPPED, id, 5));
-  world.flags['keeper_defeated'] = 'defeated';
+  world.player.flags['keeper_defeated'] = 'defeated';
   startQuests(world);
   setFlags(world, { opening: 'begun' });
   world.events = [];
@@ -45,7 +45,7 @@ void test('the Warden who stands at the Hideout fire goes ahead into the caves o
   assert.equal(hasGuide(world), true);
   enterZone(world, must(SHIPPED.zones.get('under_hall'), 'the caves'), { type: 'exit', exit: 'lair' });
   talk(world, 'warden_below');
-  assert.equal(world.flags['warden_ahead'], 'ahead');
+  assert.equal(world.player.flags['warden_ahead'], 'ahead');
   inHideout(world);
   assert.equal(hasGuide(world), false);
 });
@@ -54,16 +54,16 @@ void test('a hero who reaches the bottom of the caves without meeting the Warden
   const world: World = past('under_hall_3');
   world.player.pos = { x: 150, z: 126 };
   stepWorld(world, [], DT);
-  assert.equal(world.flags['warden_ahead'], 'ahead');
+  assert.equal(world.player.flags['warden_ahead'], 'ahead');
   inHideout(world);
   assert.equal(hasGuide(world), false);
 });
 
 void test('with a restraint reward owed, Reeve answers the quest on the very next talk and tells of the lantern after it', (): void => {
   const world: World = past('hideout');
-  world.flags['first_choice'] = 'took_journal';
+  world.player.flags['first_choice'] = 'took_journal';
   world.player.tally.restraint = 5;
-  world.visited.push('ledger_hall');
+  world.player.visited.push('ledger_hall');
   setFlags(world, { ledger_keeper_defeated: 'defeated', warden_fell: 'fell' });
   stepWorld(world, [], DT);
   talk(world, 'reeve');

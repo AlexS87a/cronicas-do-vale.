@@ -15,7 +15,7 @@ export function zoneOf(content: Content, zoneId: string): ZoneDef {
 }
 
 export function finishQuests(world: World): World {
-  for (const quest of world.content.quests.values()) world.quests[quest.id] = quest.objectives.length;
+  for (const quest of world.content.quests.values()) world.player.quests[quest.id] = quest.objectives.length;
   return world;
 }
 

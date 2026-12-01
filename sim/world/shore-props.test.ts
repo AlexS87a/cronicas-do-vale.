@@ -19,7 +19,7 @@ function ashore(): World {
   const world: World = worldIn(content, between.id, 3);
   world.wake = null;
   world.heading = { x: 1, z: 0 };
-  world.flags['opening'] = 'read';
+  world.player.flags['opening'] = 'read';
   stepWorld(world, [], DT);
   return world;
 }

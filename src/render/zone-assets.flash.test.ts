@@ -47,11 +47,11 @@ void test('a tier that lets other zones go keeps nothing for a waiting flash eit
 void test('a hero back in the Hideout with Act I done makes the flash ready, and a hero before that does not', (): void => {
   const world: World = worldIn(content, 'hideout', 7);
   assert.ok(!ids(nearZonesOf(world)).has('next_moment'));
-  world.flags['reeve_freed'] = 'freed';
+  world.player.flags['reeve_freed'] = 'freed';
   world.player.level = 30;
   assert.ok(ids(nearZonesOf(world)).has('next_moment'));
   assert.ok(ids(keptZonesOf(world, false)).has('next_moment'));
-  world.flags['next_count'] = 'flashed';
+  world.player.flags['next_count'] = 'flashed';
   assert.ok(!ids(nearZonesOf(world)).has('next_moment'));
 });
 

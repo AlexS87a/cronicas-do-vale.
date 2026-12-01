@@ -37,7 +37,7 @@ function atTrader(level: number, gold: number): World {
     world.npcs.find((candidate: NpcState): boolean => candidate.def.service === 'vendor'),
     'trader',
   );
-  for (const talk of npc.def.talks) if (talk.once) world.heard.push(talk.id);
+  for (const talk of npc.def.talks) if (talk.once) world.player.heard.push(talk.id);
   world.player.pos = { x: npc.pos.x + 1, z: npc.pos.z };
   world.player.path = [];
   stepWorld(world, [], DT);

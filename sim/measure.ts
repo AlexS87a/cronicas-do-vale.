@@ -86,7 +86,7 @@ export function createMeter(world: World, rules: readonly MilestoneRule[]): Mete
 function holds(world: World, rule: MilestoneRule): boolean {
   switch (rule.kind) {
     case 'flag':
-      return rule.is === null ? world.flags[rule.flag] !== undefined : world.flags[rule.flag] === rule.is;
+      return rule.is === null ? world.player.flags[rule.flag] !== undefined : world.player.flags[rule.flag] === rule.is;
     case 'zone':
       return world.zone.id === rule.zone;
   }
@@ -144,7 +144,7 @@ function eventMeasures(world: World, meter: Meter, event: WorldEvent, t: number)
   if (event.type === 'drop') return dropMeasures(world, meter, event, t);
   if (event.type === 'flask_used') return [{ kind: 'flask', t, flask: event.flask }];
   if (event.type === 'moment_woke' && event.turned.length > 0) return [{ kind: 'fight', t, id: event.moment.id, moment: event.moment.def.id, level: event.moment.level, foes: event.turned.length, rank: topRank(world, event.turned) }];
-  if (event.type === 'moment_ended') return [{ kind: 'moment', t, id: event.moment.id, moment: event.moment.def.id, outcome: event.outcome }];
+  if (event.type === 'moment_ended' && event.heroes.includes(world.player.id)) return [{ kind: 'moment', t, id: event.moment.id, moment: event.moment.def.id, outcome: event.outcome }];
   return [];
 }
 

@@ -9,7 +9,7 @@ void test('a batch sale follows the offered items after rearrangement, pays once
   const content = loadContent();
   const world = worldIn(content, content.world.town, 3);
   const npc = must(world.npcs.find((entry): boolean => entry.def.service === 'vendor'), 'vendor');
-  world.heard.push(...npc.def.talks.filter((talk): boolean => talk.once).map((talk): string => talk.id));
+  world.player.heard.push(...npc.def.talks.filter((talk): boolean => talk.once).map((talk): string => talk.id));
   meetNpc(world, npc);
   const blade: ItemInstance = { uid: 900, base: 'rusted_blade', rarity: 'common', ledger: null, level: 1, affixes: [] };
   const boots = { ...blade, uid: 901, base: 'mudcaked_boots' };

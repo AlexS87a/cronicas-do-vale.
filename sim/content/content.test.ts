@@ -277,8 +277,8 @@ void test('every talk objective has someone to talk to and a conversation of its
     quest.objectives.forEach((objective, index: number): void => {
       if (objective.type !== 'talk') return;
       const world: World = createWorld(content, { seed: 1, save: null });
-      for (const earlier of content.quests.values()) world.quests[earlier.id] = earlier.objectives.length;
-      world.quests[quest.id] = index;
+      for (const earlier of content.quests.values()) world.player.quests[earlier.id] = earlier.objectives.length;
+      world.player.quests[quest.id] = index;
       const npc: NpcDef = must(content.npcs.get(objective.npc), `${quest.id}.${objective.id} npc`);
       const placed: boolean = [...content.zones.values()].some((zone: ZoneDef): boolean => zone.npcs.some((entry): boolean => entry.npc === npc.id));
       assert.ok(placed, `${quest.id}.${objective.id}: ${npc.id} stands nowhere`);
@@ -318,7 +318,7 @@ function progressAt(quest: QuestDef, index: number): Record<string, number> {
 
 function worldAt(zone: ZoneDef, seed: number, progress: Record<string, number> | null): World {
   const world: World = createWorld(content, { seed, save: null });
-  if (progress !== null) world.quests = { ...progress };
+  if (progress !== null) world.player.quests = { ...progress };
   enterZone(world, zone, { type: 'start' });
   world.events = [];
   return world;
@@ -367,7 +367,7 @@ void test('every objective, taken in quest order, lies in a zone the exits alrea
   for (const quest of content.quests.values()) {
     quest.objectives.forEach((objective: ObjectiveDef, index: number): void => {
       const world: World = createWorld(content, { seed: 1, save: null });
-      world.quests = progressAt(quest, index);
+      world.player.quests = progressAt(quest, index);
       world.player.level = Math.max(world.player.level, ...objectivePaths(objective).flatMap((path: PathObjective): number[] => [...objective.when, ...path.when].flatMap((entry: Condition): number[] => (entry.type === 'level' && !entry.not ? [entry.atLeast] : []))));
       if (!allHold(world, quest.when)) return;
       const open: Set<string> = openZones(world);
@@ -392,8 +392,8 @@ void test('no pack, and no boss while its fight is on, notices the hero at a zon
     for (const quest of content.quests.values()) {
       quest.objectives.forEach((_objective: ObjectiveDef, index: number): void => {
         const probe: World = createWorld(content, { seed: 1, save: null });
-        probe.quests = progressAt(quest, index);
-        if (zone.packs.some((pack: ZonePack): boolean => pack.when.length > 0 && allHold(probe, pack.when))) states.push(probe.quests);
+        probe.player.quests = progressAt(quest, index);
+        if (zone.packs.some((pack: ZonePack): boolean => pack.when.length > 0 && allHold(probe, pack.when))) states.push(probe.player.quests);
       });
     }
     for (const progress of states) {
@@ -407,7 +407,7 @@ void test('no pack, and no boss while its fight is on, notices the hero at a zon
       for (const [label, point, from] of safe) {
         for (const seed of SAFE.seeds) {
           const world: World = worldAt(zone, seed, progress);
-          world.visited.push(...from);
+          world.player.visited.push(...from);
           assert.equal(noticed(world, point), false, `${zone.id} ${label}, seed ${seed}, quests ${JSON.stringify(progress)}`);
         }
       }
@@ -449,7 +449,7 @@ void test('no arrival point lies inside an exit, so walking in never sends the h
 void test('the hero walks out of the In-Between, has the first moment marked cleared in the Hall (the real fight is covered in sim/world/quests.test.ts), clicks each exit on the way to the fire in the hideout, and the Warden gives the lesson that leads on to the gate', (): void => {
   const world: World = createWorld(content, { seed: 5, save: null });
   enterZone(world, zoneOf(content, 'between'), { type: 'start' });
-  world.flags['opening'] = 'read';
+  world.player.flags['opening'] = 'read';
   const fire = must(zoneOf(content, 'hideout').npcs.find((placed): boolean => placed.npc === 'warden_guide'), 'guide');
   const onward: ZoneExit = must(zoneOf(content, 'hall_of_time').exits.find((entry: ZoneExit): boolean => entry.to === 'hideout'), 'east exit');
   const walkTo = (zoneId: string, goal: Vec2, done: () => boolean): void => {
@@ -461,29 +461,29 @@ void test('the hero walks out of the In-Between, has the first moment marked cle
     for (let step: number = 0; step < 1800 && world.zone.id === zoneId; step += 1) stepWorld(world, step % 30 === 0 ? [{ type: 'travel', exit: exitId }] : [], 1 / 30);
   };
   const exit: ZoneExit = must(zoneOf(content, 'between').exits.find((entry: ZoneExit): boolean => entry.id === 'into_the_hall'), 'into_the_hall');
-  for (let step: number = 0; step < 1800 && world.flags['first_blade'] === undefined; step += 1) {
+  for (let step: number = 0; step < 1800 && world.player.flags['first_blade'] === undefined; step += 1) {
     const blade: GroundItem | undefined = world.ground.find((ground: GroundItem): boolean => ground.find === 'blade');
     const click: Command = blade === undefined ? { type: 'move', held: false, dest: { x: world.player.pos.x + world.heading.x * 30, z: world.player.pos.z + world.heading.z * 30 } } : { type: 'pickup', groundId: blade.id };
     stepWorld(world, step % 30 === 0 ? [click] : [], 1 / 30);
   }
   clickExit('between', exit.id);
   assert.equal(world.zone.id, 'hall_of_time');
-  world.quests['the_first_taker'] = must(content.quests.get('the_first_taker'), 'the_first_taker').objectives.length;
+  world.player.quests['the_first_taker'] = must(content.quests.get('the_first_taker'), 'the_first_taker').objectives.length;
   startQuests(world);
   clickExit('hall_of_time', onward.id);
   assert.equal(world.zone.id, 'hideout');
-  walkTo('hideout', fire, (): boolean => world.flags['camp'] === 'reached');
+  walkTo('hideout', fire, (): boolean => world.player.flags['camp'] === 'reached');
   assert.equal(world.zone.id, 'hideout');
-  assert.equal(world.flags['camp'], 'reached');
-  assert.equal(world.flags['alpha_slice_complete'], undefined);
+  assert.equal(world.player.flags['camp'], 'reached');
+  assert.equal(world.player.flags['alpha_slice_complete'], undefined);
   const guide = must(world.npcs.find((npc): boolean => npc.def.id === 'warden_guide'), 'guide npc');
   const heardAtFire: string[] = [];
-  for (let talk: number = 0; talk < 4 && world.flags['fire_lesson'] === undefined; talk += 1) {
+  for (let talk: number = 0; talk < 4 && world.player.flags['fire_lesson'] === undefined; talk += 1) {
     for (let step: number = 0; step < 900 && world.dialogue === null; step += 1) stepWorld(world, step === 0 ? [{ type: 'talk', npcId: guide.id }] : [], 1 / 30);
     heardAtFire.push(world.dialogue?.talk.id ?? '');
     for (let guard: number = 0; guard < 40 && world.dialogue !== null; guard += 1) stepWorld(world, [{ type: 'advance' }], 1 / 30);
   }
   assert.deepEqual(heardAtFire, ['warden_guide_first', 'warden_guide_lesson']);
-  assert.equal(world.flags['fire_lesson'], 'given');
-  assert.equal(world.flags['alpha_slice_complete'], undefined);
+  assert.equal(world.player.flags['fire_lesson'], 'given');
+  assert.equal(world.player.flags['alpha_slice_complete'], undefined);
 });

@@ -64,7 +64,7 @@ export function grantXp(world: World, amount: number, reduced: XpReduction | nul
   player.level = result.level;
   const points: number = result.levelsGained * world.content.chart.pointsPerLevel;
   player.skillPoints += points;
-  world.events.push({ type: 'chart_point', source: 'level', points });
+  world.events.push({ type: 'chart_point', hero: player.id, source: 'level', points });
   refreshHero(world, player);
   player.life = player.maxLife;
   player.mana = player.stats.maxMana;

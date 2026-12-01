@@ -2,6 +2,7 @@ import type { Vec2 } from '../math.ts';
 import type { SaveData } from '../save.ts';
 import { refreshHero } from './character.ts';
 import { freshPlayer } from './create.ts';
+import { settleQuests, startQuests } from './quests.ts';
 import { endTailwind } from './tailwind.ts';
 import type { GroundItem, PartyState, PlayerState, World } from './types.ts';
 
@@ -10,6 +11,9 @@ export function joinParty(world: World, save: SaveData | null, at: Vec2): Player
   world.party = party;
   const joined: PlayerState = { ...freshPlayer(world.content, save, save?.hero ?? null), id: world.nextId, party: world.player.party, pos: { x: at.x, z: at.z } };
   world.nextId += 1;
+  if (!joined.visited.includes(world.zone.id)) joined.visited.push(world.zone.id);
+  settleQuests(world, joined);
+  startQuests(world, joined);
   refreshHero(world, joined);
   joined.life = joined.maxLife;
   joined.mana = joined.stats.maxMana;

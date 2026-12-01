@@ -51,7 +51,7 @@ void test('through a whole play of the act, every step that changes what a save 
   const report: BotReport = botPlay(bot);
   assert.equal(report.stuck, null);
   assert.ok(changes >= PLAY.fewestChanges, `only ${changes} steps changed the save`);
-  assert.ok(voices.size === 0 || world.heard.some((id: string): boolean => voices.has(id)), 'the play never heard a voice tied to a place');
+  assert.ok(voices.size === 0 || world.player.heard.some((id: string): boolean => voices.has(id)), 'the play never heard a voice tied to a place');
   assert.deepEqual(missed, []);
 });
 
@@ -80,8 +80,8 @@ void test('a save is urgent for a level, a boss, a quest step, an act, a zone, a
   const at: Vec2 = { x: 0, z: 0 };
   const urgent: readonly WorldEvent[] = [
     { type: 'level_up', hero: 1, level: 2 },
-    { type: 'boss_defeated', monsterId: 1, monster: 'warden', first: true, yielded: false },
-    { type: 'quest_started', quest: 'out_of_the_mist' },
+    { type: 'boss_defeated', monsterId: 1, monster: 'warden', heroes: [1], firstFor: [1], yielded: false },
+    { type: 'quest_started', hero: 1, quest: 'out_of_the_mist' },
     { type: 'zone_changed', from: 'hall_of_time', to: 'outpost' },
     { type: 'character_changed' },
     { type: 'death', actorId: 0, team: 'player', pos: at, direction: at },
@@ -89,5 +89,5 @@ void test('a save is urgent for a level, a boss, a quest step, an act, a zone, a
   for (const event of urgent) assert.equal(urgentEvents([event]), true, event.type);
   assert.equal(urgentEvents([]), false);
   assert.equal(urgentEvents([{ type: 'death', actorId: 7, team: 'monster', pos: at, direction: at }]), false);
-  assert.equal(urgentEvents([{ type: 'xp', hero: 1, amount: 5, reduced: null }, { type: 'explored', zone: 'hall_of_time' }, { type: 'flasks_refilled' }]), false);
+  assert.equal(urgentEvents([{ type: 'xp', hero: 1, amount: 5, reduced: null }, { type: 'explored', hero: 1, zone: 'hall_of_time' }, { type: 'flasks_refilled' }]), false);
 });

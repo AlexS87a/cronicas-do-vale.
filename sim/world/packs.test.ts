@@ -164,7 +164,7 @@ void test('a fresh hero walking the arrow from arrival to the first moment, dyin
     let exposed: boolean = false;
     let struck: boolean = false;
     let tick: number = 0;
-    for (let elapsed: number = 0; elapsed < FIRST_WALK.limit && world.flags['first_moment'] !== 'cleared'; elapsed += FIRST_WALK.dt) {
+    for (let elapsed: number = 0; elapsed < FIRST_WALK.limit && world.player.flags['first_moment'] !== 'cleared'; elapsed += FIRST_WALK.dt) {
       if (!exposed && world.moments.some((moment: MomentState): boolean => moment.phase === 'awake' && moment.entered)) {
         exposed = true;
         world.player.invulnerable = 0;
@@ -182,7 +182,7 @@ void test('a fresh hero walking the arrow from arrival to the first moment, dyin
       for (const roamer of roamers(world)) assert.ok(distance(roamer.pos, world.player.pos) > roamer.def.aggroRadius, `seed ${seed}: ${roamer.def.id} at ${roamer.pos.x.toFixed(1)},${roamer.pos.z.toFixed(1)} within reach of the hero at ${elapsed.toFixed(1)} s`);
     }
     assert.ok(struck && died, `seed ${seed}: the first moment struck and he died in it`);
-    assert.equal(world.flags['first_moment'], 'cleared', `seed ${seed}`);
+    assert.equal(world.player.flags['first_moment'], 'cleared', `seed ${seed}`);
   }
 });
 

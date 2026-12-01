@@ -227,10 +227,10 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   };
 
   const touchFit = (width: number, height: number): MapFit | null => {
-    const key: string = `${world.zone.id}:${world.exploredRevision}`;
+    const key: string = `${world.zone.id}:${world.player.exploredRevision}`;
     if (key !== seenKey) {
       seenKey = key;
-      const cells: Uint8Array | undefined = world.explored[world.zone.id];
+      const cells: Uint8Array | undefined = world.player.explored[world.zone.id];
       seen = cells === undefined ? null : seenBox(cells, exploreGrid(world.zone));
     }
     if (seen === null) return null;

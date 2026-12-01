@@ -20,7 +20,7 @@ void test('a layer paints the whole grid once, then nothing until more is explor
   const first: LayerRect | null = pixels.update(world);
   assert.deepEqual(first, { column: 0, row: 0, columns: world.grid.columns, rows: world.grid.rows });
   assert.equal(pixels.update(world), null);
-  world.exploredRevision += 1;
+  world.player.exploredRevision += 1;
   assert.equal(pixels.update(world), null);
 });
 
@@ -77,7 +77,7 @@ void test('the map of a zone shows a wall only where the grid has one, in every 
 void test('walking a void through recentres and a rising shore never leaves a rock on the map that the world has lost', () => {
   const world: World = worldIn(content, voidId, 3);
   world.wake = null;
-  world.flags['opening'] = 'read';
+  world.player.flags['opening'] = 'read';
   const pixels: LayerPixels = createLayerPixels();
   let rocksSeen: number = 0;
   let recentres: number = 0;

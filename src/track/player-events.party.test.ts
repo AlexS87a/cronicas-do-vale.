@@ -13,3 +13,20 @@ void test('another party member levelling up is not tracked as the player levell
   const tracked: PlayerEventBody[] = worldEvents([{ type: 'level_up', hero: world.player.id + 100, level: 9 }], world, AT);
   assert.deepEqual(tracked, []);
 });
+
+void test('another party member\'s quests, skills and waypoints are not tracked as the player\'s', (): void => {
+  const world: World = worldIn(content, 'hideout', 7);
+  const other: number = world.player.id + 100;
+  const tracked: PlayerEventBody[] = worldEvents(
+    [
+      { type: 'quest_started', hero: other, quest: 'the_gate' },
+      { type: 'quest_completed', hero: other, quest: 'the_gate' },
+      { type: 'skill_unlocked', hero: other, skill: 'squall', slot: 2 },
+      { type: 'waypoint_unlocked', hero: other, zone: 'under_hall' },
+      { type: 'boss_defeated', monsterId: 3, monster: 'keeper', heroes: [other], firstFor: [other], yielded: false },
+    ],
+    world,
+    AT,
+  );
+  assert.deepEqual(tracked, []);
+});

@@ -120,6 +120,13 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
     death: null,
     respawn: { type: 'start' },
     tailwind: calmTailwind(),
+    quests: save === null ? {} : { ...save.quests },
+    flags: save === null ? { [content.player.dressedFlag]: 'yes' } : { ...save.flags },
+    waypoints: save === null ? [] : [...save.waypoints],
+    visited: save === null ? [] : save.visited.filter((id: string): boolean => content.zones.has(id)),
+    heard: save === null ? [] : [...save.heard],
+    explored: restoreExplored(content, save),
+    exploredRevision: 0,
   };
 }
 
@@ -162,15 +169,13 @@ export function createWorld(content: Content, options: WorldOptions): World {
   const save: SaveData | null = options.save;
   const zone: ZoneDef = savedZone(content, save, options.opening === true);
   const respawn: RespawnPoint = save !== null && save.zone === zone.id && respawnExists(zone, save.respawn) ? save.respawn : { type: 'start' };
-  const visited: string[] = save === null ? [] : save.visited.filter((id: string): boolean => content.zones.has(id));
-  if (!visited.includes(zone.id)) visited.push(zone.id);
   const player: PlayerState = freshPlayer(content, save, options.hero ?? null);
   player.respawn = respawn;
+  if (!player.visited.includes(zone.id)) player.visited.push(zone.id);
   const world: World = {
     content,
     zone,
     grid: zoneGrid(content, zone),
-    visited,
     rng: createRng(options.seed),
     time: 0,
     player,
@@ -185,11 +190,6 @@ export function createWorld(content: Content, options: WorldOptions): World {
     cachesOpened: [],
     npcs: [],
     dialogue: null,
-    heard: save === null ? [] : [...save.heard],
-    quests: save === null ? {} : { ...save.quests },
-    waypoints: save === null ? [] : [...save.waypoints],
-    explored: restoreExplored(content, save),
-    exploredRevision: 0,
     projectiles: [],
     shots: [],
     hazards: [],
@@ -211,7 +211,6 @@ export function createWorld(content: Content, options: WorldOptions): World {
     encounters: [],
     shore: null,
     shoreBlocks: null,
-    flags: save === null ? { [content.player.dressedFlag]: 'yes' } : { ...save.flags },
     events: [],
     service: null,
     vendors: save === null ? {} : copyVendors(save.vendors),

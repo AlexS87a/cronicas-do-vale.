@@ -29,7 +29,7 @@ export function zoneMark(content: Content, zone: ZoneDef): ZoneMark {
 
 function knownWays(world: World, from: string, to: string): Way[] {
   const zone: ZoneDef | undefined = world.content.zones.get(from);
-  if (zone === undefined || !world.visited.includes(from)) return [];
+  if (zone === undefined || !world.player.visited.includes(from)) return [];
   return zone.exits
     .filter((exit: ZoneExit): boolean => exit.to === to)
     .map((exit: ZoneExit): Way => ({ open: allHold(world, exit.requires), hidden: exit.hiddenWhenLocked }))
@@ -50,7 +50,7 @@ export function shownPlaces(world: World, places: readonly MapPlace[]): MapPlace
 }
 
 export function roadWalked(world: World, road: AtlasRoad): boolean {
-  return world.visited.includes(road.from) && world.visited.includes(road.to);
+  return world.player.visited.includes(road.from) && world.player.visited.includes(road.to);
 }
 
 export function roadState(world: World, road: AtlasRoad): RoadState {
@@ -59,8 +59,8 @@ export function roadState(world: World, road: AtlasRoad): RoadState {
 
 export function placeState(world: World, zoneId: string): PlaceState {
   if (zoneId === world.zone.id) return 'here';
-  if (world.visited.includes(zoneId)) return 'visited';
-  const state: RoadState = summed(world.visited.flatMap((from: string): Way[] => knownWays(world, from, zoneId)));
+  if (world.player.visited.includes(zoneId)) return 'visited';
+  const state: RoadState = summed(world.player.visited.flatMap((from: string): Way[] => knownWays(world, from, zoneId)));
   if (state === 'open') return 'reachable';
   return state === 'locked' ? 'locked' : 'unknown';
 }

@@ -2,6 +2,7 @@ import type { LineDef, NpcDef, TalkDef, ZoneNpc } from '../content/types.ts';
 import { DEGREES_TO_RADIANS, facingOf } from '../math.ts';
 import { allHold } from './conditions.ts';
 import { spokenLine } from './glitch-word.ts';
+import { besideFirst } from './party.ts';
 import type { DialogueState, NpcState, World } from './types.ts';
 
 export const DIALOGUE = {
@@ -40,7 +41,7 @@ export function talkable(world: World, npcId: number): NpcState | null {
 }
 
 export function nextTalk(world: World, def: NpcDef): TalkDef | null {
-  return def.talks.find((talk: TalkDef): boolean => allHold(world, talk.when) && (!talk.once || !world.heard.includes(talk.id))) ?? null;
+  return def.talks.find((talk: TalkDef): boolean => allHold(world, talk.when) && (!talk.once || !world.player.heard.includes(talk.id))) ?? null;
 }
 
 export function hasNews(world: World, def: NpcDef): boolean {
@@ -48,7 +49,7 @@ export function hasNews(world: World, def: NpcDef): boolean {
 }
 
 export function replayable(world: World, def: NpcDef): TalkDef[] {
-  return def.talks.filter((talk: TalkDef): boolean => talk.once && world.heard.includes(talk.id) && allHold(world, talk.when));
+  return def.talks.filter((talk: TalkDef): boolean => talk.once && world.player.heard.includes(talk.id) && allHold(world, talk.when));
 }
 
 export function canReplay(world: World): boolean {
@@ -72,8 +73,8 @@ export function closeDialogue(world: World, finished: boolean): void {
   world.dialogue = null;
   const npc: NpcState | null = findNpc(world, dialogue.npcId);
   if (npc !== null) npc.facing = npc.homeFacing;
-  if (finished && dialogue.talk.once && !world.heard.includes(dialogue.talk.id)) world.heard.push(dialogue.talk.id);
-  world.events.push({ type: 'dialogue_closed', npcId: dialogue.npcId, npc: dialogue.npc.id, talk: dialogue.talk.id, finished, replay: dialogue.replay });
+  if (finished && dialogue.talk.once && !world.player.heard.includes(dialogue.talk.id)) world.player.heard.push(dialogue.talk.id);
+  world.events.push({ type: 'dialogue_closed', npcId: dialogue.npcId, npc: dialogue.npc.id, talk: dialogue.talk.id, finished, replay: dialogue.replay, heroes: besideFirst(world) });
 }
 
 export function openDialogue(world: World, npc: NpcState): void {

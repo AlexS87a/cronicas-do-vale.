@@ -113,6 +113,7 @@ export function spawnMonster(world: World, def: MonsterDef, packId: number, cent
     strikeReady: 0,
     held: false,
     yielded: false,
+    credited: [],
     summonerId: origin.summonerId,
     summonTimer: (def.summon?.cooldown ?? 0) * SPAWN.firstSummon,
     trailFrom: { x: pos.x, z: pos.z },

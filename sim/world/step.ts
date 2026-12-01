@@ -40,6 +40,7 @@ import { stepStances } from '../stances.ts';
 import { refreshHero } from './character.ts';
 import { heroFor, isPrimary } from './heroes.ts';
 import { stepTally } from '../tally.ts';
+import { partyMembers } from './party.ts';
 import { stepTailwind } from './tailwind.ts';
 import { announceArming } from './arming.ts';
 import { endChannels, stepChannelTrails } from './channels.ts';
@@ -118,8 +119,10 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   stepTriggers(world);
   stepQuests(world);
   stepFlash(world, dt);
-  learnSkills(world);
-  grantPoints(world);
+  for (const hero of partyMembers(world)) {
+    learnSkills(world, hero);
+    grantPoints(world, hero);
+  }
   stepTrade(world);
   stepGlitch(world, dt);
   recordPath(world, dt);

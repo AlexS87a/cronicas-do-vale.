@@ -6,8 +6,8 @@ import type { World } from './types.ts';
 export function stepVoices(world: World): void {
   if (!world.player.alive) return;
   for (const voice of world.zone.voices) {
-    if (world.heard.includes(voice.id) || distance(world.player.pos, voice) > voice.radius || !allHold(world, voice.when)) continue;
-    world.heard.push(voice.id);
+    if (world.player.heard.includes(voice.id) || distance(world.player.pos, voice) > voice.radius || !allHold(world, voice.when)) continue;
+    world.player.heard.push(voice.id);
     bark(world, voice.lines);
   }
 }

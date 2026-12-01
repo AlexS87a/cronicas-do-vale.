@@ -26,7 +26,7 @@ void test('a visited condition holds once the hero has stood in that zone, and i
   const never: Condition = { ...been, not: true };
   assert.equal(holds(world, been), false);
   assert.equal(holds(world, never), true);
-  world.visited.push('hideout');
+  world.player.visited.push('hideout');
   assert.equal(holds(world, been), true);
   assert.equal(holds(world, never), false);
 });
@@ -37,7 +37,7 @@ void test('a defeated condition holds once the boss\'s first defeat is recorded,
   const standing: Condition = { ...beaten, not: true };
   assert.equal(holds(world, beaten), false);
   assert.equal(holds(world, standing), true);
-  world.flags['keeper_defeated'] = 'defeated';
+  world.player.flags['keeper_defeated'] = 'defeated';
   assert.equal(holds(world, beaten), true);
   assert.equal(holds(world, standing), false);
   assert.equal(holds(world, { type: 'defeated', monster: 'no_such_monster', not: false }), false);

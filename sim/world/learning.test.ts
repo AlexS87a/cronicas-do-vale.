@@ -63,9 +63,9 @@ void test('a skill whose flag is written is learned on the next step, once, with
   const world: World = bare(1);
   learnSkills(world);
   assert.deepEqual(world.player.learned, ['cleave']);
-  world.flags['roll_taught'] = 'yes';
+  world.player.flags['roll_taught'] = 'yes';
   const events = stepWorld(world, [], FIGHT.dt);
-  assert.deepEqual(events.filter((event): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', skill: 'dodge_roll', slot: 5 }]);
+  assert.deepEqual(events.filter((event): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', hero: world.player.id, skill: 'dodge_roll', slot: 5 }]);
   const again = stepWorld(world, [], FIGHT.dt);
   assert.equal(again.filter((event): boolean => event.type === 'skill_unlocked').length, 0);
   assert.equal(world.player.skills[5]?.id, 'dodge_roll');
@@ -76,9 +76,9 @@ void test('a point grant pays once when its flag is written, with its event, and
   const before: number = world.player.skillPoints;
   grantPoints(world);
   assert.equal(world.player.skillPoints, before);
-  world.flags['first_moment'] = 'cleared';
+  world.player.flags['first_moment'] = 'cleared';
   const events = stepWorld(world, [], FIGHT.dt);
-  assert.deepEqual(events.filter((event): boolean => event.type === 'chart_point'), [{ type: 'chart_point', source: 'first_moment', points: 1 }]);
+  assert.deepEqual(events.filter((event): boolean => event.type === 'chart_point'), [{ type: 'chart_point', hero: world.player.id, source: 'first_moment', points: 1 }]);
   assert.equal(world.player.skillPoints, before + 1);
   assert.deepEqual(world.player.grantsTaken, ['first_moment']);
   stepWorld(world, [], FIGHT.dt);

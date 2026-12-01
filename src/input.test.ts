@@ -31,7 +31,7 @@ function voidWithLight(seed: number): World {
   const world: World = createWorld(content, { seed, save: null, opening: true });
   const wake = must(world.wake, 'wake');
   for (let step: number = 0; step < Math.ceil(wakeLength(wake.plan) / DT) + 1; step += 1) stepWorld(world, [], DT);
-  Object.assign(world.flags, { opening: 'read', first_choice: 'took_journal', first_blade: 'found' });
+  Object.assign(world.player.flags, { opening: 'read', first_choice: 'took_journal', first_blade: 'found' });
   for (let clock: number = 0; clock < 90 && !world.encounters.some((state: EncounterState): boolean => state.pos !== null); clock += DT) {
     stepWorld(world, [{ type: 'move', held: true, dest: { x: world.player.pos.x + world.heading.x * 6, z: world.player.pos.z + world.heading.z * 6 } }], DT);
   }
@@ -46,7 +46,7 @@ function lightOf(world: World): ZoneExit {
 function arrivedBy(zoneId: string, exitId: string): World {
   const world: World = worldIn(content, zoneId, 5);
   const came: string | undefined = zoneOf(content, zoneId).exits.find((entry: ZoneExit): boolean => entry.id === exitId)?.to;
-  if (came !== undefined) world.visited.push(came);
+  if (came !== undefined) world.player.visited.push(came);
   enterZone(world, zoneOf(content, zoneId), { type: 'exit', exit: exitId });
   world.events = [];
   return world;
@@ -157,8 +157,8 @@ void test('a held walk that began on the ground keeps walking into an open exit 
 
 function talkingToGuide(): World {
   const world: World = worldIn(content, 'hideout', 7);
-  for (const quest of content.quests.values()) if (quest.id !== 'wardens_lesson') world.quests[quest.id] = quest.objectives.length;
-  world.quests['wardens_lesson'] = 0;
+  for (const quest of content.quests.values()) if (quest.id !== 'wardens_lesson') world.player.quests[quest.id] = quest.objectives.length;
+  world.player.quests['wardens_lesson'] = 0;
   const guide = must(world.npcs.find((npc): boolean => npc.def.id === 'warden_guide'), 'guide');
   world.player.pos.x = guide.pos.x + 1;
   world.player.pos.z = guide.pos.z;
@@ -176,7 +176,7 @@ void test('one click anywhere in the world closes the guide\'s one-line lesson a
   setup.input.releaseHold();
   run(setup, 0.1, (): boolean => false);
   assert.equal(world.dialogue, null);
-  assert.equal(world.quests['wardens_lesson'], 1);
+  assert.equal(world.player.quests['wardens_lesson'], 1);
 });
 
 void test('one phone tap closes the guide\'s one-line lesson and completes the objective', (): void => {
@@ -185,7 +185,7 @@ void test('one phone tap closes the guide\'s one-line lesson and completes the o
   setup.input.tap(200, 300);
   run(setup, 0.1, (): boolean => false);
   assert.equal(world.dialogue, null);
-  assert.equal(world.quests['wardens_lesson'], 1);
+  assert.equal(world.player.quests['wardens_lesson'], 1);
 });
 
 function hideoutWorld(): World {

@@ -29,8 +29,8 @@ function pin(condition: string, pick: string | null = null): RunPin {
 
 function atTable(gold: number, seed: number = 4): World {
   const world: World = worldIn(content, content.world.town, seed);
-  world.waypoints.push(CAVE, DEEPER);
-  world.visited.push(CAVE, DEEPER);
+  world.player.waypoints.push(CAVE, DEEPER);
+  world.player.visited.push(CAVE, DEEPER);
   world.player.gold = gold;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   return world;
@@ -57,7 +57,7 @@ void test('the run table data names real levels, modifiers and picks', (): void 
 void test('only levels whose waypoint the character holds can be shaped', (): void => {
   const world: World = worldIn(content, content.world.town, 1);
   assert.deepEqual(reachedLevels(world), []);
-  world.waypoints.push(DEEPER, 'hall_of_time');
+  world.player.waypoints.push(DEEPER, 'hall_of_time');
   assert.deepEqual(reachedLevels(world).map((zone: ZoneDef): string => zone.id), [DEEPER]);
 });
 

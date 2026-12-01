@@ -4,7 +4,7 @@ import { createRng } from '../rng.ts';
 import type { Rng } from '../rng.ts';
 import { ITEM_SLOTS } from '../content/types.ts';
 import { runLeanBoost } from './run-state.ts';
-import type { ItemInstance, RolledAffix, World } from './types.ts';
+import type { ItemInstance, PlayerState, RolledAffix, World } from './types.ts';
 
 export type ItemSource =
   | { readonly kind: 'monster'; readonly monster: string; readonly zone: string }
@@ -112,7 +112,7 @@ export function sourceZone(source: ItemSource): string | null {
   return null;
 }
 
-export function makeItem(world: World, level: number, base: string | null, rarity: string | null, source: ItemSource, fallback: Rng = world.rng, floor: string | null = null): ItemInstance | null {
+export function makeItem(world: World, level: number, base: string | null, rarity: string | null, source: ItemSource, fallback: Rng = world.rng, floor: string | null = null, finder: PlayerState = world.player): ItemInstance | null {
   const ticket: LootTicket | undefined = world.ledger.tickets.shift();
   const rng: Rng = ticket === undefined ? fallback : createRng(ticket.seed);
   const zone: string | null = sourceZone(source);
@@ -125,7 +125,7 @@ export function makeItem(world: World, level: number, base: string | null, rarit
   const found: boolean = source.kind !== 'start' && source.kind !== 'trader';
   const item: ItemInstance = found ? veiled(world.content, rolled) : rolled;
   world.nextItemUid += 1;
-  if (found) world.events.push({ type: 'item_found', rarity: item.rarity });
+  if (found) world.events.push({ type: 'item_found', hero: finder.id, rarity: item.rarity });
   if (ticket === undefined && seedless(world, base, rarity)) world.ledger.waiting.push({ uid: item.uid, source, level });
   if (ticket !== undefined) {
     world.ledger.spent.add(ticket.id);

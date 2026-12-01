@@ -99,12 +99,12 @@ void test('gold, the quest line and the minimap each come with what they are for
   const world: World = newHero();
   assert.equal(parts(world).includes('gold'), false);
   world.player.gold = 3;
-  world.visited.push('hall_of_time');
+  world.player.visited.push('hall_of_time');
   assert.equal(parts(world).includes('gold'), true);
   assert.equal(parts(world).includes('minimap'), true);
   const quest: string | undefined = [...real.quests.keys()][0];
   if (quest === undefined) throw new Error('no quest');
-  world.quests[quest] = 0;
+  world.player.quests[quest] = 0;
   assert.equal(parts(world).includes('quests'), true);
 });
 
@@ -118,7 +118,7 @@ void test('a returning character shows exactly what that character has earned', 
   const world: World = newHero();
   world.player.equipped.weapon = item(world, weaponBase());
   world.player.inventory[0] = item(world, 'worn_journal');
-  world.visited.push('hall_of_time');
+  world.player.visited.push('hall_of_time');
   const back: World = createWorld(real, { seed: 3, save: toSave(world), opening: true });
   assert.deepEqual(hudView(back), hudView(world));
 });
@@ -142,7 +142,7 @@ void test('taking the traveller clothes off into the bag does not count as findi
 void test('the minimap is not shown in the opening mist, and is once a second place is visited', () => {
   const world: World = createWorld(loadContent(), { seed: 3, save: null, opening: true });
   assert.equal(partShown(world, 'minimap'), false);
-  world.visited.push('hall_of_time');
+  world.player.visited.push('hall_of_time');
   world.player.xp = 1;
   assert.equal(partShown(world, 'minimap'), true);
 });

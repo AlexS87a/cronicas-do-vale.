@@ -16,6 +16,7 @@ import { clearOfTallProps, inSight, lowerProps, raiseProps, standClear, standJoi
 import { setFlags } from './story.ts';
 import { monsterLevel, spawnMonster } from './spawn.ts';
 import { rankPack, ranksHere, rollRank } from './ranks.ts';
+import { besideFirst } from './party.ts';
 import type { EchoState, ItemInstance, MomentFigure, MomentOutcome, MomentState, MonsterState, NpcState, ProjectileState, QueuedShot, World } from './types.ts';
 
 export const MOMENTS = {
@@ -298,7 +299,7 @@ function end(world: World, moment: MomentState, outcome: MomentOutcome): void {
   moment.outcome = outcome;
   moment.timeLeft = world.content.moments.fade;
   moment.phaseTime = 0;
-  world.events.push({ type: 'moment_ended', moment, outcome });
+  world.events.push({ type: 'moment_ended', moment, outcome, heroes: besideFirst(world) });
 }
 
 function stepChest(world: World, moment: MomentState): void {

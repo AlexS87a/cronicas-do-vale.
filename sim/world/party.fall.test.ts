@@ -267,7 +267,7 @@ void test('a member who stands on the waypoint rests there without moving the fi
   stepWorld(world, [], SHAPE_DT);
   assert.deepEqual(second.respawn, { type: 'waypoint' });
   assert.deepEqual(world.player.respawn, before);
-  assert.deepEqual(world.waypoints.includes(world.zone.id), false);
+  assert.deepEqual(world.player.waypoints.includes(world.zone.id), false);
 });
 
 void test('another member falling leaves the first hero\'s dialogue open, and the first hero falling closes it', (): void => {

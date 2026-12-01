@@ -28,7 +28,7 @@ const TEACHES: Readonly<Record<string, readonly [string, string]>> = {
 
 function finish(world: World, quest: string): WorldEvent[] {
   const [flag, value] = must(TEACHES[quest], quest);
-  world.flags[flag] = value;
+  world.player.flags[flag] = value;
   return stepWorld(world, [], 1 / 60);
 }
 
@@ -87,15 +87,15 @@ void test('levels give points but never a skill; a skill is learned only by taki
 void test('the roll is taught by play; the first moment and the lesson each grant a chart point, a place turns a point into a skill on the bar, and the next point must join it', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const roll: WorldEvent[] = finish(world, 'out_of_the_mist');
-  assert.deepEqual(roll.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', skill: 'dodge_roll', slot: 5 }]);
+  assert.deepEqual(roll.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', hero: world.player.id, skill: 'dodge_roll', slot: 5 }]);
   const moment: WorldEvent[] = finish(world, 'the_first_taker');
-  assert.deepEqual(moment.filter((event: WorldEvent): boolean => event.type === 'chart_point'), [{ type: 'chart_point', source: 'first_moment', points: 1 }]);
+  assert.deepEqual(moment.filter((event: WorldEvent): boolean => event.type === 'chart_point'), [{ type: 'chart_point', hero: world.player.id, source: 'first_moment', points: 1 }]);
   assert.deepEqual(world.player.learned, ['cleave', 'dodge_roll']);
   assert.equal(world.player.skillPoints, 1);
   assert.equal(finish(world, 'the_first_taker').filter((event: WorldEvent): boolean => event.type === 'chart_point').length, 0);
   const bolt = must(placeOf(content, 'storm_bolt'), 'bolt place');
   const taken: WorldEvent[] = stepWorld(world, [{ type: 'allocate', node: bolt.id }], 1 / 60);
-  assert.deepEqual(taken.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', skill: 'storm_bolt', slot: 1 }]);
+  assert.deepEqual(taken.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', hero: world.player.id, skill: 'storm_bolt', slot: 1 }]);
   assert.equal(world.player.skills[1]?.id, 'storm_bolt');
   finish(world, 'wardens_lesson');
   assert.equal(world.player.skillPoints, 1);

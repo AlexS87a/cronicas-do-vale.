@@ -38,8 +38,8 @@ function walkingGlimpses(arrival: 'new' | 'return' | 'act-two' | 'journal-owned'
   const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses);
   const focus: ViewFocus = { look: null, figure: { height: 2, reach: 0.5, span: null }, flash: 0 };
   if (arrival === 'return') world.wake = null;
-  if (arrival === 'act-two') world.flags['next_count'] = 'flashed';
-  if (arrival === 'journal-owned') world.flags['first_choice'] = 'took_journal';
+  if (arrival === 'act-two') world.player.flags['next_count'] = 'flashed';
+  if (arrival === 'journal-owned') world.player.flags['first_choice'] = 'took_journal';
   try {
     view.update(0, 0.1, world, focus);
     world.wake = null;

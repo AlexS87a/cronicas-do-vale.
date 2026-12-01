@@ -44,7 +44,7 @@ export function beginVoid(world: World, arrival: VoidArrival): void {
   world.encounters = [];
   world.shore = null;
   world.shoreBlocks = null;
-  for (const [key, value] of Object.entries(rules.sets)) world.flags[key] ??= value;
+  for (const [key, value] of Object.entries(rules.sets)) world.player.flags[key] ??= value;
   if (arrival === 'return') returnToShore(world, rules);
 }
 

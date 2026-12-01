@@ -32,7 +32,7 @@ void test('the shore stays out of reach until the opening is read, then lies ahe
   const world: World = awake();
   stepWorld(world, [], DT);
   assert.equal(placed(world), false);
-  world.flags['opening'] = 'read';
+  world.player.flags['opening'] = 'read';
   stepWorld(world, [], DT);
   const shore = must(world.shore, 'shore');
   const rules = must(between.void?.shore, 'shore rules');
@@ -42,7 +42,7 @@ void test('the shore stays out of reach until the opening is read, then lies ahe
 
 void test('walking onto the shore deepens it, and recentring the world carries the shore along', (): void => {
   const world: World = awake();
-  world.flags['opening'] = 'read';
+  world.player.flags['opening'] = 'read';
   stepWorld(world, [], DT);
   const rules = must(between.void?.shore, 'shore rules');
   const before: number = shoreDepth(world);

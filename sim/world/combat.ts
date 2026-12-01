@@ -151,14 +151,14 @@ function rollLoot(world: World, monster: MonsterState, reward: RunReward, loot: 
   if (world.rng.chance(Math.min(1, drops.itemChance * (1 + reward.items) * (1 + loot)))) {
     const floor: string | null = liftedFloor(world, reward);
     const source: ItemSource = floor === null ? { kind: 'monster', monster: monster.def.id, zone: world.zone.id } : { kind: 'lifted', monster: monster.def.id, zone: world.zone.id, floor };
-    const item: ItemInstance | null = rollDrop(world, level, null, source, floor);
+    const item: ItemInstance | null = rollDrop(world, level, null, source, floor, hero);
     if (item !== null) dropOnGround(world, monster.pos, { kind: 'item', item }, owner);
   }
   const rank: MonsterRank | null = monster.def.rank;
   if (rank === null || rank.items === 0) return gold;
   const source: ItemSource = rank.floor === null ? { kind: 'monster', monster: monster.def.id, zone: world.zone.id } : { kind: 'leader', monster: monster.def.id, zone: world.zone.id, rank: rank.id };
   for (let dropped: number = 0; dropped < rank.items; dropped += 1) {
-    const item: ItemInstance | null = makeItem(world, level, null, null, source, world.rng, rank.floor);
+    const item: ItemInstance | null = makeItem(world, level, null, null, source, world.rng, rank.floor, hero);
     if (item !== null) dropOnGround(world, monster.pos, { kind: 'item', item }, owner);
   }
   return gold;
@@ -182,13 +182,14 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
     target.buffered = EMPTY_BUFFER;
     return;
   }
+  const sharing: readonly PlayerState[] = rewardedHeroes(world, target.pos);
+  target.credited = sharing.map((hero: PlayerState): number => hero.id);
   flinchTogether(world, target);
   if (regardOf(world.content, PLAYER_SIDE, target.def.faction) !== 'hostile') return;
   const killer: PlayerState = (sourceId === null ? null : findHero(world, sourceId)) ?? world.player;
   killer.kills += 1;
   gainFlaskCharges(killer);
   const reward: RunReward = runReward(world);
-  const sharing: readonly PlayerState[] = rewardedHeroes(world, target.pos);
   const shares: readonly TailwindShares[] = sharing.map((hero: PlayerState): TailwindShares => tailwindShares(world, hero));
   const golds: readonly number[] = sharing.map((hero: PlayerState, index: number): number => rollLoot(world, target, reward, shares[index]?.loot ?? 0, hero));
   const together: number = partyXpTimes(world.content.world.party, sharing.length);

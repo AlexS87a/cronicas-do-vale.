@@ -117,7 +117,7 @@ export function startLaunch(options: LaunchOptions): Launch {
   });
   const feedbackSent = (): boolean => loop !== null && (loop.state().counted.includes('sent_feedback') || loop.state().pending.includes('sent_feedback'));
   const stepAskLine = (world: World, dt: number, playing: boolean): void => {
-    const worth: boolean = worthAsking({ canSend: loop !== null, spent: ask.spent, sent: feedbackSent(), minutes: Math.floor(played / LAUNCH.secondsPerMinute), level, zone, flags: world.flags });
+    const worth: boolean = worthAsking({ canSend: loop !== null, spent: ask.spent, sent: feedbackSent(), minutes: Math.floor(played / LAUNCH.secondsPerMinute), level, zone, flags: world.player.flags });
     const onScreen: boolean = playing && world.player.alive && world.dialogue === null && !hudHidden(world) && options.quiet() && !card.isOpen;
     const next: AskPrompt = stepAsk(ask, { worth, onScreen, calm: calm(world.monsters, world.player.pos, world.time - world.glitch.lastFight), dt: Math.min(LAUNCH.maxFrame, dt) });
     if (next.spent && !ask.spent) keepAskSpent(store);
@@ -149,7 +149,7 @@ export function startLaunch(options: LaunchOptions): Launch {
       played = addPlayed(played, dt);
       unsaved += dt;
       if (unsaved > LAUNCH.saveEvery) savePlayed();
-      const progress: Progress = { flags: world.flags, ended: endedActs(world) };
+      const progress: Progress = { flags: world.player.flags, ended: endedActs(world) };
       if (!endTaken && isSliceComplete(ALPHA_RULES, progress)) endWait += dt;
       if (!endTaken && endWait >= LAUNCH.endDelay && takeEndCard(progress)) {
         endTaken = true;
@@ -159,7 +159,7 @@ export function startLaunch(options: LaunchOptions): Launch {
       sinceObserved += dt;
       if (sinceObserved < LAUNCH.observeEvery) return;
       sinceObserved = 0;
-      loop?.observe({ zone: world.zone.id, flags: world.flags, alive: world.player.alive });
+      loop?.observe({ zone: world.zone.id, flags: world.player.flags, alive: world.player.alive });
     },
     note: (event: CountedEvent): void => loop?.note(event),
     open: (mode: CardMode): void => card.open(mode),

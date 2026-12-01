@@ -47,7 +47,7 @@ export function hudView(world: World): HudView {
     character: true,
     chart: true,
     map: true,
-    minimap: world.visited.length > 1,
+    minimap: world.player.visited.length > 1,
   };
   return { parts: HUD_PARTS.filter((part: HudPart): boolean => earned[part]), slots: filledSlots(player) };
 }
@@ -56,7 +56,7 @@ export function hudBegun(world: World): boolean {
   const player: PlayerState = world.player;
   const found = (item: ItemInstance | null): boolean => earnedGear(world, item);
   const owns: boolean = player.inventory.some(found) || Object.values(player.equipped).some(found);
-  return owns || player.xp > 0 || player.level > 1 || player.gold > 0 || world.visited.length > 1 || activeQuests(world).length > 0 || filledSlots(player).length > 0;
+  return owns || player.xp > 0 || player.level > 1 || player.gold > 0 || world.player.visited.length > 1 || activeQuests(world).length > 0 || filledSlots(player).length > 0;
 }
 
 export function hudHidden(world: World): boolean {

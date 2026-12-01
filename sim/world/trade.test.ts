@@ -39,7 +39,7 @@ function stashIn(world: World): Station {
 }
 
 function hearNews(world: World, npc: NpcState): void {
-  for (const talk of npc.def.talks) if (talk.once) world.heard.push(talk.id);
+  for (const talk of npc.def.talks) if (talk.once) world.player.heard.push(talk.id);
 }
 
 function standBy(world: World, x: number, z: number): void {

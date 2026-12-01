@@ -11,7 +11,7 @@ const content: Content = loadContent();
 
 function table(gold: number, reached: readonly string[] = ['under_hall', 'under_hall_2'], from: Content = content): World {
   const world: World = worldIn(from, from.world.town, 3);
-  world.waypoints.push(...reached);
+  world.player.waypoints.push(...reached);
   world.player.gold = gold;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   return world;
