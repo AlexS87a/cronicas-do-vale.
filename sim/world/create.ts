@@ -44,6 +44,7 @@ export interface WorldOptions {
   readonly firstId?: number;
   readonly now?: number;
   readonly stash?: readonly (ItemInstance | null)[] | null;
+  readonly gold?: number | null;
 }
 
 const PLAYER_ID: number = 1;
@@ -241,6 +242,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
   if (save === null) giveStartingItems(world, world.zone.void?.emptyHanded === true);
   for (const item of save?.spilled ?? []) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
   if (options.stash !== undefined && options.stash !== null) shelveStash(world, options.stash);
+  if (options.gold !== undefined && options.gold !== null) world.player.gold = options.gold;
   settleQuests(world);
   startQuests(world);
   spawnNpcs(world);

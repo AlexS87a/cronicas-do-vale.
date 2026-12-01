@@ -23,6 +23,7 @@ export interface Backend {
   freshStart(): boolean;
   setAside(): boolean;
   stash(): readonly (ItemInstance | null)[] | null;
+  gold(): number | null;
 }
 
 export interface KeyValueStore {

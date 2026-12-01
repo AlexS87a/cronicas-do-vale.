@@ -38,6 +38,7 @@ export type CloudState = CloudCopy | NoCloudCopy;
 
 export interface CloudStash {
   readonly items: readonly (ItemInstance | null)[];
+  readonly gold: number | null;
   readonly revision: number;
 }
 
@@ -303,7 +304,7 @@ export type NameResult = { readonly kind: 'ok'; readonly name: string } | { read
 export interface Api {
   createGuest(signal: AbortSignal): Promise<GuestResult>;
   readSave(token: string, signal: AbortSignal): Promise<ReadResult>;
-  writeSave(token: string, save: SaveData, baseRevision: number, epoch: number, signal: AbortSignal, play?: PlayStamp | null, stashRevision?: number | null): Promise<WriteResult>;
+  writeSave(token: string, save: SaveData, baseRevision: number, epoch: number, signal: AbortSignal, play?: PlayStamp | null, stashRevision?: number | null, sharedGold?: boolean): Promise<WriteResult>;
   leavePlay(token: string, play: string): void;
   providers(signal: AbortSignal): Promise<ProvidersResult>;
   profile(token: string, signal: AbortSignal): Promise<ProfileResult>;
@@ -351,7 +352,9 @@ export function readCloudStash(content: Content, value: unknown): CloudStash | n
   const stash: unknown = isFields(value) ? value['stash'] : null;
   if (!isFields(stash) || !Array.isArray(stash['items'])) return null;
   const revision: number | null = revisionOf(stash);
-  return revision === null ? null : { items: readItemList(content, stash['items']), revision };
+  const gold: unknown = stash['gold'];
+  const shared: number | null = typeof gold === 'number' && Number.isSafeInteger(gold) && gold >= 0 ? gold : null;
+  return revision === null ? null : { items: readItemList(content, stash['items']), gold: shared, revision };
 }
 
 function stashRevisionOf(value: unknown): number | null {
@@ -483,8 +486,8 @@ export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content): 
       if (state !== null) return { kind: 'ok', state, stash: readCloudStash(content, answer.body) };
       return cloudSaveUnreadable(content, answer.body) ? { kind: 'unreadable' } : { kind: 'refused', status: answer.status };
     },
-    async writeSave(token: string, save: SaveData, baseRevision: number, epoch: number, signal: AbortSignal, play: PlayStamp | null = null, stashRevision: number | null = null): Promise<WriteResult> {
-      const shared: { readonly stashRevision?: number } = stashRevision === null ? {} : { stashRevision };
+    async writeSave(token: string, save: SaveData, baseRevision: number, epoch: number, signal: AbortSignal, play: PlayStamp | null = null, stashRevision: number | null = null, sharedGold: boolean = false): Promise<WriteResult> {
+      const shared: { readonly stashRevision?: number; readonly sharedGold?: true } = stashRevision === null ? {} : sharedGold ? { stashRevision, sharedGold } : { stashRevision };
       const body: string = JSON.stringify(play === null ? { save, baseRevision, epoch, ...shared } : { save, baseRevision, epoch, play: play.id, claim: play.claim, ...shared });
       const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/save`, { method: 'PUT', headers: headers(token), body, signal, keepalive: body.length < KEEPALIVE_LIMIT_CHARS });
       if (answer !== null && answer.status === 409 && errorCodeOf(answer.body) === 'stale_epoch') {

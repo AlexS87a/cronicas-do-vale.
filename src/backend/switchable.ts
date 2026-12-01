@@ -53,6 +53,7 @@ export function createSwitchableBackend(make: () => Backend): SwitchableBackend 
     freshStart: (): boolean => current.freshStart(),
     setAside: (): boolean => current.setAside(),
     stash: (): readonly (ItemInstance | null)[] | null => current.stash(),
+    gold: (): number | null => current.gold(),
     retire,
     async reopen(): Promise<SaveData | null> {
       retire();

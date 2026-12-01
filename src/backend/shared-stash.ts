@@ -1,6 +1,7 @@
 import type { Content } from '../../sim/content/types.ts';
 import { isFields } from '../../sim/content/read.ts';
 import { readItemList } from '../../sim/save.ts';
+import type { SaveData } from '../../sim/save.ts';
 import { mergeStashes } from '../../sim/world/shared-stash.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { CloudStash } from './api.ts';
@@ -17,6 +18,7 @@ export const UNANSWERED: { readonly kept: number } = { kept: 4 };
 
 export interface StashRecord {
   readonly items: readonly (ItemInstance | null)[];
+  readonly gold: number | null;
   readonly account: string | null;
   readonly epoch: number | null;
   readonly revision: number | null;
@@ -32,12 +34,13 @@ export type StashSide = 'device' | 'cloud';
 export interface DeviceStash {
   read(): StashRecord | null;
   gathered(): (ItemInstance | null)[];
-  keep(items: readonly (ItemInstance | null)[]): boolean;
+  gatheredGold(): number;
+  keep(items: readonly (ItemInstance | null)[], gold: number | null): boolean;
   adopt(record: StashRecord): void;
   agree(owner: StashOwner, revision: number, sent: readonly (ItemInstance | null)[]): void;
   sending(owner: StashOwner, items: readonly (ItemInstance | null)[]): void;
   answered(): void;
-  rebase(owner: StashOwner, cloud: CloudStash, sending: readonly (ItemInstance | null)[] | null): boolean;
+  rebase(owner: StashOwner, cloud: CloudStash, sending: readonly (ItemInstance | null)[] | null, sendingGold?: number | null): boolean;
 }
 
 interface Unanswered {
@@ -75,8 +78,9 @@ export function readStashRecord(content: Content, text: string | null): StashRec
   const account: unknown = parsed['account'];
   const epoch: number | null | undefined = wholeOrNull(parsed['epoch']);
   const revision: number | null | undefined = wholeOrNull(parsed['revision']);
-  if ((account !== null && typeof account !== 'string') || epoch === undefined || revision === undefined) return null;
-  return { items: readItemList(content, parsed['items']), account, epoch, revision };
+  const gold: number | null | undefined = wholeOrNull(parsed['gold'] ?? null);
+  if ((account !== null && typeof account !== 'string') || epoch === undefined || revision === undefined || gold === undefined) return null;
+  return { items: readItemList(content, parsed['items']), gold, account, epoch, revision };
 }
 
 export function serializeStashRecord(record: StashRecord): string {
@@ -92,33 +96,40 @@ export function chooseStash(device: StashRecord | null, cloud: CloudStash, owner
 export interface HeldStash {
   readonly owner: StashOwner;
   readonly items: readonly (ItemInstance | null)[];
+  readonly gold: number | null;
 }
 
 export function heldStash(device: StashRecord | null, account: string | null): HeldStash | null {
   if (device === null || device.revision === null || device.epoch === null || account === null || device.account !== account) return null;
-  return { owner: { account, epoch: device.epoch }, items: device.items };
+  return { owner: { account, epoch: device.epoch }, items: device.items, gold: device.gold };
 }
 
 export function sharedStash(device: StashRecord | null, cloud: CloudStash, owner: StashOwner): StashRecord {
   if (chooseStash(device, cloud, owner) === 'device' && device !== null) {
-    const agreed: boolean = device.account === owner.account && device.epoch === owner.epoch && device.revision === cloud.revision;
-    return agreed ? device : { items: device.items, account: owner.account, epoch: owner.epoch, revision: cloud.revision };
+    const gold: number | null = cloud.gold === null ? null : (device.gold ?? cloud.gold);
+    const agreed: boolean = device.account === owner.account && device.epoch === owner.epoch && device.revision === cloud.revision && device.gold === gold;
+    return agreed ? device : { items: device.items, gold, account: owner.account, epoch: owner.epoch, revision: cloud.revision };
   }
-  return { items: cloud.items, account: owner.account, epoch: owner.epoch, revision: cloud.revision };
+  return { items: cloud.items, gold: cloud.gold, account: owner.account, epoch: owner.epoch, revision: cloud.revision };
 }
 
-function stashOf(copy: LocalCopy | null, current: number): readonly (ItemInstance | null)[] {
-  return copy === null || copy.epoch < current ? [] : copy.save.stash;
+function deviceSaves(content: Content, store: KeyValueStore, epochs: Epochs): readonly SaveData[] {
+  const roster: Roster = loadRoster(store);
+  const current: number = epochs.current();
+  const keys: readonly string[] = [SAVE_KEY, ...roster.slots.filter((slot: Slot): boolean => slot.key !== roster.active).map((slot: Slot): string => parkedKey(SAVE_KEY, slot.key))];
+  return keys.flatMap((key: string): SaveData[] => {
+    const copy: LocalCopy | null = readLocalSave(content, store.read(key));
+    return copy === null || copy.epoch < current ? [] : [copy.save];
+  });
 }
 
 export function gatherStashes(content: Content, store: KeyValueStore, epochs: Epochs): (ItemInstance | null)[] {
-  const roster: Roster = loadRoster(store);
-  const current: number = epochs.current();
-  const active: readonly (ItemInstance | null)[] = stashOf(readLocalSave(content, store.read(SAVE_KEY)), current);
-  const parked: readonly (readonly (ItemInstance | null)[])[] = roster.slots
-    .filter((slot: Slot): boolean => slot.key !== roster.active)
-    .map((slot: Slot): readonly (ItemInstance | null)[] => stashOf(readLocalSave(content, store.read(parkedKey(SAVE_KEY, slot.key))), current));
-  return mergeStashes([active, ...parked]);
+  return mergeStashes(deviceSaves(content, store, epochs).map((save: SaveData): readonly (ItemInstance | null)[] => save.stash));
+}
+
+export function gatherGold(content: Content, store: KeyValueStore, epochs: Epochs): number {
+  const sum: number = deviceSaves(content, store, epochs).reduce((total: number, save: SaveData): number => total + Math.floor(save.gold), 0);
+  return Math.min(sum, Number.MAX_SAFE_INTEGER);
 }
 
 export function createDeviceStash(content: Content, store: KeyValueStore, epochs: Epochs): DeviceStash {
@@ -127,9 +138,10 @@ export function createDeviceStash(content: Content, store: KeyValueStore, epochs
   return {
     read,
     gathered: (): (ItemInstance | null)[] => gatherStashes(content, store, epochs),
-    keep(items: readonly (ItemInstance | null)[]): boolean {
+    gatheredGold: (): number => gatherGold(content, store, epochs),
+    keep(items: readonly (ItemInstance | null)[], gold: number | null): boolean {
       const held: StashRecord | null = read();
-      return write({ items, account: held?.account ?? null, epoch: held?.epoch ?? null, revision: held?.revision ?? null });
+      return write({ items, gold, account: held?.account ?? null, epoch: held?.epoch ?? null, revision: held?.revision ?? null });
     },
     adopt(record: StashRecord): void {
       write(record);
@@ -151,14 +163,15 @@ export function createDeviceStash(content: Content, store: KeyValueStore, epochs
     answered(): void {
       store.remove(UNANSWERED_KEY);
     },
-    rebase(owner: StashOwner, cloud: CloudStash, sending: readonly (ItemInstance | null)[] | null): boolean {
+    rebase(owner: StashOwner, cloud: CloudStash, sending: readonly (ItemInstance | null)[] | null, sendingGold: number | null = null): boolean {
       const held: StashRecord | null = read();
       if (held === null || held.account !== owner.account) return false;
+      if (sendingGold !== null && cloud.gold !== null && cloud.gold !== sendingGold) return false;
       const unanswered: Unanswered | null = readUnanswered(store.read(UNANSWERED_KEY));
       const landed: string = JSON.stringify(cloud.items);
       const own: boolean = (sending !== null && JSON.stringify(readItemList(content, sending)) === landed) || (unanswered !== null && unanswered.account === owner.account && unanswered.stashes.includes(landed));
       if (!own) return false;
-      const written: boolean = write({ ...held, epoch: owner.epoch, revision: cloud.revision });
+      const written: boolean = write({ ...held, gold: cloud.gold ?? held.gold, epoch: owner.epoch, revision: cloud.revision });
       if (written) store.remove(UNANSWERED_KEY);
       return written;
     },

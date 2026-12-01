@@ -38,7 +38,7 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
       const kept: string | null = next === null ? readHero(deps.store, content) : null;
       const now: number = Date.now();
       const stash: readonly (ItemInstance | null)[] | null = deps.backend.stash();
-      adoptWorld(world, { now, seed: now >>> 0, save: next, opening: true, stash, ...(kept === null ? {} : { hero: kept }) });
+      adoptWorld(world, { now, seed: now >>> 0, save: next, opening: true, stash, gold: deps.backend.gold(), ...(kept === null ? {} : { hero: kept }) });
       deps.pick.reset(startingHero(content, next === null ? null : world.player.hero, kept));
       queue.length = 0;
       stale = true;

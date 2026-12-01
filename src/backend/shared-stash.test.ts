@@ -30,11 +30,11 @@ function stashing(items: readonly (ItemInstance | null)[]): SaveData {
 }
 
 function record(revision: number | null, items: readonly (ItemInstance | null)[] = [gear(1)]): StashRecord {
-  return { items, account: OWNER.account, epoch: OWNER.epoch, revision };
+  return { items, gold: null, account: OWNER.account, epoch: OWNER.epoch, revision };
 }
 
 function cloud(revision: number, items: readonly (ItemInstance | null)[] = [gear(2)]): CloudStash {
-  return { items, revision };
+  return { items, gold: null, revision };
 }
 
 function uids(items: readonly (ItemInstance | null)[]): readonly (number | null)[] {
@@ -60,19 +60,19 @@ void test('the device stash wins only when it comes from the revision the cloud 
 });
 
 void test('the shared stash taken from the cloud carries its revision and owner', (): void => {
-  assert.deepEqual(sharedStash(record(1), cloud(2, [gear(7)]), OWNER), { items: [gear(7)], account: OWNER.account, epoch: OWNER.epoch, revision: 2 });
+  assert.deepEqual(sharedStash(record(1), cloud(2, [gear(7)]), OWNER), { items: [gear(7)], gold: null, account: OWNER.account, epoch: OWNER.epoch, revision: 2 });
   const device: StashRecord = record(2);
   assert.equal(sharedStash(device, cloud(2), OWNER), device);
 });
 
 void test('a device stash never shared with a server is kept over a login that has shared none, and takes its owner', (): void => {
-  const offline: StashRecord = { items: [gear(8)], account: null, epoch: null, revision: null };
+  const offline: StashRecord = { items: [gear(8)], gold: null, account: null, epoch: null, revision: null };
   assert.equal(chooseStash(offline, cloud(0), OWNER), 'device');
-  assert.deepEqual(sharedStash(offline, cloud(0), OWNER), { items: [gear(8)], account: OWNER.account, epoch: OWNER.epoch, revision: 0 });
+  assert.deepEqual(sharedStash(offline, cloud(0), OWNER), { items: [gear(8)], gold: null, account: OWNER.account, epoch: OWNER.epoch, revision: 0 });
 });
 
 void test('away from the cloud the device stash is used only for the account that agreed it with a server', (): void => {
-  assert.deepEqual(heldStash(record(3), OWNER.account), { owner: OWNER, items: record(3).items });
+  assert.deepEqual(heldStash(record(3), OWNER.account), { owner: OWNER, items: record(3).items, gold: null });
   assert.equal(heldStash(record(null), OWNER.account), null);
   assert.equal(heldStash(record(3), 'login-2'), null);
   assert.equal(heldStash(record(3), null), null);
@@ -106,17 +106,17 @@ void test('a stash the device could not write is reported', (): void => {
   const store = createMemoryStore();
   const device: DeviceStash = createDeviceStash(content, store, createEpochs(SAVE_EPOCH));
   store.failWrites = true;
-  assert.equal(device.keep([gear(3)]), false);
+  assert.equal(device.keep([gear(3)], null), false);
   assert.equal(device.read(), null);
 });
 
 void test('keeping new items keeps the owner and revision they come from', (): void => {
   const store = createMemoryStore();
   const device: DeviceStash = createDeviceStash(content, store, createEpochs(SAVE_EPOCH));
-  device.keep([gear(3)]);
-  assert.deepEqual(device.read(), { items: [gear(3)], account: null, epoch: null, revision: null });
+  device.keep([gear(3)], null);
+  assert.deepEqual(device.read(), { items: [gear(3)], gold: null, account: null, epoch: null, revision: null });
   device.adopt(record(6));
-  device.keep([null, gear(4)]);
+  device.keep([null, gear(4)], null);
   assert.deepEqual(device.read(), record(6, [null, gear(4)]));
   assert.ok(store.read(STASH_KEY) !== null);
 });
