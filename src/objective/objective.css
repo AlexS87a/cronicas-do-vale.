@@ -6,11 +6,18 @@
   height: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+  visibility: hidden;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .objective-arrow.visible {
   opacity: 0.85;
+  visibility: visible;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s;
 }
 
 .hud.hud-covered-full .objective-arrow.visible {

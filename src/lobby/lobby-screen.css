@@ -286,11 +286,18 @@ body[data-lobby] #vignette {
   pointer-events: none;
   background: #05070b;
   opacity: 0;
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+  visibility: hidden;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .lobby-veil.on {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s;
 }
 
 .lobby-veil::after {

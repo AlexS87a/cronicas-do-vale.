@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+interface FadedPiece {
+  readonly file: string;
+  readonly rest: string;
+  readonly shown: string;
+}
+
+const PIECES: readonly FadedPiece[] = [
+  { file: './lobby/lobby-screen.css', rest: '.lobby-veil', shown: '.lobby-veil.on' },
+  { file: './hud/target.css', rest: '.hud-target', shown: '.hud-target.visible' },
+  { file: './minimap/minimap.css', rest: '.minimap-overlay', shown: '.minimap.overlay .minimap-overlay' },
+  { file: './hud/weapon-hud.css', rest: '.slot-changes', shown: '.slot.changes .slot-changes' },
+  { file: './objective/objective.css', rest: '.objective-arrow', shown: '.objective-arrow.visible' },
+];
+
+function ruleBody(css: string, selector: string): string {
+  const block: string | undefined = css.split('}').find((part: string): boolean => (part.split('{')[0] ?? '').trim() === selector);
+  return block === undefined ? '' : (block.split('{')[1] ?? '');
+}
+
+function transitions(body: string): string[] {
+  const found: RegExpExecArray | null = /transition:([^;]*);/.exec(body);
+  return (found?.[1] ?? '').split(',').map((part: string): string => part.trim().replace(/\s+/g, ' '));
+}
+
+function opacityMs(list: readonly string[]): string {
+  const opacity: string | undefined = list.find((part: string): boolean => part.startsWith('opacity '));
+  return /var\(--spring-[a-z]+-ms\)/.exec(opacity ?? '')?.[0] ?? '';
+}
+
+void test('a piece that fades out leaves hit testing once its fade ends and is back before its fade-in starts', (): void => {
+  for (const piece of PIECES) {
+    const css: string = readFileSync(new URL(piece.file, import.meta.url), 'utf8');
+    const rest: string = ruleBody(css, piece.rest);
+    const shown: string = ruleBody(css, piece.shown);
+    const restList: string[] = transitions(rest);
+    const shownList: string[] = transitions(shown);
+    const fade: string = opacityMs(restList);
+    assert.notEqual(fade, '', piece.rest);
+    assert.ok(rest.includes('opacity: 0;'), piece.rest);
+    assert.ok(rest.includes('visibility: hidden;'), piece.rest);
+    assert.ok(restList.includes(`visibility 0s linear ${fade}`), piece.rest);
+    assert.ok(shown.includes('visibility: visible;'), piece.shown);
+    assert.deepEqual(shownList, restList.map((part: string): string => (part.startsWith('visibility ') ? 'visibility 0s' : part)), piece.shown);
+  }
+});
+
+void test('a lobby resumed after a reload starts under a veil that can be seen', (): void => {
+  const css: string = readFileSync(new URL('./veil.css', import.meta.url), 'utf8');
+  const resumed: string = ruleBody(css, 'html.lobby-resume .lobby-veil');
+  assert.ok(resumed.includes('opacity: 1;'), resumed);
+  assert.ok(resumed.includes('visibility: visible;'), resumed);
+});

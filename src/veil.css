@@ -67,4 +67,5 @@ html.lobby-resume .lobby-veil {
   z-index: 66;
   background: #05070b;
   opacity: 1;
+  visibility: visible;
 }

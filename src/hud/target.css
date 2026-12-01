@@ -5,15 +5,22 @@
   width: min(320px, 44vw);
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transform: translate(-50%, -10px);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
-    transform var(--spring-snappy-ms) var(--spring-snappy);
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-target.visible {
   opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s;
 }
 
 .target-head {
