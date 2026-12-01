@@ -4,9 +4,11 @@ import type { NavGrid } from '../nav/grid.ts';
 import { isWalkable, lineWalkable, moveWithCollision, paceAt, routedGrid, slideAlong, slideOnBody, stepClear } from '../nav/grid.ts';
 import { isDashing, passesThrough } from './dash.ts';
 import { heroShare, pushShare, steadiness } from './poise.ts';
+import type { CrowdGrid } from './crowd-grid.ts';
+import { crowdGrid, moveInGrid, neighboursAfter } from './crowd-grid.ts';
 import type { Actor, ActorState, MonsterState, PlayerState, World } from './types.ts';
 
-const MOVEMENT = {
+export const MOVEMENT = {
   heroPairShare: 0.5,
   knockFriction: 9,
   knockRest: 0.08,
@@ -312,19 +314,39 @@ function apart(a: Actor, b: Actor): boolean {
   return Math.abs(b.pos.x - a.pos.x) >= reach || Math.abs(b.pos.z - a.pos.z) >= reach;
 }
 
+function separateFrom(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterState[], first: number, a: MonsterState, budget: Yield): void {
+  let near: number[] = neighboursAfter(crowd, a.pos, first);
+  let next: number = 0;
+  while (next < near.length) {
+    const second: number | undefined = near[next];
+    next += 1;
+    const b: MonsterState | undefined = second === undefined ? undefined : living[second];
+    if (second === undefined || b === undefined || apart(a, b)) continue;
+    pushApart(grid, a, b, pushShare(a, b), budget);
+    moveInGrid(crowd, second, b.pos);
+    if (!moveInGrid(crowd, first, a.pos)) continue;
+    near = neighboursAfter(crowd, a.pos, second);
+    next = 0;
+  }
+}
+
 export function separateActors(world: World, dt: number, strides: Strides): void {
   const living: MonsterState[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && !passesThrough(monster));
   const budget: Yield = { dt, strides, left: new Map<ActorState, number>() };
   const heroes: PlayerState[] = world.heroes.filter((hero: PlayerState): boolean => hero.alive && !passesThrough(hero));
+  let widest: number = 0;
+  for (const monster of living) widest = Math.max(widest, monster.radius);
+  const crowd: CrowdGrid | null = widest > 0 ? crowdGrid(living.map((monster: MonsterState): Vec2 => monster.pos), 2 * widest) : null;
   for (let pass: number = 0; pass < MOVEMENT.separationPasses; pass += 1) {
     for (let first: number = 0; first < living.length; first += 1) {
       const a: MonsterState | undefined = living[first];
       if (a === undefined) continue;
-      for (let second: number = first + 1; second < living.length; second += 1) {
-        const b: MonsterState | undefined = living[second];
-        if (b !== undefined && !apart(a, b)) pushApart(world.grid, a, b, pushShare(a, b), budget);
+      if (crowd !== null) separateFrom(world.grid, crowd, living, first, a, budget);
+      for (const hero of heroes) {
+        if (apart(hero, a)) continue;
+        pushApart(world.grid, hero, a, heroShare(a), budget);
+        if (crowd !== null) moveInGrid(crowd, first, a.pos);
       }
-      for (const hero of heroes) if (!apart(hero, a)) pushApart(world.grid, hero, a, heroShare(a), budget);
     }
     for (let first: number = 0; first < heroes.length; first += 1) {
       const a: PlayerState | undefined = heroes[first];

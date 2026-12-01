@@ -26,6 +26,12 @@ interface Store {
 
 const stores: Set<Store> = new Set<Store>();
 
+const holding: { every: boolean } = { every: false };
+
+export function holdEveryZone(every: boolean): void {
+  holding.every = every;
+}
+
 const DEFAULT_OPTIONS: ZoneCacheOptions = { keepsStanding: true, most: ZONE_CACHE.most };
 
 export function zoneCache<V>(name: string, options: Partial<ZoneCacheOptions> = {}): ZoneCache<V> {
@@ -48,7 +54,7 @@ export function zoneCache<V>(name: string, options: Partial<ZoneCacheOptions> = 
       entries.set(zone, value);
       newest = zone;
       for (const oldest of entries.keys()) {
-        if (entries.size <= settings.most) break;
+        if (holding.every || entries.size <= settings.most) break;
         entries.delete(oldest);
       }
     },
