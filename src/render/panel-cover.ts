@@ -2,6 +2,7 @@ import type { ScreenRect } from './label-stack.ts';
 
 export const PANEL_COVER = {
   openClass: 'open',
+  layerId: 'hud',
   panels: ['hud-panel', 'hud-dialogue', 'hideout-chat'],
   labels: '.exit-label, .npc-label, .loot-label, .player-label, .damage-number',
   coveredClass: 'under-panel',
@@ -29,10 +30,10 @@ function isPanel(element: Element): boolean {
   return PANEL_COVER.panels.some((name: string): boolean => element.classList.contains(name));
 }
 
-function openPanels(opened: HTMLCollectionOf<Element>): ScreenRect[] {
+function openPanels(layer: HTMLCollection): ScreenRect[] {
   const panels: ScreenRect[] = [];
-  for (const panel of opened) {
-    if (!isPanel(panel)) continue;
+  for (const panel of layer) {
+    if (!panel.classList.contains(PANEL_COVER.openClass) || !isPanel(panel)) continue;
     const rect: ScreenRect = rectOf(panel);
     if (rect.right > rect.left && rect.bottom > rect.top && getComputedStyle(panel).visibility !== 'hidden') panels.push(rect);
   }
@@ -41,10 +42,10 @@ function openPanels(opened: HTMLCollectionOf<Element>): ScreenRect[] {
 
 export function createPanelCover(root: HTMLElement): PanelCover {
   const hidden: Set<Element> = new Set<Element>();
-  const opened: HTMLCollectionOf<Element> = document.getElementsByClassName(PANEL_COVER.openClass);
+  const layer: HTMLElement | null = document.getElementById(PANEL_COVER.layerId);
   return {
     cover(): void {
-      const panels: ScreenRect[] = openPanels(opened);
+      const panels: ScreenRect[] = layer === null ? [] : openPanels(layer.children);
       if (panels.length === 0 && hidden.size === 0) return;
       for (const label of hidden) {
         if (!label.isConnected) hidden.delete(label);
