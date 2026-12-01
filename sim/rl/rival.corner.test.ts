@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import pocketTiles from '../../rl/fixtures/proving-ground-pocket.json' with { type: 'json' };
 import { loadContent } from '../content/content.ts';
 import type { Content, SkillDef, ZoneDef, ZoneDuel } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
@@ -12,6 +13,7 @@ import { blockedReason } from '../world/skills.ts';
 import { stepWorld } from '../world/step.ts';
 import type { Command, PlayerState, World, WorldEvent } from '../world/types.ts';
 import { createPolicyNet } from './policy-net.ts';
+import { isCorner } from './corner.ts';
 import { readPolicyFile } from './policy-file.ts';
 import type { RivalDuel, RivalPilot } from './rival.ts';
 import { netPilot, RIVAL, rivalCommands, rivalHeard, rivalOf, startRivalDuel } from './rival.ts';
@@ -30,6 +32,8 @@ interface Corner {
   readonly caster: Vec2;
 }
 
+const WEST_EXIT: Corner = { name: 'the west exit', seed: 39, rival: { x: 0.7, z: 19.1 }, caster: { x: 7, z: 18 } };
+
 const CORNERS: readonly Corner[] = [
   { name: 'the south-east step, where the audit pinned the rival', seed: 31, rival: { x: 26.4, z: 30.4 }, caster: { x: 21, z: 23 } },
   { name: 'the north-west step', seed: 32, rival: { x: 9.6, z: 5.6 }, caster: { x: 11.5, z: 12.5 } },
@@ -37,7 +41,7 @@ const CORNERS: readonly Corner[] = [
   { name: 'the south-west step', seed: 34, rival: { x: 10.4, z: 29.4 }, caster: { x: 16, z: 23 } },
   { name: 'the east shoulder', seed: 35, rival: { x: 30.4, z: 9.6 }, caster: { x: 24, z: 15 } },
   { name: 'the south-east shoulder', seed: 36, rival: { x: 29.4, z: 25.4 }, caster: { x: 24, z: 20 } },
-  { name: 'the upper west shoulder', seed: 37, rival: { x: 4.5, z: 13.5 }, caster: { x: 10, z: 17 } },
+  { name: 'the upper west shoulder', seed: 37, rival: { x: 1.5, z: 14 }, caster: { x: 10, z: 17 } },
   { name: 'the lower west shoulder', seed: 38, rival: { x: 5.5, z: 26.4 }, caster: { x: 11, z: 21 } },
 ];
 
@@ -85,9 +89,29 @@ void test('every held-out corner is a walkable spot with open ground between the
   for (const corner of CORNERS) {
     const world: World = casterWorld(content, corner);
     assert.ok(isWalkable(world.grid, corner.rival.x, corner.rival.z), `${corner.name}: the rival's spot is walkable`);
+    assert.ok(isCorner(world.grid, corner.rival), `${corner.name}: walls constrain the rival's escape`);
     assert.ok(isWalkable(world.grid, corner.caster.x, corner.caster.z), `${corner.name}: the caster's spot is walkable`);
     assert.ok(lineWalkable(world.grid, corner.rival, corner.caster), `${corner.name}: the rival can walk straight at the caster`);
   }
+});
+
+void test('the west exit gives the shipped rival room to leave under Storm Bolt pressure', (): void => {
+  const content: Content = loadContent();
+  const world: World = casterWorld(content, WEST_EXIT);
+  assert.ok(isWalkable(world.grid, WEST_EXIT.rival.x, WEST_EXIT.rival.z));
+  assert.ok(lineWalkable(world.grid, WEST_EXIT.rival, WEST_EXIT.caster));
+  assert.equal(isCorner(world.grid, WEST_EXIT.rival), false);
+  assert.ok(escapes(content, pilotOf(), WEST_EXIT) > ESCAPE.away);
+});
+
+void test('the original Proving Ground drill keeps the enclosed west exit under fire', (): void => {
+  const content: Content = loadContent();
+  const floor: ZoneDef = { ...zoneOf(content, ESCAPE.zone), tiles: pocketTiles };
+  const practice: Content = { ...content, zones: new Map([...content.zones, [floor.id, floor]]) };
+  const world: World = casterWorld(practice, WEST_EXIT);
+  assert.ok(isWalkable(world.grid, WEST_EXIT.rival.x, WEST_EXIT.rival.z));
+  assert.ok(lineWalkable(world.grid, WEST_EXIT.rival, WEST_EXIT.caster));
+  assert.ok(isCorner(world.grid, WEST_EXIT.rival));
 });
 
 void test('the shipped model leaves every held-out Proving Ground corner while a hero casts Storm Bolt at it on cooldown', (): void => {

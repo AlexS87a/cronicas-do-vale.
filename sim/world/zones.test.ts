@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { faceAt } from '../../test/facing-support.ts';
 import { OUTPOST_CONTENT, OUTPOST_ZONE } from '../../test/road-support.ts';
 import { armed, finishQuests, must, withoutGlitches, worldIn } from '../../test/support.ts';
+import { loadContent } from '../content/content.ts';
 import type { Content, ZoneDef, ZoneExit } from '../content/types.ts';
 import { monsterScale } from './monster-scale.ts';
 import { distance } from '../math.ts';
-import { isWalkable } from '../nav/grid.ts';
+import { isWalkable, lineWalkable } from '../nav/grid.ts';
 import { choicesOpen } from './death.ts';
 import { createWorld } from './create.ts';
 import { stepWorld } from './step.ts';
@@ -99,6 +100,23 @@ void test('travel walks to the exit, swaps the zone and grid and places the hero
   assert.deepEqual(world.player.intent, { type: 'idle' });
   assert.ok(world.monsters.length > 0);
   assert.ok(world.monsters.every((monster: MonsterState): boolean => monster.alive && isWalkable(world.grid, monster.pos.x, monster.pos.z)));
+});
+
+void test('both sides of the Proving Ground exit lead back into the fight and the exit still takes the hero home', (): void => {
+  const world: World = finishQuests(worldIn(loadContent(), 'proving_ground', 31));
+  const exit: ZoneExit = must(findExit(world.zone, 'hideout'), 'hideout exit');
+  for (const offset of [-world.zone.cellSize, world.zone.cellSize]) {
+    const flank = { x: exit.x, z: exit.z + offset };
+    const inside = { x: exit.arrival.x, z: flank.z };
+    assert.ok(lineWalkable(world.grid, exit, flank));
+    assert.ok(lineWalkable(world.grid, flank, inside));
+    assert.ok(lineWalkable(world.grid, inside, exit.arrival));
+  }
+  travel(world, exit.id);
+  assert.equal(world.zone.id, 'hideout');
+  travel(world, exit.toExit);
+  assert.equal(world.zone.id, 'proving_ground');
+  assert.deepEqual(world.player.pos, exit.arrival);
 });
 
 void test('an unknown exit is ignored, walking into an open exit never travels, and a click on it does', (): void => {
