@@ -1,6 +1,8 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
 import { gestureOf } from '../../sim/content/gestures.ts';
+import type { CopyServerFrame } from '../copy/copy-protocol.ts';
+import { readCopyServerFrame } from '../copy/copy-protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import { PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
@@ -117,7 +119,8 @@ export type ServerFrame =
   | { readonly type: 'friends' }
   | { readonly type: 'refused'; readonly reason: Refusal }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
-  | { readonly type: 'party'; readonly frame: PartyFrame };
+  | { readonly type: 'party'; readonly frame: PartyFrame }
+  | { readonly type: 'copy'; readonly frame: CopyServerFrame };
 
 export interface Place {
   readonly x: number;
@@ -282,6 +285,8 @@ function readFields(source: Fields): ServerFrame | null {
     default: {
       const party: PartyFrame | null = readPartyFrame(source, readLine);
       if (party !== null) return { type: 'party', frame: party };
+      const copy: CopyServerFrame | null = readCopyServerFrame(source);
+      if (copy !== null) return { type: 'copy', frame: copy };
       const frame: TradeFrame | null = readTradeFrame(source);
       return frame === null ? null : { type: 'trade', frame };
     }

@@ -90,5 +90,5 @@ function stepFlask(player: PlayerState, flask: FlaskState, dt: number): void {
 
 export function stepFlasks(world: World, player: PlayerState, dt: number): void {
   for (const flask of player.flasks) stepFlask(player, flask, dt);
-  if (player.alive && (world.zone.kind === 'town' || waypointAt(world, player.pos)) && refillFlasks(player)) world.events.push({ type: 'flasks_refilled' });
+  if (player.alive && (world.zone.kind === 'town' || waypointAt(world, player.pos)) && refillFlasks(player)) world.events.push({ type: 'flasks_refilled', hero: player.id });
 }

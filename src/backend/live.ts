@@ -201,6 +201,8 @@ export function createLive(options: LiveOptions): Live {
       case 'party':
         emit({ type: 'party', frame: frame.frame });
         return;
+      case 'copy':
+        return;
       case 'joined':
         emit({ type: 'joined', player: frame.player });
         return;

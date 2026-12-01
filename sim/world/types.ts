@@ -477,7 +477,7 @@ export type WorldEvent =
   | { readonly type: 'item_identified'; readonly place: ItemPlace; readonly index: number; readonly uid: number; readonly good: boolean }
   | { readonly type: 'armed'; readonly group: string; readonly base: string; readonly where: ArmedWhere | null }
   | { readonly type: 'portal'; readonly stage: PortalStage; readonly zone: string; readonly pos: Vec2 }
-  | { readonly type: 'flasks_refilled' }
+  | { readonly type: 'flasks_refilled'; readonly hero: number }
   | { readonly type: 'flask_upgraded'; readonly flask: string; readonly tier: number }
   | { readonly type: 'flask_used'; readonly slot: number; readonly flask: string; readonly resource: FlaskResource; readonly pos: Vec2 }
   | { readonly type: 'character_changed' }

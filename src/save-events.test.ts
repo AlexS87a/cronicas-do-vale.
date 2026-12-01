@@ -89,5 +89,5 @@ void test('a save is urgent for a level, a boss, a quest step, an act, a zone, a
   for (const event of urgent) assert.equal(urgentEvents([event]), true, event.type);
   assert.equal(urgentEvents([]), false);
   assert.equal(urgentEvents([{ type: 'death', actorId: 7, team: 'monster', pos: at, direction: at }]), false);
-  assert.equal(urgentEvents([{ type: 'xp', hero: 1, amount: 5, reduced: null }, { type: 'explored', hero: 1, zone: 'hall_of_time' }, { type: 'flasks_refilled' }]), false);
+  assert.equal(urgentEvents([{ type: 'xp', hero: 1, amount: 5, reduced: null }, { type: 'explored', hero: 1, zone: 'hall_of_time' }, { type: 'flasks_refilled', hero: 1 }]), false);
 });
