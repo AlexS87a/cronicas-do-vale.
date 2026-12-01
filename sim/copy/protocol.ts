@@ -1,7 +1,7 @@
-import type { Fields } from '../../sim/content/read.ts';
-import type { CopyFrame } from '../../sim/copy/frame.ts';
-import { readCopyFrame } from '../../sim/copy/frame.ts';
-import type { Command } from '../../sim/world/command-types.ts';
+import type { Fields } from '../content/read.ts';
+import type { CopyFrame } from './frame.ts';
+import { readCopyFrame } from './frame.ts';
+import type { Command } from '../world/command-types.ts';
 
 export const COPY_VERSION: number = 1;
 

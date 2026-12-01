@@ -1,8 +1,8 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
 import { gestureOf } from '../../sim/content/gestures.ts';
-import type { CopyServerFrame } from '../copy/copy-protocol.ts';
-import { readCopyServerFrame } from '../copy/copy-protocol.ts';
+import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
+import { readCopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import { PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
