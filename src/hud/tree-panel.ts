@@ -66,6 +66,8 @@ const CHART = {
   cardEdge: 10,
   warmFrames: 3,
   svgNamespace: 'http://www.w3.org/2000/svg',
+  overlaysId: 'overlays',
+  overlaysPaused: 'chart-paused',
   emptyLine: 'No points yet. Moments in the storm and each new level bring them.',
 } as const;
 
@@ -547,6 +549,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   new MutationObserver((): void => {
     const open: boolean = element.classList.contains('open');
     parent.classList.toggle('chart-open', open);
+    document.getElementById(CHART.overlaysId)?.classList.toggle(CHART.overlaysPaused, open);
     if (open) {
       if (!cardState.open) sendCard({ type: 'open' });
       if (!wasOpen) opened();

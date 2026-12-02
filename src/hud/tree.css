@@ -475,7 +475,7 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
     visibility 0s linear var(--spring-snappy-ms);
 }
 
-body :where(#app):has(> .hud.chart-open) > #overlays * {
+#overlays.chart-paused * {
   animation-play-state: paused;
 }
 
