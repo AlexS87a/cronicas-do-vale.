@@ -115,7 +115,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     party,
   );
   const heroStore = createBrowserStore();
-  startFinderView({ slot: chat.partiesSlot, flow: party, zoneName: (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null, now: (): number => performance.now() });
+  startFinderView({ slot: chat.partiesSlot, panels: chat.panels, flow: party, zoneName: (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null, now: (): number => performance.now() });
   startInviteJoin({ live: server.live, party, store: createSessionStore(), selfName: (): string | null => readHeroName(heroStore), notify: (text: string): void => chat.notice(text) });
   const others: Others = createOthers({
     scene: parts.scene,

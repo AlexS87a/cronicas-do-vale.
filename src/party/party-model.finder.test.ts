@@ -31,7 +31,8 @@ void test('a join refused as closed or full drops that listing and says why, and
   const found: PartyState = partyStep(NO_PARTY, { type: 'party_found', parties: [ASH, KIT] }).state;
   const closed = partyStep(found, { type: 'party_refused', reason: 'closed', name: 'Ash Vale' });
   assert.deepEqual(closed.state.found, [KIT]);
-  assert.equal(closed.note, 'That party is no longer open.');
+  assert.equal(closed.note, "Ash Vale's party is no longer open.");
+  assert.equal(partyStep(found, { type: 'party_refused', reason: 'closed', name: null }).note, 'That party is no longer open.');
   assert.deepEqual(partyStep(found, { type: 'party_refused', reason: 'full', name: 'Kit' }).state.found, [ASH]);
   assert.equal(partyStep(found, { type: 'party_refused', reason: 'ignored', name: 'Kit' }).state, found);
   assert.equal(partyStep(found, { type: 'party_refused', reason: 'closed', name: null }).state, found);

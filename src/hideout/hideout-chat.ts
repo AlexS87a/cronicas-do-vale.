@@ -17,6 +17,8 @@ import type { FriendsState, FriendsStep } from './friends.ts';
 import { friendsFetched, NO_FRIENDS, wantFriends } from './friends.ts';
 import type { FriendsView } from './friends-view.ts';
 import { createFriendsView } from './friends-view.ts';
+import type { OneOpen } from '../hud/one-open.ts';
+import { createOneOpen } from '../hud/one-open.ts';
 import type { Mutes } from './mute.ts';
 
 export const HIDEOUT_CHAT = { requestMs: 6000, hintKey: 'the-lost-storm.chat-hint.v1', unsentText: 'Not connected. Try again in a moment.', longText: 'That is too long to send.', noParties: 'Parties are not available here.' } as const;
@@ -33,6 +35,7 @@ export interface HideoutChat {
   mutesChanged(): void;
   notice(text: string): void;
   readonly partiesSlot: HTMLElement;
+  readonly panels: OneOpen;
 }
 
 function signal(): AbortSignal {
@@ -191,8 +194,10 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     canFocus,
     rename: (name: string): void => void rename(name),
   });
+  const panels: OneOpen = createOneOpen();
   const friendsView: FriendsView = createFriendsView({
     slot: view.friendsSlot,
+    panels,
     message,
     accept: (name: string): void => {
       void accept(name);
@@ -231,5 +236,6 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     },
     notice: note,
     partiesSlot: view.partiesSlot,
+    panels,
   };
 }

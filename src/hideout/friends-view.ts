@@ -1,3 +1,4 @@
+import type { OneOpen } from '../hud/one-open.ts';
 import type { FriendRow, FriendsState } from './friends.ts';
 import { friendRows, friendsSummary } from './friends.ts';
 
@@ -5,6 +6,7 @@ export const FRIENDS_VIEW = { title: 'Friends', empty: 'No friends yet. Click a 
 
 export interface FriendsViewOptions {
   readonly slot: HTMLElement;
+  readonly panels: OneOpen;
   message(name: string): void;
   accept(name: string): void;
   remove(name: string): void;
@@ -46,8 +48,18 @@ export function createFriendsView(options: FriendsViewOptions): FriendsView {
   const shown: Map<string, Shown> = new Map<string, Shown>();
   let said: string = '';
 
+  const collapse = (): void => {
+    box.classList.remove('expanded');
+    options.panels.closed(collapse);
+  };
+
   header.addEventListener('click', (): void => {
-    box.classList.toggle('expanded');
+    if (box.classList.contains('expanded')) {
+      collapse();
+      return;
+    }
+    box.classList.add('expanded');
+    options.panels.opened(collapse);
   });
 
   const action = (parent: HTMLElement, label: string, run: () => void): void => {
@@ -65,7 +77,7 @@ export function createFriendsView(options: FriendsViewOptions): FriendsView {
     button.type = 'button';
     button.textContent = 'Message';
     button.addEventListener('click', (): void => {
-      box.classList.remove('expanded');
+      collapse();
       options.message(name);
     });
   };

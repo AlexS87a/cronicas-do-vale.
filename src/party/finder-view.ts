@@ -1,14 +1,16 @@
 import { setText } from '../hud/dom.ts';
+import type { OneOpen } from '../hud/one-open.ts';
 import type { PartyFlow } from './party-flow.ts';
 import type { PartyState } from './party-model.ts';
-import type { PartyListing } from './party-protocol.ts';
+import type { PartyListing, PartyMember } from './party-protocol.ts';
 import type { SelfRow } from './finder.ts';
-import { dueFind, FINDER, placeText, selfRow, sizeText, summaryText } from './finder.ts';
+import { dueFind, emptyText, FINDER, placeText, selfRow, sizeText, summaryText } from './finder.ts';
 
 export const FINDER_VIEW = { leaveMs: 600, checkMs: 1000 } as const;
 
 export interface FinderViewOptions {
   readonly slot: HTMLElement;
+  readonly panels: OneOpen;
   readonly flow: Pick<PartyFlow, 'state' | 'finder' | 'open' | 'find' | 'join' | 'subscribe'>;
   readonly zoneName: (zone: string) => string | null;
   readonly now: () => number;
@@ -41,7 +43,7 @@ function fadeOut(element: HTMLElement): void {
 }
 
 export function startFinderView(options: FinderViewOptions): () => void {
-  const { flow, zoneName, now } = options;
+  const { flow, panels, zoneName, now } = options;
   const box: HTMLDivElement = make('div', 'finder', options.slot);
   const inner: HTMLDivElement = make('div', 'finder-inner', box);
   const header: HTMLButtonElement = make('button', 'finder-header', inner);
@@ -57,13 +59,15 @@ export function startFinderView(options: FinderViewOptions): () => void {
   const selfButton: HTMLButtonElement = button(selfInner, FINDER.list);
   const list: HTMLUListElement = make('ul', 'finder-list', bodyInner);
   const empty: HTMLDivElement = make('div', 'finder-empty', bodyInner);
-  make('span', 'finder-empty-text', empty).textContent = FINDER.empty;
+  const emptyLine: HTMLSpanElement = make('span', 'finder-empty-text', empty);
+  emptyLine.textContent = FINDER.empty;
   const rows: Map<string, Row> = new Map<string, Row>();
   let askedAt: number | null = null;
   let heard: readonly PartyListing[] = flow.state().found;
   let answered: boolean = false;
   let said: string = '';
   let row: SelfRow = 'none';
+  let mine: string = '';
   let timer: number = 0;
 
   const expanded = (): boolean => box.classList.contains('expanded');
@@ -79,6 +83,7 @@ export function startFinderView(options: FinderViewOptions): () => void {
     box.classList.remove('expanded');
     body.inert = true;
     window.clearInterval(timer);
+    panels.closed(collapse);
   };
 
   header.addEventListener('click', (): void => {
@@ -88,6 +93,7 @@ export function startFinderView(options: FinderViewOptions): () => void {
     }
     box.classList.add('expanded');
     body.inert = false;
+    panels.opened(collapse);
     askedAt = null;
     ask();
     timer = window.setInterval(ask, FINDER_VIEW.checkMs);
@@ -123,6 +129,13 @@ export function startFinderView(options: FinderViewOptions): () => void {
 
   const showSelf = (state: PartyState): void => {
     row = selfRow(state);
+    const own: string = `${String(state.open)}:${state.members.map((member: PartyMember): string => member.name).join(',')}`;
+    if (own !== mine && mine !== '' && expanded()) {
+      askedAt = null;
+      ask();
+    }
+    mine = own;
+    setText(emptyLine, emptyText(row), true);
     self.classList.toggle('shown', row !== 'none');
     self.classList.toggle('listed', row === 'stop');
     if (row === 'none') return;

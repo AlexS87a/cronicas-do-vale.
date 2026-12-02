@@ -84,7 +84,7 @@ export function noteText(state: PartyState, kind: PartyNoteKind, name: string): 
     case 'expired':
       return `Your party invite to ${name} ran out.`;
     case 'disbanded':
-      return name === '' ? 'The party disbanded.' : `${name} is gone, so the party disbanded.`;
+      return name === '' ? 'The party disbanded.' : `${name} left, so the party disbanded.`;
   }
   return `${name} changed the party.`;
 }
@@ -123,7 +123,7 @@ export function refusalText(reason: PartyRefusal, name: string | null): string {
     case 'pending':
       return `${who} already has your invite.`;
     case 'closed':
-      return 'That party is no longer open.';
+      return name === null ? 'That party is no longer open.' : `${name}'s party is no longer open.`;
   }
   return 'That did not work.';
 }

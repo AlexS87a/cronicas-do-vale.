@@ -12,6 +12,8 @@ export const FINDER = {
   stop: 'Stop',
   join: 'Join',
   empty: 'No open parties. List yours so others can join.',
+  emptyListed: 'No other open parties yet. Yours is listed.',
+  emptyQuiet: 'No open parties right now.',
 } as const;
 
 export type SelfRow = 'none' | 'list' | 'stop';
@@ -20,6 +22,18 @@ export function selfRow(state: PartyState): SelfRow {
   if (inParty(state) && !leads(state)) return 'none';
   if (state.open) return 'stop';
   return state.members.length < PARTY_LIMITS.size ? 'list' : 'none';
+}
+
+export function emptyText(row: SelfRow): string {
+  switch (row) {
+    case 'list':
+      return FINDER.empty;
+    case 'stop':
+      return FINDER.emptyListed;
+    case 'none':
+      return FINDER.emptyQuiet;
+  }
+  return FINDER.emptyQuiet;
 }
 
 export function dueFind(expanded: boolean, askedAt: number | null, now: number): boolean {
