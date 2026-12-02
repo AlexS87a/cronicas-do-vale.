@@ -41,12 +41,18 @@ export const CUES = {
   whirlSparkMax: 0.28,
   galeSparks: 7,
   galeMotes: 2,
-  blazeSparks: 12,
+  blazeSparks: 20,
   blazeEmbers: 6,
-  blazeSparkMin: 0.18,
-  blazeSparkMax: 0.36,
-  blazeLight: 3.2,
+  blazeSparkMin: 0.2,
+  blazeSparkMax: 0.4,
+  blazeLight: 1.8,
   blazeLightHeight: 1.1,
+  blazeTime: 0.26,
+  blazeFrom: 0.2,
+  blazeGlow: 0.85,
+  blazeWidth: 0.16,
+  blazeWobble: 0.1,
+  blazeFill: 0.06,
 } as const;
 
 function round(radius: number): GroundLightForm {
@@ -221,6 +227,18 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
     },
     blaze(x: number, z: number, radius: number, color: Color): void {
       const turn: number = Math.random() * Math.PI * 2;
+      const wheel: GroundLight = createGroundLight(color, round(radius), { fill: CUES.blazeFill, band: 1, width: radius * CUES.blazeWidth, wobble: radius * CUES.blazeWobble });
+      wheel.mesh.position.set(x, floorUp(x, CUES.shadeHeight + 0.03, z), z);
+      kit.add(
+        wheel.mesh,
+        CUES.blazeTime,
+        (t: number): void => {
+          const opened: number = 1 - (1 - t) * (1 - t);
+          wheel.front(CUES.blazeFrom + (1 - CUES.blazeFrom) * opened);
+          wheel.pose(CUES.blazeGlow * (1 - t * t) * Math.min(1, t * 10), t * CUES.blazeTime);
+        },
+        null,
+      );
       for (let index: number = 0; index < CUES.blazeSparks; index += 1) {
         const angle: number = turn + (index / CUES.blazeSparks) * Math.PI * 2;
         const reach: number = radius * (0.6 + Math.random() * 0.4);

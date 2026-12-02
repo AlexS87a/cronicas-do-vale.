@@ -1,6 +1,6 @@
-import type { Color, IUniform } from 'three';
+import type { IUniform } from 'three';
 import type { BoxGeometry } from 'three';
-import { BackSide, CustomBlending, Mesh, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three';
+import { BackSide, Color, CustomBlending, Mesh, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import type { GroundDecalUniforms } from './ground-decal.ts';
@@ -72,6 +72,7 @@ export interface GroundLight {
   readonly mesh: Mesh<BoxGeometry, ShaderMaterial>;
   show(strength: number): void;
   front(share: number): void;
+  tint(color: Color): void;
   step(dt: number, time: number): void;
   setNow(strength: number): void;
   pose(strength: number, time: number): void;
@@ -238,6 +239,10 @@ export function createGroundLight(color: Color, form: GroundLightForm, look: Gro
     },
     front(share: number): void {
       setUniform(material, 'uFront', share);
+    },
+    tint(next: Color): void {
+      const uniform: IUniform<unknown> | undefined = material.uniforms['uColor'];
+      if (uniform !== undefined && uniform.value instanceof Color) uniform.value.copy(next);
     },
     step(dt: number, time: number): void {
       stepSpring(level, dt);

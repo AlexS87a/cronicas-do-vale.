@@ -35,11 +35,14 @@ export const SPIN_VIEW = {
   moteHeight: 0.5,
   liftOrder: 0.02,
   bladeOffset: 0,
+  footWhiten: 0.6,
+  wakeMist: 0.5,
 } as const;
 
 const STEEL: Color = new Color(0xd6ecff);
 const GALE: Color = new Color(0xf4fbff);
 const MIST: Color = new Color(0xdfe8f0);
+const WHITE: Color = new Color(0xffffff);
 
 interface Wake {
   readonly light: GroundLight;
@@ -77,6 +80,17 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
     light.mesh.visible = false;
     scene.add(light.mesh);
   }
+  const moteColor: Color = MIST.clone();
+  let tinted: string = '';
+  const paint = (hex: string): void => {
+    tinted = hex;
+    const color: Color = new Color(hex);
+    arc.tint(color);
+    trail.tint(color);
+    foot.tint(color.clone().lerp(WHITE, SPIN_VIEW.footWhiten));
+    moteColor.copy(color).lerp(MIST, SPIN_VIEW.wakeMist);
+    for (const wake of wakes) wake.light.tint(moteColor);
+  };
   let next: number = 0;
   let spun: number = 0;
   let lastTurned: number | null = null;
@@ -97,7 +111,7 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
     if (particles === null) return;
     const count: number = Math.round(SPIN_VIEW.moteCount * strength);
     if (count <= 0) return;
-    particles.burst({ x: drop.from.x, y: SPIN_VIEW.moteHeight, z: drop.from.z, count, color: MIST, speed: { min: 0.6, max: 2.2 }, lift: { min: 0.4, max: 1.6 }, life: { min: 0.35, max: 0.7 }, size: { min: SPIN_VIEW.moteSize * 0.5, max: SPIN_VIEW.moteSize }, gravity: -0.6, drag: 2.4, dirX: drop.from.x - drop.to.x, dirZ: drop.from.z - drop.to.z, spread: 1.6, jitter: 0.6 });
+    particles.burst({ x: drop.from.x, y: SPIN_VIEW.moteHeight, z: drop.from.z, count, color: moteColor, speed: { min: 0.6, max: 2.2 }, lift: { min: 0.4, max: 1.6 }, life: { min: 0.35, max: 0.7 }, size: { min: SPIN_VIEW.moteSize * 0.5, max: SPIN_VIEW.moteSize }, gravity: -0.6, drag: 2.4, dirX: drop.from.x - drop.to.x, dirZ: drop.from.z - drop.to.z, spread: 1.6, jitter: 0.6 });
   };
 
   return {
@@ -108,6 +122,8 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
       const steady: number = Math.min(1, Math.max(0, motion.steady.value));
       const reach: number = Math.max(0.5, motion.reach.value);
       const spinning: boolean = motion.animation !== null;
+      const hex: string | null = player.action?.skill.vfx.color ?? null;
+      if (spinning && hex !== null && hex !== tinted) paint(hex);
       spun = spinning ? spun + turnStep(style, lastTurned === null ? 0 : lapDelta(lastTurned, motion.angle), share) : 0;
       lastTurned = spinning ? motion.angle : null;
       const turn: number = shownTurn(style, spun);
