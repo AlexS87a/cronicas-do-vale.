@@ -89,6 +89,7 @@ export interface TravelPress {
   readonly type: 'travel';
   readonly max: number;
   readonly move: number;
+  readonly land: string | null;
   readonly hint: string | null;
 }
 

@@ -461,13 +461,23 @@ export function stepPivot(world: World, actor: Actor, dt: number): void {
   if (blockedReason(actor, pivot.skill) === null) startSkill(world, actor, pivot.skill, direction, pivot.slot);
 }
 
+export function endTravel(world: World, actor: Actor, action: ActionState): void {
+  if (actor.action === action) actor.action = null;
+  const press: PressDef | null = action.skill.press;
+  if (press?.type !== 'travel' || press.land === null || !actor.alive) return;
+  const landing: SkillDef | undefined = world.content.skills.get(press.land);
+  if (landing === undefined) return;
+  resolveImpact(world, actor, action, leftBehind(world, actor.id, action.skill, landing));
+}
+
 export function stepAction(world: World, actor: Actor, dt: number): void {
   const action = actor.action;
   if (action === null) return;
   if (action.skill.press?.type === 'travel') {
     action.elapsed += dt;
     action.timeLeft -= dt;
-    if (action.timeLeft <= 0 || !isHeld(actor, action)) actor.action = null;
+    if (action.timeLeft <= 0) endTravel(world, actor, action);
+    else if (!isHeld(actor, action)) actor.action = null;
     return;
   }
   const passing: boolean = passesThrough(actor);

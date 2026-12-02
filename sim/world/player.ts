@@ -22,7 +22,7 @@ import { advanceDialogue, closeDialogue, DIALOGUE, replayDialogue, talkable } fr
 import { pickUp, yoursToTake } from './finds.ts';
 import { useFlask } from './flasks.ts';
 import { stepKnock, stepTimers } from './movement.ts';
-import { blockedReason, isHeld, startSkill, steerAction, stepAction, stepPivot } from './skills.ts';
+import { blockedReason, endTravel, isHeld, startSkill, steerAction, stepAction, stepPivot } from './skills.ts';
 import { aimGlide, glide, glidesWith, stepMomentum } from './momentum.ts';
 import type { ActionState, Actor, Command, GroundItem, MomentState, NoticeReason, NpcState, PlayerState, SkillCommand, World } from './types.ts';
 import { handlePurse } from './purse.ts';
@@ -310,7 +310,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       slotSkill(world, command.slot, command.skill);
       return;
     case 'hold':
-      if (!command.down && player.action?.slot === command.slot && player.action.skill.press?.type === 'travel') player.action = null;
+      if (!command.down && player.action?.slot === command.slot && player.action.skill.press?.type === 'travel') endTravel(world, player, player.action);
       player.held = command.down ? [...player.held.filter((slot: number): boolean => slot !== command.slot), command.slot] : player.held.filter((slot: number): boolean => slot !== command.slot);
       return;
     case 'steer':

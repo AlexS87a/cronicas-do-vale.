@@ -110,7 +110,7 @@ function press(value: unknown, where: string): PressDef | null {
   if (value === undefined || value === null) return null;
   const source: Fields = fields(value, where);
   const type: PressDef['type'] = choice(source, 'type', ['charge', 'channel', 'travel'] as const, where);
-  if (type === 'travel') return { type, max: positive(source, 'max', where), move: positive(source, 'move', where), hint: pressHint(source, where) };
+  if (type === 'travel') return { type, max: positive(source, 'max', where), move: positive(source, 'move', where), land: source['land'] === undefined ? null : text(source, 'land', where), hint: pressHint(source, where) };
   if (type === 'channel') {
     const interval: number = positive(source, 'interval', where);
     if (interval < SHAPE_LIMITS.shortestInterval) throw new ContentError(`${where}.interval`, `expected at least ${SHAPE_LIMITS.shortestInterval} seconds`);
@@ -203,6 +203,11 @@ export function shapeProblems(content: Content): string[] {
     if (used.press?.type === 'channel') need(used.combo === null && used.leap === null, `skill ${used.id} is channelled, so it cannot combo or leap`);
     if (used.momentum !== null) need(used.press?.type === 'channel', `skill ${used.id} builds momentum, so it must be channelled`);
     if (used.spend !== null) need(used.momentum === null && used.press === null, `skill ${used.id} spends momentum, so it can neither build it nor be held`);
+    if (used.press?.type === 'travel' && used.press.land !== null) {
+      const landing: SkillDef | undefined = content.skills.get(used.press.land);
+      need(landing !== undefined, `skill ${used.id} lands with unknown skill ${used.press.land}`);
+      if (landing !== undefined) need((landing.delivery.type === 'nova' || landing.delivery.type === 'arc') && landing.press === null && landing.leap === null, `skill ${used.id} lands with ${landing.id}, which must be a nova or an arc that is neither held nor leaps`);
+    }
     if (used.brand === null) continue;
     const burst: SkillDef | undefined = content.skills.get(used.brand.burst);
     need(burst !== undefined, `skill ${used.id} brands with unknown burst skill ${used.brand.burst}`);
