@@ -65,6 +65,7 @@ export interface Live {
   canTrade(): boolean;
   trade(frame: string): boolean;
   canParty(): boolean;
+  canFind(): boolean;
   canInviteWayfarer?(): boolean | null;
   party(frame: string): boolean;
   canCopy(): boolean;
@@ -120,6 +121,7 @@ export function createLive(options: LiveOptions): Live {
   let trading: boolean = false;
   let wayfarer: boolean = false;
   let partying: boolean = false;
+  let finding: boolean = false;
   let copying: boolean = false;
   let elsewhere: boolean = false;
 
@@ -153,6 +155,7 @@ export function createLive(options: LiveOptions): Live {
     welcomed = false;
     trading = false;
     partying = false;
+    finding = false;
     copying = false;
     entered = false;
     present = false;
@@ -179,6 +182,7 @@ export function createLive(options: LiveOptions): Live {
         welcomed = true;
         trading = frame.trade;
         partying = frame.party;
+        finding = frame.finder;
         wayfarer = frame.wayfarer === true;
         copying = frame.copy;
         if (frame.claimed) options.play?.claimed();
@@ -373,6 +377,7 @@ export function createLive(options: LiveOptions): Live {
     },
     canInviteWayfarer: (): boolean | null => welcomed ? partying && wayfarer : null,
     canParty: (): boolean => welcomed && partying,
+    canFind: (): boolean => welcomed && partying && finding,
     party(frame: string): boolean {
       if (!welcomed || !partying) return false;
       return send(frame);

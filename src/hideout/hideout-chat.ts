@@ -32,6 +32,7 @@ export interface HideoutChat {
   refreshFriends(): void;
   mutesChanged(): void;
   notice(text: string): void;
+  readonly partiesSlot: HTMLElement;
 }
 
 function signal(): AbortSignal {
@@ -229,5 +230,6 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       view.render(state);
     },
     notice: note,
+    partiesSlot: view.partiesSlot,
   };
 }

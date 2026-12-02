@@ -306,6 +306,7 @@ function partyReceive(state: ChatState, frame: PartyFrame): ChatState {
     case 'party_wayfarer_pose':
     case 'party_note':
     case 'party_refused':
+    case 'party_found':
       return state;
   }
   return state;
