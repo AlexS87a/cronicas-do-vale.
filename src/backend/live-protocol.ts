@@ -340,8 +340,9 @@ export function enterFrame(place: Place): string {
   return JSON.stringify({ type: 'enter', zone: LIVE_ZONE, x: rounded(place.x), z: rounded(place.z), facing: rounded(place.facing), ...actFields(place.act) });
 }
 
-export function moveFrame(place: Place): string {
-  return JSON.stringify({ type: 'move', x: rounded(place.x), z: rounded(place.z), facing: rounded(place.facing), ...actFields(place.act) });
+export function moveFrame(place: Place, sentAt?: number): string {
+  const sent: { readonly t?: number } = sentAt !== undefined && Number.isFinite(sentAt) && sentAt >= 0 ? { t: Math.round(sentAt) } : {};
+  return JSON.stringify({ type: 'move', x: rounded(place.x), z: rounded(place.z), facing: rounded(place.facing), ...actFields(place.act), ...sent });
 }
 
 export function nextAct(previous: LiveAct | undefined, id: string | null | undefined, at: number | undefined, now: number): LiveAct | undefined {

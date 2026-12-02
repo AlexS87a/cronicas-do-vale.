@@ -135,12 +135,12 @@ void test('moves go out at most every 100 ms and only when the place changed', (
   assert.equal(socket.sent.length, before);
   h.clock.now += LIVE.moveEveryMs / 2;
   h.live.update({ ...HIDEOUT, x: 20.5 });
-  assert.deepEqual(socket.sent[before], { type: 'move', x: 20.5, z: 18, facing: 0 });
+  assert.deepEqual(socket.sent[before], { type: 'move', x: 20.5, z: 18, facing: 0, t: h.clock.now });
   h.clock.now += LIVE.moveEveryMs * 3;
   h.live.update({ ...HIDEOUT, x: 20.5 });
   assert.equal(socket.sent.length, before + 1);
   h.live.update({ ...HIDEOUT, x: 20.5, facing: 1 });
-  assert.deepEqual(socket.sent[before + 1], { type: 'move', x: 20.5, z: 18, facing: 1 });
+  assert.deepEqual(socket.sent[before + 1], { type: 'move', x: 20.5, z: 18, facing: 1, t: h.clock.now });
 });
 
 void test('leaving the Hideout says leave, closes the socket and lets the others go', (): void => {

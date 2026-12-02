@@ -53,19 +53,19 @@ function next(state: Sent, stand: Stand): unknown {
 void test('a body that starts a gesture standing still sends it at once, stamped with when it started', (): void => {
   const state: Sent = entered();
   const at: number = state.clock.now + LIVE.moveEveryMs;
-  assert.deepEqual(next(state, { ...HIDEOUT, act: 'nod' }), { type: 'move', x: 20, z: 18, facing: 0, act: 'nod', actAt: at });
+  assert.deepEqual(next(state, { ...HIDEOUT, act: 'nod' }), { type: 'move', x: 20, z: 18, facing: 0, act: 'nod', actAt: at, t: at });
   assert.equal(next(state, { ...HIDEOUT, act: 'nod' }), null);
-  assert.deepEqual(next(state, { ...HIDEOUT, act: null }), { type: 'move', x: 20, z: 18, facing: 0 });
+  assert.deepEqual(next(state, { ...HIDEOUT, act: null }), { type: 'move', x: 20, z: 18, facing: 0, t: state.clock.now });
 });
 
 void test('a held act keeps its first stamp while it lasts, and a caller stamp starts the same gesture again', (): void => {
   const state: Sent = entered();
   const first: unknown = next(state, { ...HIDEOUT, act: 'talk' });
-  assert.deepEqual(first, { type: 'move', x: 20, z: 18, facing: 0, act: 'talk', actAt: state.clock.now });
+  assert.deepEqual(first, { type: 'move', x: 20, z: 18, facing: 0, act: 'talk', actAt: state.clock.now, t: state.clock.now });
   const stamp: number = state.clock.now;
-  assert.deepEqual(next(state, { ...HIDEOUT, x: 21, act: 'talk' }), { type: 'move', x: 21, z: 18, facing: 0, act: 'talk', actAt: stamp });
-  assert.deepEqual(next(state, { ...HIDEOUT, x: 21, act: 'nod', actAt: 7 }), { type: 'move', x: 21, z: 18, facing: 0, act: 'nod', actAt: 7 });
-  assert.deepEqual(next(state, { ...HIDEOUT, x: 21, act: 'nod', actAt: 8 }), { type: 'move', x: 21, z: 18, facing: 0, act: 'nod', actAt: 8 });
+  assert.deepEqual(next(state, { ...HIDEOUT, x: 21, act: 'talk' }), { type: 'move', x: 21, z: 18, facing: 0, act: 'talk', actAt: stamp, t: state.clock.now });
+  assert.deepEqual(next(state, { ...HIDEOUT, x: 21, act: 'nod', actAt: 7 }), { type: 'move', x: 21, z: 18, facing: 0, act: 'nod', actAt: 7, t: state.clock.now });
+  assert.deepEqual(next(state, { ...HIDEOUT, x: 21, act: 'nod', actAt: 8 }), { type: 'move', x: 21, z: 18, facing: 0, act: 'nod', actAt: 8, t: state.clock.now });
 });
 
 void test('an act nobody knows is never sent', (): void => {

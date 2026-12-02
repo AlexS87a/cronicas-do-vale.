@@ -336,7 +336,7 @@ export function createLive(options: LiveOptions): Live {
       return;
     }
     if (now - sentAt < LIVE.moveEveryMs || (sent !== null && !moved(sent, here))) return;
-    send(moveFrame(here));
+    send(moveFrame(here, now));
     sent = here;
     sentAt = now;
   };
