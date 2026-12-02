@@ -478,6 +478,14 @@ Rebuild with each asset's 1k glTF download (`https://api.polyhaven.com/files/<as
 /Applications/Blender.app/Contents/MacOS/Blender -b --python blender/import_polyhaven.py -- blender/polyhaven.json <downloads> public/models/props
 ```
 
+For the shipped deadwood meshes, start with the copies in commit `320f7eb` and run one simplification pass per file before recompressing. The fallen tree, dead log, and stump go from 8,549 to 5,331 triangles together. The dead log uses the shared bark surface through `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.006 public/models/props/dead_tree_a.glb public/models/props/dead_log.glb
+node tools/simplify-models.ts 0.55 0.01 public/models/props/stump.glb
+node tools/compress-models.ts public/models/props/dead_tree_a.glb public/models/props/dead_log.glb public/models/props/stump.glb
+```
+
 ## Surface textures
 
 Ground, wall, wood, metal and cloth textures from polyhaven.com, all CC0. Each is the 1k JPEG download resized with `cwebp`: colour and normal map at 1024 pixels for ground and walls and 512 for the rest, and the occlusion, roughness and metalness map at 512. `data/surfaces.json` turns them into surfaces with a tile size and a tint.
