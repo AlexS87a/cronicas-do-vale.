@@ -6,11 +6,23 @@ Free, in your browser, on a computer or a phone. Nothing to install and no accou
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
-Also on [CrazyGames](https://www.crazygames.com/game/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [itch.io](https://marginsystems.itch.io/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) and [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Those carry the offline build: the whole game for one player, without sound and without the shared Hideout, chat, trading, the auction house or the ladder. For those, play on [theloststorm.com](https://theloststorm.com).
+Also on [CrazyGames](https://www.crazygames.com/game/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [itch.io](https://marginsystems.itch.io/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) and [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Those carry the offline build: the whole solo campaign without sound or the shared world. For voiced dialogue, sound, live co-op, trading, the auction house and the ladder, play on [theloststorm.com](https://theloststorm.com).
 
-The Lost Storm is an isometric action RPG. You wake in a white mist with a worn journal lying nearby, and walk out into a hall under a night storm, where lightning leaves pockets of somewhere else on the black rock and what is inside them turns on you. Fight, find loot, level up, and shape your character on a skill tree of 125 places. You fight alone; the Hideout, the chat, trading and the auction house are shared with everyone else who is playing. The game is in alpha and changes daily.
+The Lost Storm is a 3D isometric action RPG built directly on Three.js, TypeScript and Vite — with no game engine on top, and all client code in this repository under the MIT licence.
 
-It is built with Three.js, TypeScript and Vite, with no game engine on top, and all of it is in this repository.
+### What is in the game
+
+- **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60 — from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III.
+- **1,276-place Skill Tree** across five paths and twelve specialties, with nodes that reshape skills (such as Cleave turning into a momentum-scaling Firewheel or Millwheel, drawing Firewalls to detonate with Flashover, or flying as an Ember Swift).
+- **Shareable builds:** copy a `?build=` link or save a 1200×630 PNG build card straight from the Skill Tree or Character Sheet. Opening someone else's build link overlays their target nodes onto your own Skill Tree as a progress guide.
+- **Live co-op & shared Hideout** (on [theloststorm.com](https://theloststorm.com)): party up via one-click `?join=` invite links, fight together inside server-stepped party copies of zones, chat, trade, use the auction house and climb the live ladder.
+- **Desktop and phone:** mouse/keyboard with rebindable controls, plus a dedicated touch layout and lighter mobile quality tier.
+
+### Architecture highlights
+
+- **Deterministic simulation (`sim/`)** written in plain TypeScript with zero Three.js or DOM imports, so the exact same combat, pathfinding, loot and progression rules run in the browser, in Node tests, in worker-thread balance simulations (`tools/simulate.ts`), and on the server for live party copies (`sim/copy/`).
+- **Custom WebGL effects (`src/render/`)** using pooled ground-light decal shaders (`light-pool.ts`, `ground-decal.ts`), forked-lightning strand geometry (`lightning.ts`, `strands.ts`), camera-to-hero prop cutaways (`prop-cutaway.ts`), and interleaved Web Audio sound warming (`src/audio/warm.ts`).
+- **Formal & automated verification:** a TLA+ specification for the HUD overlay state machine (`spec/Overlays.tla`), a multi-build endgame balance band test (`tools/endgame-band.test.ts`), a hidden-geometry sweep (`tools/hidden-sweep-cli.ts`), and a headless Chrome body-walk test (`tools/walk-bodies.ts`).
 
 ![The title screen](docs/images/title.webp)
 
@@ -50,13 +62,13 @@ These are the default bindings (`src/settings/bindings.ts` and `skillBar` in `da
 | Mouse wheel | Zoom; over the minimap, minimap zoom |
 | Left mouse, Space or Enter in a conversation | Next line |
 | Enter | Type in the chat (only with a server) |
-| Escape | Close panels, leave a conversation; with nothing to close, open the menu (Back to the game, Settings, Feedback, Back to lobby). The world keeps going while it is open |
+| Escape | Close panels, leave a conversation; with nothing to close, open the menu (Back to the game, Invite a friend when connected, Settings, Feedback, Back to lobby). The world keeps going while it is open |
 
 In the bag, left mouse wears an item and right mouse drops it. Click the Warden Trader or the stash chest in the Hideout to open the stall or your stash beside the bag: at the stall, left mouse on its goods buys one (or buys back one you sold) and right mouse on a bag item offers it for sale; with the stash open, a bag item goes into the stash and a stash item comes back. Walk away or press Escape to close. Shift-click or right-click several bag items at the trader (hold each item on touch), then sell the selection for the displayed gold total. In Settings → Loot, pick a rarity preset or choose slots for each rarity. Slot matches have a diamond beside their ground name. The Warden Porter in the Hideout charges 100 gold for one real-time hour and collects matching equipment in a personal 24-slot satchel. Speak to the porter to take items, including after the hire ends. Settings also has Graphics (quality preset, FPS), Sound and Controls, where every keyboard action can be rebound; the left mouse button, Shift and Enter are fixed.
 
 Progress saves to `localStorage` on its own, including the zone you are in and where you last arrived or touched a checkpoint; dying returns you there.
 
-The game is in alpha. In now: the In-Between, where you wake; the Hall of Time; the Hideout off the Hall, with its fire, a trader, an auctioneer, a stash and a waypoint; and the Last Gate, a boss lair that opens at level 8. Two heroes to choose from, a skill tree, loot with affixes, and levels.
+The game is actively developed and playable through all three acts (up to level 60): the In-Between and Hall of Time, the Hideout (with its fire, trader, appraiser, auctioneer, shared stash, porter and waypoint), the Last Gate and Ledger, Act II through the Mended Ways, Stilled Reach and Storm Rim, and Act III's shuttered crossing. Two heroes to choose from, 176 skills, 1,276 skill-tree places, 134 item bases with rolled affixes, and Legendary drops.
 
 ## Cloud save and the shared world (optional)
 
@@ -81,7 +93,7 @@ If the server offers it, the title screen signs in with a code sent by email, or
 
 With a server the title screen also shows the ladder beside the title: the top ten characters (rank, name, level, a dot for players online now), how many are online, the latest level-ups, and the player's own line. A player without a chosen name is asked for one there; until then the server gives a generated two-word name. In game, L opens the same ladder with the player's row pinned, and a short note appears when the player passes someone. The ladder refreshes every 30 seconds on the title screen, every minute in game and when the tab regains focus; it never stops the game when the server is away. Its protocol types are in `src/backend/api.ts` with the others, and its readers in `src/backend/lobby-api.ts`. To show the compact ladder on another page, call `mountCompactLeaderboard(root)` from `src/lobby/compact.ts`.
 
-With a server the game is also shared. Standing in the Hideout shows the other players there; the chat (General for everyone online, whispers with `/w <name>`) stays open in every zone; another player's menu offers a message, a trade, a friend request, mute, block and report; and the Warden Auctioneer in the Hideout lists items for everyone. All of it goes through one connection in `src/backend/live.ts`, whose frames are read by `src/backend/live-protocol.ts`. Other players are scenery to the renderer: `sim/` never hears of them.
+With a server the game is also shared. Standing in the Hideout shows the other players there; the chat (General for everyone online, party chat, whispers with `/w <name>`) stays open in every zone; another player's menu offers a message, a party invite, a trade, a friend request, mute, block and report; and the Warden Auctioneer in the Hideout lists items for everyone. Parties of up to four can invite friends with a one-click `?join=<hero>` link (from the Pause menu or Party frame) and enter a server-stepped copy of a zone together (`sim/copy/`, `src/copy/`), where each member keeps their own quests, flags, waypoints and map. All live traffic goes through one WebSocket connection in `src/backend/live.ts`, whose frames are read by `src/backend/live-protocol.ts`.
 
 The title screen shows "Cloud save on" or "Offline". Without the variable it always says "Offline". The requests the client makes, and the answers it accepts, are the types in `src/backend/api.ts`.
 
@@ -193,7 +205,9 @@ The overlay state machine (which panel, screen or card may be up, in what order,
 | `src/minimap/` | The minimap and the Tab overlay map: the zone's explored layout from the nav grid, turned to the camera, with markers for the hero, monsters, people, exits, the waypoint, loot and the current quest. Exploration itself is world state in `sim/world/exploration.ts` |
 | `src/lobby/` | The title screen's lobby: the characters strip, choosing a hero and a name, the ladder board and its compact form |
 | `src/opening/` | The wake in the In-Between: the worn journal and its reader, and the name spoken back |
-| `src/hideout/` | The shared Hideout and the chat: other players, the player menu (message, trade, friend, mute, block, report), friends and the chat's slash commands |
+| `src/hideout/` | The shared Hideout and the chat: other players, the player menu (message, party invite, trade, friend, mute, block, report), friends and the chat's slash commands |
+| `src/party/`, `src/copy/`, `sim/copy/` | Live co-op parties, one-click `?join=` invite links and server-stepped party copies |
+| `src/hud/build-share.ts`, `src/hud/build-card.ts` | Stable-ID `?build=` link codec, Skill Tree build-guide overlay and 1200×630 PNG build-card renderer |
 | `src/auction/`, `src/player-trade/` | The auction house and trading between two players: the flows and models behind their HUD panels |
 | `src/backend/` | The only code that loads or saves progress: the local and the remote save, signing in, the live connection, and the protocol types (`api.ts`, `live-protocol.ts`) |
 | `src/settings/` | Settings and the key bindings |
