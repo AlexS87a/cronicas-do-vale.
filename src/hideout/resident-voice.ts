@@ -1,12 +1,14 @@
 import type { FetchFn } from '../backend/api.ts';
 import type { LiveEvent } from '../backend/live.ts';
 import type { ChatLine } from '../backend/live-protocol.ts';
+import type { SpeechHeard } from '../audio/speech-mix.ts';
 
 export const RESIDENT_VOICE = {
   path: '/v1/voice/line',
-  requestMs: 8000,
+  requestMs: 10000,
+  tries: 2,
   maxBytes: 524288,
-  waiting: 2,
+  waiting: 3,
 } as const;
 
 export interface Ground {
@@ -18,7 +20,8 @@ export interface ResidentVoiceOptions {
   readonly serverUrl: string;
   readonly fetch: FetchFn;
   readonly standsAt: (line: ChatLine) => Ground | null;
-  readonly speak: (audio: ArrayBuffer, at: Ground) => Promise<void>;
+  readonly selfName: () => string | null;
+  readonly speak: (audio: ArrayBuffer, heard: SpeechHeard) => Promise<void>;
   readonly heard?: (line: ChatLine, phase: VoicePhase) => void;
 }
 
@@ -31,6 +34,7 @@ export interface ResidentVoice {
 export interface VoicedLine {
   readonly line: ChatLine;
   readonly voice: string;
+  readonly meant: boolean;
 }
 
 export function spokenLine(event: LiveEvent): ChatLine | null {
@@ -39,41 +43,74 @@ export function spokenLine(event: LiveEvent): ChatLine | null {
   return null;
 }
 
-export function lineToVoice(event: LiveEvent, standsAt: (line: ChatLine) => Ground | null): VoicedLine | null {
+function sameName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+export function meantFor(event: LiveEvent, self: string | null): boolean {
+  if (event.type === 'whisper') return event.dir === 'from';
+  if (event.type !== 'said' || self === null || event.line.to === undefined) return false;
+  return sameName(event.line.to, self);
+}
+
+export function hearingOf(voiced: VoicedLine, at: Ground | null): SpeechHeard | null {
+  if (at !== null) return { kind: 'there', at, meant: voiced.meant };
+  return voiced.meant ? { kind: 'afar' } : null;
+}
+
+export function lineToVoice(event: LiveEvent, standsAt: (line: ChatLine) => Ground | null, self: string | null = null): VoicedLine | null {
   const line: ChatLine | null = spokenLine(event);
   if (line === null || line.resident !== true || line.voice === undefined || line.own === true) return null;
-  return standsAt(line) === null ? null : { line, voice: line.voice };
+  const voiced: VoicedLine = { line, voice: line.voice, meant: meantFor(event, self) };
+  return hearingOf(voiced, standsAt(line)) === null ? null : voiced;
 }
 
 export function voiceUrl(serverUrl: string, voice: string): string {
   return `${serverUrl}${RESIDENT_VOICE.path}/${voice}`;
 }
 
-async function fetchClip(options: ResidentVoiceOptions, voice: string): Promise<ArrayBuffer | null> {
+type Fetched = { readonly kind: 'clip'; readonly audio: ArrayBuffer } | { readonly kind: 'missing' } | { readonly kind: 'retry' };
+
+async function fetchOnce(options: ResidentVoiceOptions, voice: string): Promise<Fetched> {
   try {
     const response: Response = await options.fetch(voiceUrl(options.serverUrl, voice), { method: 'GET', signal: AbortSignal.timeout(RESIDENT_VOICE.requestMs) });
-    if (!response.ok) return null;
+    if (!response.ok) return response.status >= 500 ? { kind: 'retry' } : { kind: 'missing' };
     const audio: ArrayBuffer = await response.arrayBuffer();
-    return audio.byteLength === 0 || audio.byteLength > RESIDENT_VOICE.maxBytes ? null : audio;
+    if (audio.byteLength === 0) return { kind: 'retry' };
+    return audio.byteLength > RESIDENT_VOICE.maxBytes ? { kind: 'missing' } : { kind: 'clip', audio };
   } catch {
-    return null;
+    return { kind: 'retry' };
   }
+}
+
+async function fetchClip(options: ResidentVoiceOptions, voice: string, tried: number = 1): Promise<ArrayBuffer | null> {
+  const fetched: Fetched = await fetchOnce(options, voice);
+  switch (fetched.kind) {
+    case 'clip':
+      return fetched.audio;
+    case 'missing':
+      return null;
+    case 'retry':
+      return tried >= RESIDENT_VOICE.tries ? null : fetchClip(options, voice, tried + 1);
+  }
+  return null;
 }
 
 export function createResidentVoice(options: ResidentVoiceOptions): ResidentVoice {
   let queued: number = 0;
   let chain: Promise<void> = Promise.resolve();
+  let ownName: string | null = null;
 
   const play = async (voiced: VoicedLine, clip: Promise<ArrayBuffer | null>): Promise<void> => {
     const audio: ArrayBuffer | null = await clip;
-    const at: Ground | null = options.standsAt(voiced.line);
-    if (audio === null || at === null) {
+    const heard: SpeechHeard | null = hearingOf(voiced, options.standsAt(voiced.line));
+    if (audio === null || heard === null) {
       options.heard?.(voiced.line, 'failed');
       return;
     }
     options.heard?.(voiced.line, 'started');
     try {
-      await options.speak(audio, at);
+      await options.speak(audio, heard);
     } finally {
       options.heard?.(voiced.line, 'ended');
     }
@@ -81,7 +118,9 @@ export function createResidentVoice(options: ResidentVoiceOptions): ResidentVoic
 
   return {
     handle(event: LiveEvent): void {
-      const voiced: VoicedLine | null = lineToVoice(event, options.standsAt);
+      const own: ChatLine | null = event.type === 'said' || event.type === 'whisper' ? event.line : null;
+      if (own !== null && own.own === true) ownName = own.name;
+      const voiced: VoicedLine | null = lineToVoice(event, options.standsAt, ownName ?? options.selfName());
       if (voiced === null) return;
       if (queued >= RESIDENT_VOICE.waiting) {
         options.heard?.(voiced.line, 'failed');

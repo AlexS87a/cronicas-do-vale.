@@ -46,6 +46,7 @@ import type { MapCharacter } from '../minimap/marks.ts';
 import type { WorldTag } from '../render/world-tag.ts';
 import type { Mutes } from './mute.ts';
 import { createMutes } from './mute.ts';
+import type { SpeechHeard } from '../audio/speech-mix.ts';
 import type { Ground, ResidentVoice, VoicePhase } from './resident-voice.ts';
 import { createResidentVoice } from './resident-voice.ts';
 import type { OtherHead } from '../render/others.ts';
@@ -73,7 +74,7 @@ export interface HideoutParts {
   readonly copySave: () => Promise<boolean>;
   readonly reload: () => void;
   readonly openProfile: ((name: string) => void) | null;
-  readonly speak: (audio: ArrayBuffer, at: Ground) => Promise<void>;
+  readonly speak: (audio: ArrayBuffer, heard: SpeechHeard) => Promise<void>;
   readonly headRiseOf: (actorId: number, dt: number) => number;
 }
 
@@ -187,7 +188,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         return;
     }
   };
-  const voice: ResidentVoice = createResidentVoice({ serverUrl: server.url, fetch: server.fetch, standsAt, speak: parts.speak, heard: heardVoice });
+  const voice: ResidentVoice = createResidentVoice({ serverUrl: server.url, fetch: server.fetch, standsAt, selfName: (): string | null => readHeroName(heroStore), speak: parts.speak, heard: heardVoice });
   server.live.subscribe((event: LiveEvent): void => {
     trip.hear(event);
     others.handle(event);

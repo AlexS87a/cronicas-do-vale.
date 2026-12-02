@@ -19,6 +19,7 @@ function voiceWith(heard: string[], options: Partial<ResidentVoiceOptions>): Ret
     serverUrl: 'https://example.test',
     fetch: (): Promise<Response> => Promise.resolve(new Response(new Uint8Array([1]))),
     standsAt: (): Ground | null => HERE,
+    selfName: (): string | null => null,
     speak: (): Promise<void> => Promise.resolve(),
     heard: (line: ChatLine, phase: VoicePhase): void => {
       heard.push(`${String(line.id)}:${phase}`);
