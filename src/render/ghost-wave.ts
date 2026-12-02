@@ -101,11 +101,13 @@ export interface GhostWaveKit {
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
 }
 
+export type WhereIs = (owner: number) => Vec2 | null;
+
 export interface GhostWaves {
-  launch(id: number, from: Vec2, direction: Vec2, look: VfxWave, color: Color, speed: number, range: number, water: WaveWater | null): void;
+  launch(id: number, owner: number, from: Vec2, direction: Vec2, look: VfxWave, color: Color, speed: number, range: number, water: WaveWater | null): void;
   carry(id: number, pos: Vec2): void;
   end(id: number, pos: Vec2): void;
-  update(dt: number): void;
+  update(dt: number, whereIs: WhereIs): void;
   clear(): void;
 }
 
@@ -114,8 +116,21 @@ interface Front {
   readonly shade: GroundLight;
 }
 
+interface Echo {
+  readonly group: Group;
+  readonly front: Front;
+  from: Vec2 | null;
+}
+
+export function echoOrigin(echo: Vec2 | null, ripple: VfxRipple, age: number, caster: Vec2): Vec2 | null {
+  if (echo !== null) return echo;
+  if (age < ripple.delay) return null;
+  return { x: caster.x, z: caster.z };
+}
+
 interface Wave {
   readonly group: Group;
+  readonly owner: number;
   readonly from: Vec2;
   readonly direction: Vec2;
   readonly look: VfxWave;
@@ -123,8 +138,9 @@ interface Wave {
   readonly haze: Color;
   readonly speed: number;
   readonly main: Front;
-  readonly ripples: readonly Front[];
+  readonly ripples: readonly Echo[];
   readonly water: WaveWater | null;
+  caster: Vec2;
   range: number;
   front: number;
   age: number;
@@ -167,7 +183,7 @@ function disposeFront(front: Front): void {
 export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
   const waves: Map<number, Wave> = new Map<number, Wave>();
 
-  const mist = (wave: Wave, reach: number, strength: number, dt: number): void => {
+  const mist = (wave: Wave, from: Vec2, reach: number, strength: number, dt: number): void => {
     const lasts: number = mistLasts(wave.look, wave.age);
     if (lasts <= 0) return;
     wave.mistOwed += wave.look.mist * strength * dt;
@@ -177,8 +193,8 @@ export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
       emitted += 1;
       const across: number = (Math.random() * 2 - 1) * wave.look.halfWidth;
       const along: number = Math.max(0, reach - GHOST_WAVE.mistGap - Math.random() * GHOST_WAVE.mistBehind);
-      const x: number = wave.from.x + wave.direction.x * along + wave.direction.z * across;
-      const z: number = wave.from.z + wave.direction.z * along - wave.direction.x * across;
+      const x: number = from.x + wave.direction.x * along + wave.direction.z * across;
+      const z: number = from.z + wave.direction.z * along - wave.direction.x * across;
       kit.spray(x, GHOST_WAVE.mistHeight, z, wave.haze, 1, { dirX: wave.direction.x, dirZ: wave.direction.z, spread: 0.6, speed: { min: 0, max: wave.speed * GHOST_WAVE.mistDrift }, lift: { min: GHOST_WAVE.mistLiftMin, max: GHOST_WAVE.mistLiftMax }, life: { min: Math.min(GHOST_WAVE.mistLifeMin, lasts), max: lasts }, size: { min: GHOST_WAVE.mistSizeMin, max: GHOST_WAVE.mistSizeMax }, gravity: -0.2, drag: 3, jitter: 0.3 });
     }
     wave.mistOwed = Math.min(wave.mistOwed, 1);
@@ -201,21 +217,33 @@ export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
 
   const drop = (id: number, wave: Wave): void => {
     disposeFront(wave.main);
-    for (const ripple of wave.ripples) disposeFront(ripple);
+    for (const echo of wave.ripples) {
+      disposeFront(echo.front);
+      echo.group.removeFromParent();
+    }
     wave.group.removeFromParent();
     waves.delete(id);
   };
 
   return {
-    launch(id: number, from: Vec2, direction: Vec2, look: VfxWave, color: Color, speed: number, range: number, water: WaveWater | null): void {
+    launch(id: number, owner: number, from: Vec2, direction: Vec2, look: VfxWave, color: Color, speed: number, range: number, water: WaveWater | null): void {
+      const facing: number = facingOf(direction);
       const group: Group = new Group();
       group.position.set(from.x, floorUp(from.x, GHOST_WAVE.height, from.z), from.z);
-      group.rotation.y = facingOf(direction);
+      group.rotation.y = facing;
       const main: Front = frontOf(color, look);
-      const ripples: Front[] = look.ripples.map((): Front => frontOf(color, look));
-      for (const front of [main, ...ripples]) group.add(front.shade.mesh, front.light.mesh);
+      group.add(main.shade.mesh, main.light.mesh);
       kit.parent.add(group);
-      waves.set(id, { group, from: { x: from.x, z: from.z }, direction: { x: direction.x, z: direction.z }, look, color, haze: color.clone().multiplyScalar(GHOST_WAVE.mistTone), speed, main, ripples, water, range, front: 0, age: 0, ended: null, mistOwed: 0, dropsOwed: 0 });
+      const ripples: Echo[] = look.ripples.map((): Echo => {
+        const echoGroup: Group = new Group();
+        echoGroup.rotation.y = facing;
+        echoGroup.visible = false;
+        const front: Front = frontOf(color, look);
+        echoGroup.add(front.shade.mesh, front.light.mesh);
+        kit.parent.add(echoGroup);
+        return { group: echoGroup, front, from: null };
+      });
+      waves.set(id, { group, owner, from: { x: from.x, z: from.z }, direction: { x: direction.x, z: direction.z }, look, color, haze: color.clone().multiplyScalar(GHOST_WAVE.mistTone), speed, main, ripples, water, caster: { x: from.x, z: from.z }, range, front: 0, age: 0, ended: null, mistOwed: 0, dropsOwed: 0 });
       if (water !== null) kit.spray(from.x, GHOST_WAVE.crestHeight, from.z, water.foam, Math.round(GHOST_WAVE.launchDrops * (1 + GHOST_WAVE.launchGain * water.power)), { ...LAUNCH, dirX: direction.x, dirZ: direction.z });
     },
     carry(id: number, pos: Vec2): void {
@@ -230,23 +258,32 @@ export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
       wave.range = Math.max(wave.front, 0.001);
       wave.ended = wave.age;
     },
-    update(dt: number): void {
+    update(dt: number, whereIs: WhereIs): void {
       for (const [id, wave] of waves) {
         wave.age += dt;
+        const caster: Vec2 | null = whereIs(wave.owner);
+        if (caster !== null) wave.caster = { x: caster.x, z: caster.z };
         const share: number = Math.min(1, wave.front / Math.max(wave.range, 0.001));
         const fading: number = wave.ended === null ? 1 : Math.max(0, 1 - (wave.age - wave.ended) / GHOST_WAVE.settle);
         const strength: number = curveAt(wave.look.swell, share) * riseIn(wave.age) * fading * hushed(wave.look, wave.age);
         const glowing: number = poweredGlow(wave.water);
         placeFront(wave.main, wave.look, wave.front, strength, wave.age, true, glowing);
-        if (strength > 0) mist(wave, wave.front, strength, dt);
+        if (strength > 0) mist(wave, wave.from, wave.front, strength, dt);
         if (strength > 0 && wave.water !== null && wave.ended === null) crest(wave, wave.water, strength, dt);
         wave.look.ripples.forEach((ripple: VfxRipple, index: number): void => {
-          const front: Front | undefined = wave.ripples[index];
-          if (front === undefined) return;
+          const echo: Echo | undefined = wave.ripples[index];
+          if (echo === undefined) return;
+          const origin: Vec2 | null = echoOrigin(echo.from, ripple, wave.age, wave.caster);
+          if (origin === null) return;
+          if (echo.from === null) {
+            echo.from = origin;
+            echo.group.position.set(origin.x, floorUp(origin.x, GHOST_WAVE.height, origin.z), origin.z);
+            echo.group.visible = true;
+          }
           const level: number = rippleLevel(ripple, wave.age, wave.speed, wave.range) * hushed(wave.look, wave.age);
           const reach: number = Math.min(wave.range, Math.max(0, rippleReach(ripple, wave.age, wave.speed)));
-          placeFront(front, wave.look, reach, level, wave.age + index, true, glowing);
-          if (level > 0) mist(wave, reach, level, dt);
+          placeFront(echo.front, wave.look, reach, level, wave.age + index, true, glowing);
+          if (level > 0) mist(wave, origin, reach, level, dt);
         });
         if (finished(wave.look, wave.age, wave.speed, wave.range)) drop(id, wave);
       }

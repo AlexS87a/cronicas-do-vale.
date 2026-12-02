@@ -6,6 +6,7 @@ import type { Delivery, SkillDef } from '../../sim/content/types.ts';
 import type { SkillVfx, VfxGather } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { DEGREES_TO_RADIANS, facingOf } from '../../sim/math.ts';
+import { findActor } from '../../sim/world/combat.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { disposeObject, glow, neverCulled, programKeepers, rekey, showKeepers, slashMesh } from './effect-shapes.ts';
@@ -659,7 +660,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     update(dt: number, world: World): void {
       dashTrails.update(dt, world);
-      waves.update(dt);
+      waves.update(dt, (owner: number): Vec2 | null => findActor(world, owner)?.pos ?? null);
       fires.update(dt, world);
       flightFx.update(dt, world);
       monsterFx.update(dt, world);

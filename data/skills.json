@@ -1647,7 +1647,7 @@
   {
     "id": "ghost_wave",
     "name": "Ghost Wave",
-    "description": "A low horn, and a pale wave rolls out ahead through everything in its way; its echoes follow it down the same path, each one fainter.",
+    "description": "A low horn, and a pale wave rolls out ahead through everything in its way; its echoes roll out after it from wherever you stand, each one fainter.",
     "icon": "ghost_wave",
     "animation": "cast_ghost_wave",
     "empowered": {"weapon": "crossbow", "mods": [{"field": "damagePercent", "value": 0.25}]},
