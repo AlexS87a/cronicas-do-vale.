@@ -75,7 +75,7 @@ void test('no source file grows past the size limit', (): void => {
   for (const { path, lines } of sources) assert.ok(lines.length <= MAX_LINES, `${path} has ${lines.length} lines`);
 });
 
-const BARE_TYPE: RegExp = /^[a-z][a-z0-9-]*$/;
+const BARE_TYPE: RegExp = /^(\*|[a-z][a-z0-9-]*)$/;
 
 function hasOnBareType(css: string): readonly string[] {
   const preludes: readonly string[] = [...css.matchAll(/([^{};]+)\{/g)].map((found: RegExpMatchArray): string => (found[1] ?? '').trim());
@@ -90,14 +90,14 @@ function hasOnBareType(css: string): readonly string[] {
   });
 }
 
-void test('the :has() guard catches a selector that ends on a bare element type and passes one that ends on a class', (): void => {
-  const caught: readonly string[] = ['body:has(.banner.zone) .exit-label span {', '.hud:has(.open) > div {', 'body:has(.a) i::before {', '.a, body.touch:has(.b:not(.c)) .d span {'];
+void test('the :has() guard catches a selector that ends on a bare element type or on every element, and passes one that ends on a class', (): void => {
+  const caught: readonly string[] = ['body:has(.banner.zone) .exit-label span {', '.hud:has(.open) > div {', 'body:has(.a) i::before {', '.a, body.touch:has(.b:not(.c)) .d span {', 'body :where(#app):has(> .hud.chart-open) > #overlays * {', '.hud:has(.open) *::before {'];
   const allowed: readonly string[] = ['body.zone-banner .exit-label span {', '.hud.fit-sheets:has(.hud-panel.open) > .hud-quests {', 'body:has(.hud.chart-open) #overlays {', '.a:has(.b) .c span.d {', '@media (max-width: 600px) {'];
   for (const text of caught) assert.ok(hasOnBareType(text).length > 0, text);
   for (const text of allowed) assert.deepEqual(hasOnBareType(text), [], text);
 });
 
-void test('a :has() selector never ends on a bare element type, which restyles every such element on any change in the page', (): void => {
+void test('a :has() selector never ends on a bare element type or on every element, which restyles every such element on any change in the page', (): void => {
   const found: string[] = sources.filter((source: SourceFile): boolean => source.path.endsWith('.css')).flatMap((source: SourceFile): string[] => hasOnBareType(source.lines.join('\n')).map((prelude: string): string => `${source.path}: ${prelude}`));
   assert.deepEqual(found, [], 'set a class from code for the state the :has() reads, or end the selector on a class');
 });
