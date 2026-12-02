@@ -10,9 +10,9 @@ import type { ChartSky, SkyArm } from './chart-sky.ts';
 import { armShape, hexColour } from './chart-storm.ts';
 import type { AbilityCard } from './chart-ability.ts';
 import { chartBounds, chartHere, chartRoute, pathLabels, placeTint } from './chart-model.ts';
-import { FRESH_RASTER, stepRaster } from './chart-raster.ts';
-import type { RasterState, RasterStep } from './chart-raster.ts';
-import { writeView } from './chart-frame.ts';
+import { FRESH_RASTER, heldScale, stepRaster } from './chart-raster.ts';
+import type { HeldRaster } from './chart-raster.ts';
+import { artTransform, writeView } from './chart-frame.ts';
 import type { FrameTargets } from './chart-frame.ts';
 import { createFrameTargets, createNameView } from './chart-label.ts';
 import { createSpecialtyNames, markSpecialtyNames, placeHome, specialtyLine } from './tree-specialty.ts';
@@ -96,12 +96,13 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
 
   const viewport: HTMLDivElement = el('div', 'tree-viewport', element);
   const board: HTMLDivElement = el('div', 'tree-board', viewport);
-  board.style.width = `${mapWidth}px`;
-  board.style.height = `${mapHeight}px`;
+  const art: HTMLDivElement = el('div', 'tree-board-art', board);
+  art.style.width = `${mapWidth}px`;
+  art.style.height = `${mapHeight}px`;
   const svg: SVGSVGElement = document.createElementNS(CHART.svgNamespace, 'svg');
   svg.setAttribute('class', 'tree-links');
   svg.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`);
-  board.appendChild(svg);
+  art.appendChild(svg);
 
   const sky: ChartSky | null = createChartSky(viewport, {
     eyeX: eye.x,
@@ -294,9 +295,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   let pinch: number = 0;
   let suppressClick: boolean = false;
   let lastView: AtlasView | null = null;
-  let raster: RasterState = FRESH_RASTER;
+  let raster: HeldRaster = FRESH_RASTER;
   let warmed: boolean = false;
-  let holding: boolean = false;
   let pointerAt: ScreenPoint | null = null;
   let wasMoving: boolean = false;
 
@@ -340,16 +340,26 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     wantedFoot = captionFoot(prompt.offsetTop, prompt.offsetHeight, frame.height);
   };
   const frameTargets: FrameTargets = createFrameTargets(board, names);
+  let drawnArt: number = 0;
+  const redraw = (resting: boolean): boolean => {
+    raster = stepRaster(raster, motion.view.scale, resting);
+    const drawn: number = heldScale(raster, motion.view.scale);
+    if (drawn === drawnArt) return false;
+    drawnArt = drawn;
+    art.style.transform = artTransform(drawn);
+    return true;
+  };
   const apply = (): void => {
-    shownLabels = writeView(frameTargets, motion.view, frame, foot);
+    if (raster.phase === 'fresh') redraw(true);
+    shownLabels = writeView(frameTargets, motion.view, frame, foot, heldScale(raster, motion.view.scale));
     placeCard();
     drawSky();
     const corner: ScreenPoint = toScreen(motion.view, frame, { x: 0, y: 0 });
     const change: FarChange = treeFar.move({ cornerX: corner.x, cornerY: corner.y, scale: motion.view.scale });
     if (change !== 'left') return;
     raster = FRESH_RASTER;
-    holding = false;
-    board.classList.add('releasing');
+    redraw(true);
+    shownLabels = writeView(frameTargets, motion.view, frame, foot, heldScale(raster, motion.view.scale));
   };
   const local = (event: MouseEvent): ScreenPoint => {
     const box: DOMRect = viewport.getBoundingClientRect();
@@ -477,7 +487,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const icons: TreeIcons = createTreeIcons();
   const views: NodeView[] = [];
   for (const node of nodes) {
-    const button: HTMLButtonElement = createSocket(board, content, node, centreOf(node), icons);
+    const button: HTMLButtonElement = createSocket(art, content, node, centreOf(node), icons);
     const view: NodeView = { def: node, button };
     button.addEventListener('click', (): void => press(view));
     button.addEventListener('contextmenu', (event: MouseEvent): void => {
@@ -560,13 +570,9 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     frame = measured();
     frameDirty = false;
     remeasure = true;
-    if (raster.phase !== 'held') {
-      raster = FRESH_RASTER;
-      holding = false;
-      board.classList.add('releasing');
-    }
     target = reopenChart(frame, { last: lastView, points: openingView() });
     motion = still(target);
+    if (raster.phase !== 'held') redraw(true);
     measureNames();
     apply();
   };
@@ -629,9 +635,9 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       measureCard();
       measureFoot();
       element.classList.add('warming');
+      raster = FRESH_RASTER;
+      redraw(true);
       apply();
-      raster = { phase: 'held', scale: motion.view.scale };
-      holding = true;
       let left: number = CHART.warmFrames;
       const settle = (): void => {
         left -= 1;
@@ -676,20 +682,14 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       if (wasMoving && !moving) rehit();
       wasMoving = moving;
       tickCard();
-      if (!treeFar.isFar()) {
-        const step: RasterStep = stepRaster(raster, motion.view.scale, resting);
-        raster = step.state;
-        if (step.hold !== holding) {
-          holding = step.hold;
-          board.classList.toggle('releasing', !holding);
-        }
-      }
       if (resting) {
-        if (shifting) apply();
+        const redrawn: boolean = !treeFar.isFar() && redraw(!moving);
+        if (shifting || redrawn) apply();
         else drawSky();
         return;
       }
       motion = stepMotion(motion, target, dt);
+      if (!treeFar.isFar()) redraw(false);
       apply();
     },
   };

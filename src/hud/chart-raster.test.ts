@@ -1,63 +1,48 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHART_RASTER, FRESH_RASTER, stepRaster } from './chart-raster.ts';
-import type { RasterState, RasterStep } from './chart-raster.ts';
+import { CHART_RASTER, FRESH_RASTER, heldScale, stepRaster } from './chart-raster.ts';
+import type { HeldRaster } from './chart-raster.ts';
 
-function settle(from: RasterState, scale: number): RasterState {
-  let state: RasterState = from;
-  for (let frame: number = 0; frame < CHART_RASTER.releaseFrames + 1; frame += 1) state = stepRaster(state, scale, true).state;
-  return state;
-}
+void test('a fresh board is drawn at the scale it opens at in the same frame', (): void => {
+  assert.deepEqual(stepRaster(FRESH_RASTER, 0.9, false), { phase: 'held', scale: 0.9 });
+  assert.equal(heldScale(FRESH_RASTER, 0.9), 0.9);
+});
 
-void test('a fresh board is rastered at the scale it opens at, then held', (): void => {
-  let state: RasterState = FRESH_RASTER;
-  const holds: boolean[] = [];
-  for (let frame: number = 0; frame < CHART_RASTER.releaseFrames + 2; frame += 1) {
-    const step: RasterStep = stepRaster(state, 0.9, true);
-    state = step.state;
-    holds.push(step.hold);
+void test('a moving zoom inside the growth and shrink allowance keeps the drawn scale', (): void => {
+  const held: HeldRaster = { phase: 'held', scale: 1 };
+  for (const scale of [1 / CHART_RASTER.shrink, 0.8, 1, 1.3, CHART_RASTER.growth]) assert.equal(stepRaster(held, scale, false), held);
+});
+
+void test('a moving zoom past the growth or shrink allowance redraws at the scale on screen', (): void => {
+  const held: HeldRaster = { phase: 'held', scale: 1 };
+  assert.deepEqual(stepRaster(held, CHART_RASTER.growth + 0.01, false), { phase: 'held', scale: CHART_RASTER.growth + 0.01 });
+  assert.deepEqual(stepRaster(held, 0.6, false), { phase: 'held', scale: 0.6 });
+});
+
+void test('a view at rest that is even slightly soft is redrawn crisp, one sharp enough is left alone', (): void => {
+  const held: HeldRaster = { phase: 'held', scale: 1 };
+  assert.deepEqual(stepRaster(held, 1.1, true), { phase: 'held', scale: 1.1 });
+  assert.equal(stepRaster(held, 1.01, true), held);
+  assert.equal(stepRaster(held, 0.9, true), held);
+  assert.deepEqual(stepRaster(held, 0.7, true), { phase: 'held', scale: 0.7 });
+});
+
+void test('one sweep from the farthest view to the closest redraws a handful of times, never more than the growth allowance soft', (): void => {
+  let held: HeldRaster = { phase: 'held', scale: 0.36 };
+  let redraws: number = 0;
+  for (let scale: number = 0.36; scale < 3.4; scale *= 1.03) {
+    const next: HeldRaster = stepRaster(held, scale, false);
+    if (next !== held) redraws += 1;
+    held = next;
+    assert.ok(scale <= heldScale(held, scale) * CHART_RASTER.growth, `drawn at ${heldScale(held, scale)} shown at ${scale}`);
   }
-  assert.deepEqual(state, { phase: 'held', scale: 0.9 });
-  assert.equal(holds[0], false);
-  assert.equal(holds.at(-1), true);
+  assert.ok(redraws <= 5, `${redraws} redraws`);
 });
 
-void test('a zoom that stays within the growth allowance keeps the raster held', (): void => {
-  const held: RasterState = { phase: 'held', scale: 1 };
-  for (const scale of [1 / CHART_RASTER.shrink, 0.9, 1, 1.1, CHART_RASTER.growth]) {
-    const step: RasterStep = stepRaster(held, scale, false);
-    assert.equal(step.hold, true);
-    assert.equal(step.state, held);
-  }
-});
-
-void test('zooming in past the growth allowance releases the raster, and it is held again at the new scale', (): void => {
-  const held: RasterState = { phase: 'held', scale: 1 };
-  const first: RasterStep = stepRaster(held, 1.5, false);
-  assert.equal(first.hold, false);
-  assert.equal(settle(first.state, 1.5).phase, 'held');
-  assert.deepEqual(settle(first.state, 1.5), { phase: 'held', scale: 1.5 });
-});
-
-void test('a view at rest that is even slightly soft gets a crisp raster, one at rest and sharp does not', (): void => {
-  const held: RasterState = { phase: 'held', scale: 1 };
-  assert.equal(stepRaster(held, 1.1, true).hold, false);
-  assert.equal(stepRaster(held, 1.01, true).hold, true);
-  assert.equal(stepRaster(held, 1.1, false).hold, true);
-});
-
-void test('zooming out trades the raster in as soon as it is more than the shrink allowance too large, moving or at rest', (): void => {
-  const held: RasterState = { phase: 'held', scale: 2.6 };
-  assert.equal(stepRaster(held, 2.6 / CHART_RASTER.shrink + 0.01, false).hold, true);
-  assert.equal(stepRaster(held, 0.6, false).hold, false);
-  assert.equal(stepRaster(held, 0.6, true).hold, false);
-  assert.equal(stepRaster(held, 2, true).hold, true);
-});
-
-void test('zooming from the closest view to the farthest never holds a raster more than the shrink allowance larger than the view', (): void => {
-  let state: RasterState = { phase: 'held', scale: 2.6 };
-  for (let scale: number = 2.6; scale > 0.1; scale *= 0.97) {
-    state = stepRaster(state, scale, false).state;
-    if (state.phase === 'held') assert.ok(state.scale <= scale * CHART_RASTER.shrink, `held ${state.scale} at ${scale}`);
+void test('one sweep from the closest view to the farthest never keeps a drawing more than the shrink allowance too large', (): void => {
+  let held: HeldRaster = { phase: 'held', scale: 3.4 };
+  for (let scale: number = 3.4; scale > 0.1; scale *= 0.97) {
+    held = stepRaster(held, scale, false);
+    assert.ok(heldScale(held, scale) <= scale * CHART_RASTER.shrink, `drawn at ${heldScale(held, scale)} shown at ${scale}`);
   }
 });

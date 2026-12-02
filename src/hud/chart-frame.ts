@@ -16,17 +16,21 @@ export interface FrameTargets {
   moveBoard(transform: string): void;
 }
 
-export function boardTransform(view: AtlasView, frame: AtlasFrame): string {
+export function boardTransform(view: AtlasView, frame: AtlasFrame, drawn: number): string {
   const corner: ScreenPoint = toScreen(view, frame, { x: 0, y: 0 });
-  return `translate(${corner.x}px, ${corner.y}px) scale(${view.scale})`;
+  return `translate(${corner.x}px, ${corner.y}px) scale(${view.scale / drawn})`;
+}
+
+export function artTransform(drawn: number): string {
+  return `scale(${drawn})`;
 }
 
 export function labelTransform(box: LabelBox): string {
   return `translate(${Math.round(box.x)}px, ${Math.round(box.y)}px) translate(-50%, -50%)`;
 }
 
-export function writeView(targets: FrameTargets, view: AtlasView, frame: AtlasFrame, foot: number): LabelBox[] {
-  targets.moveBoard(boardTransform(view, frame));
+export function writeView(targets: FrameTargets, view: AtlasView, frame: AtlasFrame, foot: number, drawn: number): LabelBox[] {
+  targets.moveBoard(boardTransform(view, frame, drawn));
   const pinning: readonly FrameLabel[] = targets.labels.filter((label: FrameLabel): boolean => label.pins);
   const pins: readonly PinnedLabel[] = pinning.map((label: FrameLabel): PinnedLabel => pinLabel(toScreen(view, frame, label.at), label.halfWidth, label.halfHeight, frame, foot));
   const shown: LabelBox[] = spreadLabels(

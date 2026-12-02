@@ -134,8 +134,11 @@
   will-change: transform;
 }
 
-.tree-board.releasing {
-  will-change: auto;
+.tree-board-art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
 }
 
 .tree-links {
@@ -362,6 +365,7 @@
   text-shadow: 0 0 10px #05070b, 0 0 3px #05070b;
   opacity: 0.85;
   pointer-events: none;
+  will-change: transform;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 

@@ -1,25 +1,21 @@
 export const CHART_RASTER = {
-  growth: 1.2,
+  growth: 1.6,
   shrink: 1.6,
   restGrowth: 1.03,
-  releaseFrames: 2,
+  restShrink: 1.25,
 } as const;
 
-export type RasterState = { readonly phase: 'held'; readonly scale: number } | { readonly phase: 'released'; readonly frames: number };
+export type HeldRaster = { readonly phase: 'fresh' } | { readonly phase: 'held'; readonly scale: number };
 
-export interface RasterStep {
-  readonly state: RasterState;
-  readonly hold: boolean;
+export const FRESH_RASTER: HeldRaster = { phase: 'fresh' };
+
+export function stepRaster(held: HeldRaster, scale: number, resting: boolean): HeldRaster {
+  if (held.phase === 'fresh') return { phase: 'held', scale };
+  const growth: number = resting ? CHART_RASTER.restGrowth : CHART_RASTER.growth;
+  const shrink: number = resting ? CHART_RASTER.restShrink : CHART_RASTER.shrink;
+  return scale > held.scale * growth || scale * shrink < held.scale ? { phase: 'held', scale } : held;
 }
 
-export const FRESH_RASTER: RasterState = { phase: 'released', frames: 0 };
-
-export function stepRaster(state: RasterState, scale: number, resting: boolean): RasterStep {
-  if (state.phase === 'held') {
-    const soft: boolean = scale > state.scale * (resting ? CHART_RASTER.restGrowth : CHART_RASTER.growth);
-    const wasteful: boolean = scale * CHART_RASTER.shrink < state.scale;
-    return soft || wasteful ? { state: { phase: 'released', frames: 0 }, hold: false } : { state, hold: true };
-  }
-  const frames: number = state.frames + 1;
-  return frames >= CHART_RASTER.releaseFrames ? { state: { phase: 'held', scale }, hold: true } : { state: { phase: 'released', frames }, hold: false };
+export function heldScale(held: HeldRaster, scale: number): number {
+  return held.phase === 'held' ? held.scale : scale;
 }

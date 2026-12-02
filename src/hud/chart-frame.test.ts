@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AtlasFrame, AtlasView } from './atlas-view.ts';
-import { boardTransform, labelTransform, writeView } from './chart-frame.ts';
+import { artTransform, boardTransform, labelTransform, writeView } from './chart-frame.ts';
 import type { FrameLabel, FrameTargets } from './chart-frame.ts';
 
 const FRAME: AtlasFrame = { width: 1400, height: 700, mapWidth: 1500, mapHeight: 1400 };
@@ -29,8 +29,8 @@ function recording(): { readonly targets: FrameTargets; readonly writes: Writes 
 void test('a zoom step writes the board transform and one transform per path name, and nothing else', (): void => {
   const { targets, writes } = recording();
   const view: AtlasView = { x: 750, y: 700, scale: 1.4 };
-  writeView(targets, view, FRAME, 52);
-  assert.deepEqual(writes.board, [boardTransform(view, FRAME)]);
+  writeView(targets, view, FRAME, 52, 1.4);
+  assert.deepEqual(writes.board, [boardTransform(view, FRAME, 1.4)]);
   assert.deepEqual(
     writes.labels.map((entries) => entries.length),
     [1, 1],
@@ -38,14 +38,16 @@ void test('a zoom step writes the board transform and one transform per path nam
   assert.equal(Object.keys(targets).toSorted().join(), 'labels,moveBoard');
 });
 
-void test('the board transform is one translate and one scale of the view', (): void => {
+void test('the board transform is one translate and the scale of the view over the scale it was drawn at', (): void => {
   const view: AtlasView = { x: 750, y: 700, scale: 2 };
-  assert.equal(boardTransform(view, FRAME), 'translate(-800px, -1050px) scale(2)');
+  assert.equal(boardTransform(view, FRAME, 1), 'translate(-800px, -1050px) scale(2)');
+  assert.equal(boardTransform(view, FRAME, 2), 'translate(-800px, -1050px) scale(1)');
+  assert.equal(artTransform(2), 'scale(2)');
 });
 
 void test('a path name is placed at whole pixels and flagged pinned only when it was pushed back inside the frame', (): void => {
   const { targets, writes } = recording();
-  writeView(targets, { x: 750, y: 700, scale: 1 }, FRAME, 52);
+  writeView(targets, { x: 750, y: 700, scale: 1 }, FRAME, 52, 1);
   const first = writes.labels[0]?.[0];
   assert.ok(first !== undefined);
   assert.match(first.transform, /^translate\(-?\d+px, -?\d+px\) translate\(-50%, -50%\)$/);

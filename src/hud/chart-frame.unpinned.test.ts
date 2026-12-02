@@ -22,20 +22,20 @@ function targets(labels: readonly FrameLabel[]): FrameTargets {
 
 void test('a name that does not pin stays where its place is and is flagged when that place is off the frame', (): void => {
   const writes: Placed[] = [];
-  writeView(targets([label({ x: 1450, y: 1300 }, false, writes)]), VIEW, FRAME, 52);
+  writeView(targets([label({ x: 1450, y: 1300 }, false, writes)]), VIEW, FRAME, 52, 1);
   assert.deepEqual(writes, [{ transform: labelTransform({ x: 1400, y: 950, halfWidth: 60, halfHeight: 10 }), pinned: true }]);
 });
 
 void test('a name on the frame that does not pin is not flagged', (): void => {
   const writes: Placed[] = [];
-  writeView(targets([label({ x: 750, y: 700 }, false, writes)]), VIEW, FRAME, 52);
+  writeView(targets([label({ x: 750, y: 700 }, false, writes)]), VIEW, FRAME, 52, 1);
   assert.equal(writes[0]?.pinned, false);
 });
 
 void test('a name that does not pin never pushes a pinned name aside', (): void => {
   const alone: Placed[] = [];
-  writeView(targets([label({ x: 1450, y: 1300 }, true, alone)]), VIEW, FRAME, 52);
+  writeView(targets([label({ x: 1450, y: 1300 }, true, alone)]), VIEW, FRAME, 52, 1);
   const beside: Placed[] = [];
-  writeView(targets([label({ x: 1450, y: 1300 }, true, beside), label({ x: 1450, y: 1300 }, false, [])]), VIEW, FRAME, 52);
+  writeView(targets([label({ x: 1450, y: 1300 }, true, beside), label({ x: 1450, y: 1300 }, false, [])]), VIEW, FRAME, 52, 1);
   assert.deepEqual(beside, alone);
 });
