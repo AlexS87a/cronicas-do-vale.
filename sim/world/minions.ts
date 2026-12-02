@@ -151,7 +151,8 @@ function stepOne(world: World, minion: MinionState, dt: number, strike: MinionSt
     if (minion.strikeLeft <= 0) land(world, minion, strike);
     return true;
   }
-  obey(world, minion, pilotFor(minion.def.pilot)(world, minion), dt);
+  const thought: MinionOrder | null = world.minionBrain === null ? null : world.minionBrain(world, minion);
+  obey(world, minion, thought ?? pilotFor(minion.def.pilot)(world, minion), dt);
   return true;
 }
 

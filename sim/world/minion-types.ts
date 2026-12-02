@@ -1,6 +1,7 @@
 import type { MinionDef } from '../content/minion-types.ts';
 import type { SkillDef } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
+import type { World } from './types.ts';
 
 export interface MinionState {
   readonly id: number;
@@ -24,3 +25,5 @@ export type MinionOrder =
   | { readonly type: 'hold'; readonly facing: number | null }
   | { readonly type: 'move'; readonly to: Vec2; readonly targetId: number | null }
   | { readonly type: 'strike'; readonly targetId: number };
+
+export type MinionBrain = (world: World, minion: MinionState) => MinionOrder | null;

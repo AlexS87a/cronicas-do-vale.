@@ -196,6 +196,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
     hazards: [],
     echoes: [],
     minions: [],
+    minionBrain: null,
     channels: [],
     areas: [],
     ground: [],

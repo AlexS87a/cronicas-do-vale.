@@ -1,4 +1,4 @@
-import type { MinionState } from './minion-types.ts';
+import type { MinionBrain, MinionState } from './minion-types.ts';
 import type { PivotState } from './pivot.ts';
 import type { FlashState } from './flash-types.ts';
 import type { TailwindEnd, TailwindState } from './tailwind-types.ts';
@@ -549,6 +549,7 @@ export interface World {
   hazards: HazardState[];
   echoes: EchoState[];
   minions: MinionState[];
+  minionBrain: MinionBrain | null;
   channels: ChannelState[];
   areas: AreaState[];
   ground: GroundItem[];

@@ -108,6 +108,27 @@ uv run python -m lost_storm_rl.train search --policy runs/trees-v1/best.pt --lev
 
 Everything under `runs/` is ignored by git.
 
+## Shades
+
+The hero's shades (minions in `data/minions.json`) have their own small model, separate from the hero's.
+
+- **What a shade sees.** Its own state, its hero, and the five foes nearest it, all described by numbers: `sim/rl/shade-contract.ts` and `sim/rl/shade-mind.ts`.
+- **What it can do.** Guard beside its hero, engage one of those five foes (walk in, then strike in reach), or take one step in one of eight directions. It decides every 0.2 s.
+- **Its reward.** Its share of each foe's life it takes, a bonus for a kill, and a cost for each hit its hero takes and for its hero's death.
+- **The arena.** `sim/rl/shade-arena.ts`: a benched hero calls shades whenever the call is ready and fights three waves.
+- **The two sides.** `tools/rl/shade-serve.ts` speaks JSON lines to the trainer, `rl/lost_storm_rl/shade.py` (PPO, a two-layer MLP).
+- **In the game.** `src/shade/shade-model.ts` loads `public/models/rl/shade-pilot.bin`. With no such file, or one trained for another contract, every minion keeps the pilot its data names (`hunt`).
+
+```bash
+uv run python -m lost_storm_rl.shade --run shade-pilot --seconds 540
+uv run python -m lost_storm_rl.shade --run shade-pilot --export runs/shade-pilot/shade-pilot.bin
+node tools/rl/shade-bench.ts --model rl/runs/shade-pilot/shade-pilot.bin
+```
+
+Each run resumes from `runs/<run>/latest.pt`; keep a chunk under the lane's time limit and run it again.
+
+The bench plays the same 400 held-out seeds with `hunt` and with the model. The model ships only when it beats `hunt` on damage per shade and kills per shade, with no more hero deaths (`tools/rl/shade-verdict.ts`).
+
 ## Export a model to the game
 
 The game runs a trained model itself, in the browser, from one small file.
