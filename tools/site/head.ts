@@ -70,7 +70,7 @@ export const SITE: SiteFacts = {
   name: 'The Lost Storm',
   alternateNames: ['Lost Storm', 'theloststorm.com'],
   language: 'en',
-  description: 'The Lost Storm is a free hack-and-slash action RPG that runs in your browser: fight under a night storm, find loot and level up. Early alpha, no download.',
+  description: 'The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required.',
   genres: ['Action role-playing game', 'Hack and slash'],
   platform: 'Web browser',
   operatingSystem: 'Any',

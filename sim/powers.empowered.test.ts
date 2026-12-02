@@ -34,7 +34,7 @@ void test('a roll that sets off the Veil announces the empower once, with its ke
   assert.ok(firePowers(world, world.player, { on: 'use', skill: skill('dodge_roll'), target: null, at: world.player.pos }));
   const found: WorldEvent[] = empowered(world);
   assert.equal(found.length, 1);
-  assert.deepEqual(found[0], { type: 'empowered', hero: world.player.id, key: 'place:shadow_veil:0', duration: 2, pos: { x: world.player.pos.x, z: world.player.pos.z } });
+  assert.deepEqual(found[0], { type: 'empowered', hero: world.player.id, key: 'place:shadow_veil:0', duration: 3, pos: { x: world.player.pos.x, z: world.player.pos.z } });
 });
 
 void test('a skill that does not set off the Veil announces nothing', (): void => {
@@ -49,6 +49,6 @@ void test('the empower is heard by the hero who is empowered and by nobody else'
   const [event] = empowered(world);
   const heard: readonly SoundCue[] = cuesForEvent(audio, world, must(event, 'empowered event'));
   assert.deepEqual(heard.map((cue: SoundCue): string => cue.sound), ['spell_flick', 'shade_breath']);
-  const stranger: WorldEvent = { type: 'empowered', hero: world.player.id + 1, key: 'place:shadow_veil:0', duration: 2, pos: { x: 0, z: 0 } };
+  const stranger: WorldEvent = { type: 'empowered', hero: world.player.id + 1, key: 'place:shadow_veil:0', duration: 3, pos: { x: 0, z: 0 } };
   assert.deepEqual(cuesForEvent(audio, world, stranger), []);
 });
