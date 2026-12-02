@@ -403,6 +403,7 @@ export interface HeroDef {
   readonly name: string;
   readonly rig: string;
   readonly names: NameStyle;
+  readonly voice: string;
 }
 
 export interface LevelCooldown {

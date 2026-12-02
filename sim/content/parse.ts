@@ -368,7 +368,7 @@ function player(value: unknown, where: string): PlayerDef {
   const penalty: Fields = fields(source['deathPenalty'], `${where}.deathPenalty`);
   const heroes: HeroDef[] = each(source['heroes'], `${where}.heroes`, (entry: unknown, entryWhere: string): HeroDef => {
     const hero: Fields = fields(entry, entryWhere);
-    return { id: text(hero, 'id', entryWhere), name: text(hero, 'name', entryWhere), rig: text(hero, 'rig', entryWhere), names: choice(hero, 'names', NAME_STYLES, entryWhere) };
+    return { id: text(hero, 'id', entryWhere), name: text(hero, 'name', entryWhere), rig: text(hero, 'rig', entryWhere), names: choice(hero, 'names', NAME_STYLES, entryWhere), voice: text(hero, 'voice', entryWhere) };
   });
   const [first] = heroes;
   if (first === undefined) throw new ContentError(`${where}.heroes`, 'the player needs at least one hero');
@@ -516,6 +516,7 @@ export function contentProblems(content: Content): string[] {
   need(new Set<string>(content.player.heroes.map((hero: HeroDef): string => hero.id)).size === content.player.heroes.length, 'the player lists a hero twice');
   for (const hero of content.player.heroes) {
     need(content.rigs.has(hero.rig), `hero ${hero.id} uses unknown rig ${hero.rig}`);
+    need(/^[A-Za-z0-9]{20}$/.test(hero.voice), `hero ${hero.id} names voice ${hero.voice}, which is not a speech voice id`);
     for (const held of content.player.gear) fits(`hero ${hero.id}`, hero.rig, held);
     if (content.player.unarmedVisual !== null) fits(`hero ${hero.id}`, hero.rig, content.player.unarmedVisual);
     for (const base of content.itemBases.values()) {

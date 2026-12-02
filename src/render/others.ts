@@ -398,6 +398,7 @@ export function createOthers(options: OthersOptions): Others {
         case 'trade':
         case 'party':
         case 'copy':
+        case 'voice':
           return;
       }
     },

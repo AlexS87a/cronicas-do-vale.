@@ -1,9 +1,9 @@
 {
   "heroes": [
-    {"id": "man", "name": "Man", "rig": "hero_man", "names": "man"},
-    {"id": "woman", "name": "Woman", "rig": "hero_woman", "names": "woman"},
-    {"id": "wight_man", "name": "Wight man", "rig": "hero_wight_man", "names": "man"},
-    {"id": "wight_woman", "name": "Wight woman", "rig": "hero_wight_woman", "names": "woman"}
+    {"id": "man", "name": "Man", "rig": "hero_man", "names": "man", "voice": "iP95p4xoKVk53GoZ742B"},
+    {"id": "woman", "name": "Woman", "rig": "hero_woman", "names": "woman", "voice": "EXAVITQu4vr4xnSDxMaL"},
+    {"id": "wight_man", "name": "Wight man", "rig": "hero_wight_man", "names": "man", "voice": "N2lVS1w4EtoT3dr4eOWO"},
+    {"id": "wight_woman", "name": "Wight woman", "rig": "hero_wight_woman", "names": "woman", "voice": "XrExE9yKIg1WjnnlVkGX"}
   ],
   "radius": 0.5,
   "baseStats": {

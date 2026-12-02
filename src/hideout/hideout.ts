@@ -49,6 +49,15 @@ import { createMutes } from './mute.ts';
 import type { SpeechHeard } from '../audio/speech-mix.ts';
 import type { Ground, ResidentVoice, VoicePhase } from './resident-voice.ts';
 import { createResidentVoice } from './resident-voice.ts';
+import { createVoicesSetting } from './voices-setting.ts';
+import type { VoicesSetting } from './voices-setting.ts';
+import { createUnvoicedNotes } from './unvoiced-note.ts';
+import type { UnvoicedNotes } from './unvoiced-note.ts';
+import { createPushToTalk } from './push-to-talk.ts';
+import type { PushToTalk, TalkOutcome, TalkState } from './push-to-talk.ts';
+import { browserRecognition, talkAvailable } from './speech-recognition.ts';
+import { createTalkView } from './talk-view.ts';
+import type { TalkView } from './talk-view.ts';
 import type { OtherHead } from '../render/others.ts';
 import { HEAD_TOP } from '../render/head-top.ts';
 import { standLift } from '../render/terrain-lift.ts';
@@ -138,6 +147,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       } } });
   const standsAt = (line: ChatLine): Ground | null => {
     if (current?.zone.id !== LIVE_ZONE) return null;
+    if (line.own === true) return { x: current.player.pos.x, z: current.player.pos.z };
     const id: string | null = line.from !== null && others.groundOf(line.from) !== null ? line.from : others.resident(line.name) ? (others.named(line.name)?.id ?? null) : null;
     return id === null ? null : others.groundOf(id);
   };
@@ -188,7 +198,10 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         return;
     }
   };
-  const voice: ResidentVoice = createResidentVoice({ serverUrl: server.url, fetch: server.fetch, standsAt, selfName: (): string | null => readHeroName(heroStore), speak: parts.speak, heard: heardVoice });
+  const voices: VoicesSetting = createVoicesSetting(heroStore);
+  const voice: ResidentVoice = createResidentVoice({ serverUrl: server.url, fetch: server.fetch, standsAt, selfName: (): string | null => readHeroName(heroStore), speak: parts.speak, heard: heardVoice, players: { voicesOn: (): boolean => voices.on(), muted: (name: string): boolean => mutes.has(name) } });
+  const unvoiced: UnvoicedNotes = createUnvoicedNotes();
+  const talkView: TalkView | null = startTalk(chat);
   server.live.subscribe((event: LiveEvent): void => {
     trip.hear(event);
     others.handle(event);
@@ -196,6 +209,10 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     const spoken: SpokenLine | null = spokenOf(speech, event);
     if (spoken !== null && drawnHere(spoken.speaker)) speech = say(speech, spoken, performance.now());
     voice.handle(event);
+    if (event.type === 'voice' && event.frame.type === 'unvoiced') {
+      const note: string | null = unvoiced.note(event.frame.reason);
+      if (note !== null) chat.notice(note);
+    }
     chat.handle(event);
     menu.handle(event);
   });
@@ -215,6 +232,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       if (playing) party.where(world.zone.id, world.player.level);
       chat.frame(playing, world.zone.id === LIVE_ZONE);
       const inHideout: boolean = playing && world.zone.id === LIVE_ZONE;
+      talkView?.frame(inHideout && chat.open());
       if (!presenting) {
         menu.frame(false, world.player.pos);
         return;
@@ -241,6 +259,23 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       return [...others.tags(), ...bubbles.update(shownBubbles(speech), (speaker: Speaker): BubbleHome | null => homeOf(world, speaker), performance.now())];
     },
   };
+}
+
+function startTalk(chat: HideoutChat): TalkView | null {
+  if (!talkAvailable({ global: window, document, secure: window.isSecureContext, framed: window.self !== window.top })) return null;
+  const view: { current: TalkView | null } = { current: null };
+  const talk: PushToTalk = createPushToTalk({
+    make: browserRecognition(window),
+    timers: WINDOW_TIMERS,
+    changed: (state: TalkState): void => view.current?.changed(state),
+    done: (outcome: TalkOutcome): void => {
+      if (outcome.kind === 'heard') chat.draft(outcome.text);
+      const note: string | null = view.current?.done(outcome) ?? null;
+      if (note !== null) chat.notice(note);
+    },
+  });
+  view.current = createTalkView({ slot: chat.talkSlot, events: window, talk, usable: (): boolean => chat.open() });
+  return view.current;
 }
 
 export type PlayerHooks = Pick<InputHooks, 'playerAt' | 'hoverPlayer' | 'pressPlayer'>;

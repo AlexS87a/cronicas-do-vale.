@@ -2,6 +2,8 @@ import type { FetchFn } from '../backend/api.ts';
 import type { LiveEvent } from '../backend/live.ts';
 import type { ChatLine } from '../backend/live-protocol.ts';
 import type { SpeechHeard } from '../audio/speech-mix.ts';
+import type { PlayerHearing } from './player-voice.ts';
+import { HEAR_NO_PLAYERS, playerHeard, playerLineToVoice } from './player-voice.ts';
 
 export const RESIDENT_VOICE = {
   path: '/v1/voice/line',
@@ -23,6 +25,7 @@ export interface ResidentVoiceOptions {
   readonly selfName: () => string | null;
   readonly speak: (audio: ArrayBuffer, heard: SpeechHeard) => Promise<void>;
   readonly heard?: (line: ChatLine, phase: VoicePhase) => void;
+  readonly players?: PlayerHearing;
 }
 
 export type VoicePhase = 'started' | 'ended' | 'failed';
@@ -104,7 +107,7 @@ export function createResidentVoice(options: ResidentVoiceOptions): ResidentVoic
   const play = async (voiced: VoicedLine, clip: Promise<ArrayBuffer | null>): Promise<void> => {
     const audio: ArrayBuffer | null = await clip;
     const heard: SpeechHeard | null = hearingOf(voiced, options.standsAt(voiced.line));
-    if (audio === null || heard === null) {
+    if (audio === null || heard === null || !playerHeard(voiced.line, options.players ?? HEAR_NO_PLAYERS)) {
       options.heard?.(voiced.line, 'failed');
       return;
     }
@@ -120,7 +123,7 @@ export function createResidentVoice(options: ResidentVoiceOptions): ResidentVoic
     handle(event: LiveEvent): void {
       const own: ChatLine | null = event.type === 'said' || event.type === 'whisper' ? event.line : null;
       if (own !== null && own.own === true) ownName = own.name;
-      const voiced: VoicedLine | null = lineToVoice(event, options.standsAt, ownName ?? options.selfName());
+      const voiced: VoicedLine | null = lineToVoice(event, options.standsAt, ownName ?? options.selfName()) ?? playerLineToVoice(event, options.standsAt, options.players ?? HEAR_NO_PLAYERS);
       if (voiced === null) return;
       if (queued >= RESIDENT_VOICE.waiting) {
         options.heard?.(voiced.line, 'failed');

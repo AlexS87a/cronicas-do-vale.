@@ -4,6 +4,7 @@ import type { ChatLine, ChatRefusal, LiveAct, LiveMove, LivePlayer, Place, Serve
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
+import type { VoiceFrame } from './voice-protocol.ts';
 import type { Play } from './play.ts';
 
 export const LIVE = {
@@ -43,6 +44,7 @@ export type LiveEvent =
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
   | { readonly type: 'copy'; readonly frame: CopyServerFrame }
+  | { readonly type: 'voice'; readonly frame: VoiceFrame }
   | { readonly type: 'away' }
   | { readonly type: 'gone' };
 
@@ -217,6 +219,9 @@ export function createLive(options: LiveOptions): Live {
         return;
       case 'copy':
         emit({ type: 'copy', frame: frame.frame });
+        return;
+      case 'voice':
+        emit({ type: 'voice', frame: frame.frame });
         return;
       case 'joined':
         emit({ type: 'joined', player: frame.player });

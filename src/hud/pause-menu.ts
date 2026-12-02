@@ -18,6 +18,8 @@ import lootCss from './settings-loot.css?inline';
 import { mountGraphics } from './settings-graphics.ts';
 import pauseCss from './pause.css?inline';
 import { mountVolumeSliders } from './volume-panel.ts';
+import { mountVoicesSwitch } from './voices-switch.ts';
+import { createVoicesSetting } from '../hideout/voices-setting.ts';
 import type { HurtWatch } from './menu-hurt.ts';
 import { hurtShown, MENU_HURT, watchHurt } from './menu-hurt.ts';
 import { whenDropped } from './overlays.ts';
@@ -103,6 +105,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   if (lootPage !== undefined) mountLoot(lootPage, hooks.settings, hooks.rarities);
   mountGraphics(graphicsPage, hooks.settings, hooks.glitches);
   mountVolumeSliders(soundPage, hooks.audio, hooks.soundHealth);
+  mountVoicesSwitch(soundPage, createVoicesSetting(createBrowserStore()));
   const controls: ControlsPage = mountControls(controlsPage, hooks.settings);
 
   const layoutMarker = (): void => {

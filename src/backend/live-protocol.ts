@@ -8,6 +8,8 @@ import { FINDER_VERSION, PARTY_VERSION, readPartyFrame } from '../party/party-pr
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
 import { LIVE_TRADE_VERSION, readTradeFrame } from '../player-trade/trade-protocol.ts';
 import type { PlayStamp } from './play.ts';
+import type { VoiceFrame } from './voice-protocol.ts';
+import { readVoiceFrame, VOICES_VERSION } from './voice-protocol.ts';
 
 export const LIVE_LIMITS: {
   readonly idChars: number;
@@ -122,7 +124,8 @@ export type ServerFrame =
   | { readonly type: 'refused'; readonly reason: Refusal }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
-  | { readonly type: 'copy'; readonly frame: CopyServerFrame };
+  | { readonly type: 'copy'; readonly frame: CopyServerFrame }
+  | { readonly type: 'voice'; readonly frame: VoiceFrame };
 
 export interface Place {
   readonly x: number;
@@ -301,6 +304,8 @@ function readFields(source: Fields): ServerFrame | null {
       return reason === undefined ? null : { type: 'refused', reason };
     }
     default: {
+      const voice: VoiceFrame | null = readVoiceFrame(source, readLine);
+      if (voice !== null) return { type: 'voice', frame: voice };
       const party: PartyFrame | null = readPartyFrame(source, readLine);
       if (party !== null) return { type: 'party', frame: party };
       const copy: CopyServerFrame | null = readCopyServerFrame(source);
@@ -323,9 +328,9 @@ export function readServerFrame(data: unknown): ServerFrame | null {
 }
 
 export function helloFrame(token: string, play: PlayStamp | null = null): string {
-  if (play === null) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION });
-  if (play.claim) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, play: play.id, claim: true });
-  return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, play: play.id });
+  if (play === null) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION });
+  if (play.claim) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, play: play.id, claim: true });
+  return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, play: play.id });
 }
 
 function rounded(value: number): number {

@@ -35,7 +35,10 @@ export interface HideoutChat {
   mutesChanged(): void;
   notice(text: string): void;
   readonly partiesSlot: HTMLElement;
+  readonly talkSlot: HTMLElement;
   readonly panels: OneOpen;
+  draft(text: string): void;
+  open(): boolean;
 }
 
 function signal(): AbortSignal {
@@ -67,6 +70,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   let state: ChatState = EMPTY_CHAT;
   let present: boolean = false;
   let shown: boolean = false;
+  let opened: boolean = false;
   let friends: FriendsState = NO_FRIENDS;
   const friendListeners: ((state: FriendsState) => void)[] = [];
   const store = createBrowserStore();
@@ -215,6 +219,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     },
     frame(playing: boolean, inHideout: boolean): void {
       const open: boolean = playing && (state.scope === 'everyone' || (inHideout && present));
+      opened = open;
       view.show(open);
       if (!open || shown) return;
       shown = true;
@@ -236,6 +241,9 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     },
     notice: note,
     partiesSlot: view.partiesSlot,
+    talkSlot: view.talkSlot,
     panels,
+    draft: (text: string): void => view.draft(text),
+    open: (): boolean => opened,
   };
 }

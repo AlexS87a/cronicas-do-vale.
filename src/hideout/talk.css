@@ -1,0 +1,63 @@
+.chat-talk-slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.chat-talk {
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  touch-action: none;
+  transform: scale(0.85);
+  transition:
+    width var(--spring-smooth-ms) var(--spring-smooth),
+    margin var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.chat-talk svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.chat-talk.shown {
+  width: 26px;
+  margin: 0 4px 0 0;
+  opacity: 0.8;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.chat-talk.shown:hover {
+  opacity: 1;
+  color: var(--text);
+}
+
+.chat-talk.listening {
+  opacity: 1;
+  color: var(--text);
+  background: rgba(214, 170, 92, 0.22);
+  transform: scale(1.08);
+}
+
+.chat-talk.finishing {
+  opacity: 0.9;
+  background: rgba(214, 170, 92, 0.12);
+  transform: scale(1);
+}

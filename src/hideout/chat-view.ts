@@ -4,6 +4,7 @@ import type { ChatEntry, ChatState } from './chat.ts';
 import { CHAT_WORDS, dayDivider, destination, isResidentName, readers } from './chat.ts';
 import { CHAT_KEYS, takesEnter } from './chat-keys.ts';
 import type { Mutes } from './mute.ts';
+import { draftWithSpoken } from './push-to-talk.ts';
 
 export const CHAT_VIEW = {
   placeholder: 'Press Enter to talk',
@@ -35,9 +36,11 @@ export interface ChatViewOptions {
 export interface ChatView {
   readonly partiesSlot: HTMLElement;
   readonly friendsSlot: HTMLElement;
+  readonly talkSlot: HTMLElement;
   show(open: boolean): void;
   render(state: ChatState): void;
   focus(): void;
+  draft(text: string): void;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement | null = null): HTMLElementTagNameMap[K] {
@@ -99,6 +102,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   field.placeholder = CHAT_VIEW.placeholder;
   field.autocomplete = 'off';
   field.spellcheck = false;
+  const talkSlot: HTMLSpanElement = make('span', 'chat-talk-slot', inputRow);
+  let typedBeforeSpeech: string | null = null;
   const rows: Map<string, Row> = new Map<string, Row>();
   const residents: Set<string> = new Set<string>();
   let open: boolean = false;
@@ -229,15 +234,21 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (event.type !== 'keydown') return;
     if (event.code === CHAT_VIEW.closeKey) {
       event.preventDefault();
+      if (typedBeforeSpeech !== null) field.value = typedBeforeSpeech;
+      typedBeforeSpeech = null;
       giveBack();
       return;
     }
     if (!CHAT_KEYS.enter.some((key: string): boolean => key === event.code)) return;
     event.preventDefault();
+    typedBeforeSpeech = null;
     send();
   };
   field.addEventListener('keydown', stopKeys);
   field.addEventListener('keyup', stopKeys);
+  field.addEventListener('input', (): void => {
+    typedBeforeSpeech = null;
+  });
   field.addEventListener('focus', (): void => {
     panel.classList.add('typing');
     field.placeholder = CHAT_VIEW.typingPlaceholder;
@@ -262,6 +273,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   return {
     partiesSlot,
     friendsSlot,
+    talkSlot,
     show(next: boolean): void {
       if (next === open) return;
       open = next;
@@ -299,6 +311,14 @@ export function createChatView(options: ChatViewOptions): ChatView {
     },
     focus(): void {
       if (open) field.focus();
+    },
+    draft(text: string): void {
+      if (!open) return;
+      typedBeforeSpeech ??= field.value;
+      const value: string = draftWithSpoken(field.value, text);
+      field.value = value;
+      field.focus();
+      field.setSelectionRange(value.length, value.length);
     },
   };
 }
