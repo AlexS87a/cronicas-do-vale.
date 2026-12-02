@@ -42,6 +42,7 @@ export interface PilotPose {
   readonly facing: number;
   readonly speed: number;
   readonly arrived: boolean;
+  readonly behind?: number;
 }
 
 export interface ResidentPilot {
@@ -208,7 +209,7 @@ function step(resident: Resident, dt: number): PilotPose {
   const from: Vec2 = { x: hero.pos.x, z: hero.pos.z };
   for (let done: number = 0; done < ticks; done += 1) tick(resident);
   if (ticks > 0) resident.speed = gap(from, hero.pos) / (ticks * RL.tick);
-  return { x: hero.pos.x, z: hero.pos.z, facing: hero.facing, speed: resident.speed, arrived: arrived(resident) };
+  return { x: hero.pos.x, z: hero.pos.z, facing: hero.facing, speed: resident.speed, arrived: arrived(resident), behind: resident.clock };
 }
 
 function zoneOf(content: Content, id: string): ZoneDef {

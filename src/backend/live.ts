@@ -57,6 +57,7 @@ export interface Stand {
   readonly facing: number;
   readonly act?: string | null;
   readonly actAt?: number;
+  readonly at?: number;
 }
 
 export interface Live {
@@ -118,6 +119,7 @@ export function createLive(options: LiveOptions): Live {
   let sent: Place | null = null;
   let sentAt: number = Number.NEGATIVE_INFINITY;
   let here: Place = { x: 0, z: 0, facing: 0 };
+  let hereAt: number | null = null;
   let roaming: boolean | null = null;
   let muted: readonly string[] = [];
   let trading: boolean = false;
@@ -341,7 +343,7 @@ export function createLive(options: LiveOptions): Live {
       return;
     }
     if (now - sentAt < LIVE.moveEveryMs || (sent !== null && !moved(sent, here))) return;
-    send(moveFrame(here, now));
+    send(moveFrame(here, Math.min(now, hereAt ?? now)));
     sent = here;
     sentAt = now;
   };
@@ -353,6 +355,7 @@ export function createLive(options: LiveOptions): Live {
       if (elsewhere) return;
       const act: LiveAct | undefined = nextAct(here.act, stand.act, stand.actAt, clock());
       here = act === undefined ? { x: stand.x, z: stand.z, facing: stand.facing } : { x: stand.x, z: stand.z, facing: stand.facing, act };
+      hereAt = stand.at ?? null;
       const inside: boolean = stand.zone === LIVE_ZONE;
       if (!inside && standDown && roaming === true) standDown = false;
       if (inside || (stand.zone !== null && roaming !== false)) stay(inside);
