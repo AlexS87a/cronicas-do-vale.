@@ -569,7 +569,7 @@ export interface World {
   shoreBlocks: GridStamp | null;
   events: WorldEvent[];
   service: OpenService | null;
-  lastRemark: string | null;
+  lastSaid: Record<string, string>;
   vendors: Record<string, VendorStock>;
   now: number;
   lootFilter: LootFilter;

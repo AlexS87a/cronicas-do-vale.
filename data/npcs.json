@@ -667,11 +667,126 @@
     ],
     "talks": [
       {
+        "id": "warden_trader_broke_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 50,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_trader_broke",
+          "warden_trader_broke_look"
+        ]
+      },
+      {
+        "id": "warden_trader_rich_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_trader_rich",
+          "warden_trader_rich_shelf"
+        ]
+      },
+      {
+        "id": "warden_trader_bag_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_trader_bag",
+          "warden_trader_bag_haul"
+        ]
+      },
+      {
+        "id": "warden_trader_unread_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "unidentified",
+            "atLeast": 1
+          }
+        ],
+        "lines": [
+          "warden_trader_unread"
+        ]
+      },
+      {
+        "id": "warden_trader_fresh_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_trader_fresh"
+        ]
+      },
+      {
+        "id": "warden_trader_deep_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_trader_deep"
+        ]
+      },
+      {
+        "id": "warden_trader_wight_man_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_trader_wight_man"
+        ]
+      },
+      {
+        "id": "warden_trader_wight_woman_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_trader_wight_woman"
+        ]
+      },
+      {
         "id": "warden_trader_talk",
         "once": false,
         "when": [],
         "lines": [
-          "warden_trader_goods"
+          "warden_trader_goods",
+          "warden_trader_look",
+          "warden_trader_back",
+          "warden_trader_time",
+          "warden_trader_sell",
+          "warden_trader_fair",
+          "warden_trader_new"
         ]
       }
     ],

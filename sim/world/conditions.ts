@@ -1,6 +1,7 @@
 import type { Condition, ObjectiveDef, ObjectiveState, QuestDef, QuestState, RestraintMark } from '../content/types.ts';
+import { isUnidentified } from '../identify.ts';
 import { shoreDepth } from './shore.ts';
-import type { PlayerState, World } from './types.ts';
+import type { ItemInstance, PlayerState, World } from './types.ts';
 
 export function questState(world: World, questId: string, hero: PlayerState = world.player): QuestState {
   const quest: QuestDef | undefined = world.content.quests.get(questId);
@@ -25,6 +26,14 @@ export function defeated(world: World, monsterId: string, hero: PlayerState = wo
 export function restraintOf(world: World, hero: PlayerState = world.player): number {
   const marks: number = world.content.world.restraint.filter((mark: RestraintMark): boolean => mark.when.every((condition: Condition): boolean => holds(world, condition, hero))).length;
   return hero.tally.restraint + marks;
+}
+
+export function freeBagSlots(hero: PlayerState): number {
+  return hero.inventory.filter((item: ItemInstance | null): boolean => item === null).length;
+}
+
+export function unidentifiedInBag(hero: PlayerState): number {
+  return hero.inventory.filter((item: ItemInstance | null): boolean => item !== null && isUnidentified(item)).length;
 }
 
 export function holds(world: World, condition: Condition, hero: PlayerState = world.player): boolean {
@@ -56,6 +65,15 @@ export function holds(world: World, condition: Condition, hero: PlayerState = wo
       break;
     case 'restraint':
       held = restraintOf(world, hero) >= condition.atLeast;
+      break;
+    case 'gold':
+      held = hero.gold >= condition.atLeast;
+      break;
+    case 'bag':
+      held = freeBagSlots(hero) <= condition.freeAtMost;
+      break;
+    case 'unidentified':
+      held = unidentifiedInBag(hero) >= condition.atLeast;
       break;
   }
   return held !== condition.not;

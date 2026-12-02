@@ -10,7 +10,7 @@ import { distance, facingOf } from '../math.ts';
 import { createRng, pickWeighted } from '../rng.ts';
 import { countOf, fits, moveStack, placeIn } from '../stacks.ts';
 import { allHold } from './conditions.ts';
-import { hasNews, nextTalk, openDialogue } from './dialogue.ts';
+import { hasNews, openDialogue } from './dialogue.ts';
 import type { FlaskDef } from '../content/flasks.ts';
 import type { FlaskOffer } from './flask-tiers.ts';
 import { baseFlask, flaskOffer, setFlaskTier } from './flask-tiers.ts';
@@ -96,11 +96,28 @@ function open(world: World, kind: ServiceKind, owner: string, anchor: Vec2): voi
   if (kind === 'vendor') vendorStock(world, owner);
 }
 
-function greet(world: World, npc: NpcState): void {
-  const talk: TalkDef | null = nextTalk(world, npc.def);
-  const lineId: string | undefined = talk === null ? undefined : talk.lines[world.rng.int(0, talk.lines.length - 1)];
+function freshPools(world: World, speaker: string, pools: readonly (readonly string[])[]): readonly (readonly string[])[] {
+  const last: string | undefined = world.lastSaid[speaker];
+  const kept: (readonly string[])[] = pools.map((pool: readonly string[]): readonly string[] => pool.filter((id: string): boolean => id !== last)).filter((pool: readonly string[]): boolean => pool.length > 0);
+  return kept.length > 0 ? kept : pools.filter((pool: readonly string[]): boolean => pool.length > 0);
+}
+
+function sayFrom(world: World, speaker: string, pools: readonly (readonly string[])[]): void {
+  const fresh: readonly (readonly string[])[] = freshPools(world, speaker, pools);
+  const pool: readonly string[] | undefined = fresh[fresh.length > 1 ? world.rng.int(0, fresh.length - 1) : 0];
+  const lineId: string | undefined = pool === undefined ? undefined : pool[pool.length > 1 ? world.rng.int(0, pool.length - 1) : 0];
   const line: LineDef | undefined = lineId === undefined ? undefined : world.content.lines.get(lineId);
-  if (line !== undefined) world.events.push({ type: 'bark', speaker: npc.def.id, line });
+  if (line === undefined) return;
+  world.lastSaid[speaker] = line.id;
+  world.events.push({ type: 'bark', speaker, line });
+}
+
+export function greetingPools(world: World, def: NpcDef): readonly (readonly string[])[] {
+  return def.talks.filter((talk: TalkDef): boolean => !talk.once && allHold(world, talk.when)).map((talk: TalkDef): readonly string[] => talk.lines);
+}
+
+function greet(world: World, npc: NpcState): void {
+  sayFrom(world, npc.def.id, greetingPools(world, npc.def));
 }
 
 export function meetNpc(world: World, npc: NpcState): void {
@@ -250,13 +267,8 @@ function unstash(world: World, index: number): void {
 function remark(world: World, kind: RemarkKind): void {
   const owner: string | undefined = world.service?.owner;
   const def: NpcDef | undefined = owner === undefined ? undefined : world.content.npcs.get(owner);
-  const lineIds: readonly string[] = def?.remarks[kind] ?? [];
-  const fresh: readonly string[] = lineIds.length > 1 ? lineIds.filter((id: string): boolean => id !== world.lastRemark) : lineIds;
-  const lineId: string | undefined = fresh[fresh.length > 1 ? world.rng.int(0, fresh.length - 1) : 0];
-  const line: LineDef | undefined = lineId === undefined ? undefined : world.content.lines.get(lineId);
-  if (def === undefined || line === undefined) return;
-  world.lastRemark = line.id;
-  world.events.push({ type: 'bark', speaker: def.id, line });
+  if (def === undefined) return;
+  sayFrom(world, def.id, [def.remarks[kind] ?? []]);
 }
 
 function short(world: World): void {

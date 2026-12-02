@@ -62,4 +62,22 @@ export interface RestraintCondition {
   readonly not: boolean;
 }
 
-export type Condition = QuestCondition | ObjectiveCondition | FlagCondition | ShoreCondition | HeroCondition | LevelCondition | VisitedCondition | DefeatedCondition | RestraintCondition;
+export interface GoldCondition {
+  readonly type: 'gold';
+  readonly atLeast: number;
+  readonly not: boolean;
+}
+
+export interface BagCondition {
+  readonly type: 'bag';
+  readonly freeAtMost: number;
+  readonly not: boolean;
+}
+
+export interface UnidentifiedCondition {
+  readonly type: 'unidentified';
+  readonly atLeast: number;
+  readonly not: boolean;
+}
+
+export type Condition = QuestCondition | ObjectiveCondition | FlagCondition | ShoreCondition | HeroCondition | LevelCondition | VisitedCondition | DefeatedCondition | RestraintCondition | GoldCondition | BagCondition | UnidentifiedCondition;
