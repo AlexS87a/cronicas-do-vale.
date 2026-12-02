@@ -142,8 +142,8 @@
     "firewall": [{"sound":"firewall_draw","volume":0.65,"maxVoices":2,"pitch":[0.94,1.06]}],
     "storm_fence": [{ "sound": "electric_crackle", "volume": 0.5, "maxVoices": 1, "pitch": [1.05, 1.15] }],
     "bellows": [{"sound":"bellows_inhale","volume":0.72,"maxVoices":2,"pitch":[0.95,1.06]}],
-    "ember_swift": [{ "sound": "ember_swift_burst", "volume": 0.9, "maxVoices": 2, "pitch": [0.96, 1.06], "volumeJitter": 0.08 }],
-    "flashover": [{ "sound": "fire_crack", "volume": 0.3, "maxVoices": 2, "cooldown": 0.08, "pitch": [0.95, 1.1] }],
+    "ember_swift": [{ "sound": "ember_swift_takeoff", "volume": 0.85, "maxVoices": 2, "pitch": [0.96, 1.06], "volumeJitter": 0.08 }],
+    "flashover": [{ "sound": "firebird_cry", "volume": 0.5, "maxVoices": 2, "cooldown": 0.08, "pitch": [0.95, 1.08], "volumeJitter": 0.1 }],
     "dodge_roll_flicker": [{ "sound": "fire_ignite", "volume": 0.6, "maxVoices": 2, "pitch": [1.1, 1.25] }, { "sound": "dodge_whoosh", "volume": 0.5, "maxVoices": 2, "pitch": [1.05, 1.15] }],
     "banked_fire": [{"sound":"banked_fire_surge","volume":0.75,"maxVoices":2,"pitch":[0.92,1.04]}]
   },
@@ -204,7 +204,7 @@
   "projectileSpawn": {
     "millrace": [{ "sound": "water_surge", "volume": 0.9, "maxVoices": 2, "swell": 0.45 }],
     "storm_bolt": [{ "sound": "bolt_whoosh", "volume": 0.6, "maxVoices": 3 }],
-    "flashover": [{ "sound": "firebird_cast", "volume": 0.6, "maxVoices": 3, "cooldown": 0.05, "pitch": [0.94, 1.14], "volumeJitter": 0.12 }],
+    "flashover": [{ "sound": "firebird_wings", "volume": 0.55, "maxVoices": 3, "cooldown": 0.05, "pitch": [0.94, 1.14], "volumeJitter": 0.12 }],
     "mender_needle": [{ "sound": "hex_orb_launch", "volume": 0.7, "maxVoices": 2 }],
     "patchwright_needles": [{ "sound": "hex_orb_launch", "volume": 0.5, "maxVoices": 2, "pitch": [1.1, 1.2] }],
     "needle_fan": [{ "sound": "bolt_flight", "volume": 0.25, "maxVoices": 3, "cooldown": 0.05, "pitch": [1.2, 1.35], "volumeJitter": 0.2 }],

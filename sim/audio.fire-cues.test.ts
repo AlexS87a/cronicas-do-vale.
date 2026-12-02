@@ -16,7 +16,6 @@ const content: Content = loadContent();
 const audio: AudioDef = loadAudio(content);
 const AWAY: Vec2 = { x: 3, z: 4 };
 const LIGHTNING: ReadonlySet<string> = new Set<string>(['electric_crackle', 'thunder_crack', 'bolt_impact']);
-const FIRE: ReadonlySet<string> = new Set<string>(['fire_ignite', 'fire_blast', 'fire_burst_blast', 'bellows_blast', 'bellows_boom', 'firebird_cast', 'ember_swift_burst', 'fire_strike', 'fire_crack', 'fire_slam_crash', 'flare_crackle', 'ground_boom']);
 
 function skill(id: string): SkillDef {
   return must(content.skills.get(id), id);
@@ -52,10 +51,10 @@ function tableSounds(list: readonly WeaponCue[] | undefined): readonly string[] 
   return (list ?? []).map((cue: WeaponCue): string => cue.sound);
 }
 
-void test('Ember Swift takes off with its own sound, never the shared ignite a Firewall segment plays', (): void => {
+void test('Ember Swift takes off like a bird, never the shared ignite a Firewall segment plays', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const heard: string[] = sounds(started(world, skill('ember_swift')));
-  assert.deepEqual(heard, ['ember_swift_burst']);
+  assert.deepEqual(heard, ['ember_swift_takeoff']);
   const segment: readonly string[] = tableSounds(audio.areaStart.get('firewall_segment'));
   assert.ok(segment.length > 0);
   assert.ok(heard.every((sound: string): boolean => !segment.includes(sound)));
@@ -81,7 +80,7 @@ void test('Bellows blasts and hits like fire, never like the Thunderclap lightni
   for (const sound of [...blast, ...burst, ...struck]) assert.ok(!LIGHTNING.has(sound), sound);
 });
 
-void test('Flashover launches its flock of firebirds and its birds hit like fire', (): void => {
+void test('Flashover cries and launches its birds like birds, and its birds hit like fire', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const flashover: SkillDef = variantOf('banked_fire', 'flashover');
   assert.equal(flashover.form, 'flashover');
@@ -89,9 +88,9 @@ void test('Flashover launches its flock of firebirds and its birds hit like fire
     type: 'projectile_spawn',
     projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: flashover, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [], echo: false },
   });
-  assert.deepEqual(sounds(launched), ['firebird_cast']);
+  assert.deepEqual(sounds(launched), ['firebird_wings']);
   assert.ok(sounds(hit(world, flashover)).includes('fire_strike'));
-  assert.ok(sounds(started(world, flashover)).every((sound: string): boolean => FIRE.has(sound)));
+  assert.deepEqual(sounds(started(world, flashover)), ['firebird_cry']);
 });
 
 void test('a Fire Slam line can ignite while the slam that split it is still sounding', (): void => {
