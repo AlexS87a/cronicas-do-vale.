@@ -14,6 +14,19 @@ const PIECES: readonly FadedPiece[] = [
   { file: './minimap/minimap.css', rest: '.minimap-overlay', shown: '.minimap.overlay .minimap-overlay' },
   { file: './hud/weapon-hud.css', rest: '.slot-changes', shown: '.slot.changes .slot-changes' },
   { file: './objective/objective.css', rest: '.objective-arrow', shown: '.objective-arrow.visible' },
+  { file: './hud/boss.css', rest: '.hud-boss', shown: '.hud-boss.visible' },
+  { file: './hud/boss.css', rest: '.hud-bark', shown: '.hud-bark.visible' },
+  { file: './hud/hud.css', rest: '.hud-notice', shown: '.hud-notice.visible' },
+  { file: './hud/hud.css', rest: '.xp-note', shown: '.xp-note.visible' },
+  { file: './hud/hud.css', rest: '.hud-tooltip', shown: '.hud-tooltip.visible' },
+  { file: './hud/fps.css', rest: '.hud-fps', shown: '.hud-fps.shown' },
+  { file: './hud/pause.css', rest: '.pause-hurt', shown: '.pause-hurt.shown' },
+  { file: './hud/globes.css', rest: '.globe-frost', shown: '.hud-globe.low.life .globe-frost' },
+  { file: './hud/globes.css', rest: '.globe-flash', shown: '.hud-globe.hit .globe-flash' },
+  { file: './hud/globes.css', rest: '.globe-mend', shown: '.hud-globe.mending .globe-mend' },
+  { file: './hud/flasks.css', rest: '.globe-restore', shown: '.hud-globe.restoring .globe-restore' },
+  { file: './hud/flasks.css', rest: '.fv-mark', shown: '.flask-vessel.fv-upgrade .fv-mark' },
+  { file: './hud/dialogue.css', rest: '.hud-dialogue', shown: '.hud-dialogue.open' },
 ];
 
 function ruleBody(css: string, selector: string): string {

@@ -162,12 +162,19 @@
   inset: 0;
   border-radius: 50%;
   opacity: 0;
+  visibility: hidden;
   background: radial-gradient(circle at 50% 50%, rgba(210, 222, 236, 0) 52%, rgba(210, 222, 236, 0.16) 100%);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-globe.low.life .globe-frost {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s;
 }
 
 .globe-flash {
@@ -175,11 +182,18 @@
   inset: 0;
   background: radial-gradient(circle at 50% 60%, rgba(200, 70, 64, 0.32), rgba(120, 20, 24, 0.1) 70%);
   opacity: 0;
-  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+  visibility: hidden;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s linear var(--spring-snappy-ms);
 }
 
 .hud-globe.hit .globe-flash {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s;
 }
 
 .globe-mend {
@@ -187,11 +201,18 @@
   inset: 0;
   background: radial-gradient(circle at 50% 78%, rgba(236, 214, 150, 0.3), rgba(150, 196, 140, 0.12) 52%, rgba(150, 196, 140, 0) 78%);
   opacity: 0;
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+  visibility: hidden;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-globe.mending .globe-mend {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s;
 }
 
 .globe-gloss {

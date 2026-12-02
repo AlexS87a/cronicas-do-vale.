@@ -222,13 +222,22 @@ body.touch .hud-gold-waiting.shown {
   font-weight: 500;
   color: var(--ember);
   opacity: 0;
+  visibility: hidden;
   transform: translateY(8px);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-notice.visible {
   opacity: 1;
+  visibility: visible;
   transform: translateY(0);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
 }
 
 .hud-xp {
@@ -248,13 +257,22 @@ body.touch .hud-gold-waiting.shown {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(6px);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .xp-note.visible {
   opacity: 1;
+  visibility: visible;
   transform: translateY(0);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
 }
 
 .xp-level {
@@ -492,11 +510,18 @@ body.touch .hud-gold-waiting.shown {
   background: rgba(10, 13, 20, 0.96);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   opacity: 0;
-  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+  visibility: hidden;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s linear var(--spring-snappy-ms);
 }
 
 .hud-tooltip.visible {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s;
 }
 
 .tip {

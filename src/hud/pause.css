@@ -38,15 +38,22 @@
   font-size: 13px;
   color: rgba(226, 150, 140, 0.85);
   opacity: 0;
+  visibility: hidden;
   transform: translateY(6px);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
-    transform var(--spring-smooth-ms) var(--spring-smooth);
+    transform var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .pause-hurt.shown {
   opacity: 1;
+  visibility: visible;
   transform: none;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s;
 }
 
 .pause-card {

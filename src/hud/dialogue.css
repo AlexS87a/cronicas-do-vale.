@@ -11,14 +11,23 @@
   cursor: pointer;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transform: translate(-50%, 16px) scale(0.98);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-dialogue.open {
   pointer-events: auto;
   opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
 }
 
 .dialogue-head {
