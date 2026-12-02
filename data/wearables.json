@@ -897,7 +897,7 @@
     ],
     "surfaces": {
       "plate": "helm_steel",
-      "trim": "mask_iron",
+      "trim": "clean_bronze",
       "lining": "dark_leather"
     },
     "tint": "#ffffff",
@@ -1068,6 +1068,23 @@
       "hair"
     ],
     "surfaces": {},
+    "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "stormcrest_helm",
+    "model": "models/wear/{frame}/helms/ornamented_great_helm.glb",
+    "pieces": [
+      "Ornamented_Great_Helm"
+    ],
+    "region": "head",
+    "covers": [
+      "hair"
+    ],
+    "surfaces": {
+      "01___Default": "stormcrest_steel",
+      "06___Default": "stormcrest_steel"
+    },
     "tint": "#ffffff",
     "hides": []
   },

@@ -573,7 +573,7 @@
       "itemChance": 0.16
     },
     "color": "#c9b48a",
-    "tint": "#c7b48a",
+    "tint": "#ffe0a0",
     "gear": [],
     "wear": []
   },
@@ -603,7 +603,7 @@
       "itemChance": 0.22
     },
     "color": "#c9b48a",
-    "tint": "#a39a8c",
+    "tint": "#95bce1",
     "gear": [],
     "wear": []
   },
@@ -704,7 +704,7 @@
       "itemChance": 0
     },
     "color": "#c9b48a",
-    "tint": "#a8a094",
+    "tint": "#76adf5",
     "gear": [],
     "wear": [],
     "deathSkill": "stone_scatter",
@@ -940,7 +940,7 @@
       "iron_vambraces",
       "iron_greaves",
       "iron_sabatons",
-      "lens_mask"
+      "iron_helm"
     ],
     "boss": {
       "title": "The Marshal",

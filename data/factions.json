@@ -114,6 +114,7 @@
       "tally_robe",
       "custodian_robe",
       "blackened_plate",
+      "iron_helm",
       "iron_vambraces",
       "iron_greaves",
       "iron_sabatons"
@@ -236,6 +237,9 @@
         "#d6dfb3",
         "#d1b797",
         "#c7b48a",
+        "#ffe0a0",
+        "#95bce1",
+        "#76adf5",
         "#a89466",
         "#a8a094"
       ],
