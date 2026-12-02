@@ -32,10 +32,38 @@ export function boxRect(bounds: Box3, camera: BodyProjector): ScreenRect | null 
   return left > right ? null : { left, top, right, bottom };
 }
 
-export function bodyRects(monsters: readonly MonsterState[], camera: BodyProjector, bodies: BodyBounds, out: ScreenRect[]): void {
+export function bodyRects(monsters: readonly MonsterState[], camera: BodyProjector, bodies: BodyBounds, out: ScreenRect[], first: readonly ScreenRect[] = []): void {
+  for (const rect of first) out.push(rect);
   for (const monster of monsters) {
     if (!monster.alive || !bodies.boundsOf(monster.id, box)) continue;
     const rect: ScreenRect | null = boxRect(box, camera);
     if (rect !== null) out.push(rect);
   }
+}
+
+export interface LazyRects {
+  reset(): void;
+  get(fill: (out: ScreenRect[]) => void): ScreenRect[];
+  held(): readonly ScreenRect[];
+}
+
+export function lazyRects(): LazyRects {
+  const rects: ScreenRect[] = [];
+  let filled: boolean = false;
+  return {
+    reset(): void {
+      rects.length = 0;
+      filled = false;
+    },
+    get(fill: (out: ScreenRect[]) => void): ScreenRect[] {
+      if (!filled) {
+        filled = true;
+        fill(rects);
+      }
+      return rects;
+    },
+    held(): readonly ScreenRect[] {
+      return rects;
+    },
+  };
 }

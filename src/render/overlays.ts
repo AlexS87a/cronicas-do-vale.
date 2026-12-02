@@ -15,7 +15,7 @@ import type { IsoCamera } from './iso-camera.ts';
 import { floorUp } from './terrain-lift.ts';
 import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
 import { anchorInView, type EdgeStack, type EdgeTag, heldReach, type ItemPoint, keepApart, keepTagInView, LABEL_EDGE, placeTag, squaredDistance, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
-import { type BodyBounds, bodyRects } from './body-rects.ts';
+import { type BodyBounds, bodyRects, type LazyRects, lazyRects } from './body-rects.ts';
 import { headTagRect, markEdge, plateSize, showHeadTag } from './head-tag.ts';
 import { type Folding, type LabelSpot, type RankedBox, type ScreenRect, foldPiles, settleLabels } from './label-stack.ts';
 import { matchLoot } from '../../sim/loot-filter.ts';
@@ -185,7 +185,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   const pinnedExits: Set<string> = new Set<string>();
   const pinnedNpcs: Set<number> = new Set<number>();
   const onGround: Set<GroundItem> = new Set<GroundItem>();
-  const lootBlockers: ScreenRect[] = [];
+  const lootBlockers: LazyRects = lazyRects();
   const boxes: RankedBox[] = [];
   const settled: RankedBox[] = [];
   const items: Map<number, ItemPoint> = new Map<number, ItemPoint>();
@@ -622,10 +622,10 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         };
       });
       for (const ground of world.ground) labelFor(world, ground);
-      lootBlockers.length = 0;
-      for (const rect of hudRects) lootBlockers.push(rect);
-      for (const rect of plateRects) lootBlockers.push(rect);
-      bodyRects(world.monsters, camera, hooks, lootBlockers);
+      lootBlockers.reset();
+      const fillBlockers = (out: ScreenRect[]): void => {
+        bodyRects(world.monsters, camera, hooks, out, [...hudRects, ...plateRects]);
+      };
       boxes.length = 0;
       settled.length = 0;
       items.clear();
@@ -660,7 +660,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           label.height = size.height;
         }
         if (shown) {
-          const first: TagPlace = placeTag(point.x, point.y, label.width, label.height, view, lootBlockers);
+          const first: TagPlace = placeTag(point.x, point.y, label.width, label.height, view, lootBlockers.get(fillBlockers));
           items.set(id, { x: point.x, y: point.y });
           if (first.away) moved.add(id);
           const box: RankedBox = { id, x: first.x, y: first.y, width: label.width, height: label.height, rank: label.rank };
@@ -674,7 +674,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       }
       const folding: Folding = foldPiles(pilesFold(all) ? settled : [], OVERLAYS.pileReach, OVERLAYS.pileKeep);
       for (const [id, label] of labels) foldLabel(label, folding.folded.has(id), folding.more.get(id) ?? 0);
-      const spots: Map<number, LabelSpot> = settleLabels(boxes.filter((box: RankedBox): boolean => !folding.folded.has(box.id)), OVERLAYS.labelGap, view, lootBlockers);
+      const spots: Map<number, LabelSpot> = settleLabels(boxes.filter((box: RankedBox): boolean => !folding.folded.has(box.id)), OVERLAYS.labelGap, view, lootBlockers.held());
       for (const box of boxes) {
         const label: LootLabel | undefined = labels.get(box.id);
         const item: ItemPoint | undefined = items.get(box.id);
