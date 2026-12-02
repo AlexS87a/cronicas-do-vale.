@@ -1,30 +1,29 @@
 # The Lost Storm
 
-## Play it now: [theloststorm.com](https://theloststorm.com)
+An isometric action RPG that runs in the browser, written in TypeScript on Three.js and Vite with no game engine on top. Free, no install, no account: **[theloststorm.com](https://theloststorm.com)**. Desktop and touch. All client code is in this repository under the MIT licence. It is in alpha and changes daily; some of it is rough.
 
-Free, in your browser, on a computer or a phone. Nothing to install and no account needed: open [theloststorm.com](https://theloststorm.com) and press play.
+![Fighting in the Hall of Time](docs/images/gameplay.webp)
+
+### What is in the game
+
+- **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60: from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III. Four heroes; who wakes decides the first weapon you find.
+- **A 1,276-node Skill Tree** across five paths and twelve specialties. Four paths belong to a weapon (blade, crossbow, staff, heavy) and one is shared, so a character sees about 500 nodes. Many nodes reshape a skill rather than add a number: Cleave becomes a Firewheel or a Millwheel, drawn Firewalls detonate with Flashover.
+- **Shareable builds:** the Skill Tree and the Character Sheet copy a `?build=` link or save a 1200×630 PNG build card. Opening someone's link lays their nodes over your own tree as a guide.
+- **Live co-op and a shared Hideout** (on [theloststorm.com](https://theloststorm.com)): parties of up to four, invited with a one-click `?join=` link, play in a copy of a zone that the server steps; chat, trading, an auction house and a ladder.
+- **Offline by default:** a plain clone, and the builds on game portals, are the whole solo campaign with saves in `localStorage` and no network requests.
+
+### How it is built
+
+- **`sim/` is the game**, in plain TypeScript with a seeded RNG and no Three.js or DOM imports. The same combat, pathfinding, loot and progression code runs in the browser, in the Node test suite, in worker-thread balance simulations (`tools/simulate.ts`), and on the server for party copies (`sim/copy/`).
+- **Content is data:** every monster, skill, item, affix, tree node, zone and quest is JSON in `data/`, checked by readers in `sim/content/` at start-up.
+- **Rendering (`src/render/`):** skill telegraphs and area markers are drawn through one ground-light shader whose shapes are parameters (`ground-light.ts`), laid onto uneven floors by `ground-decal.ts`; lightning is procedural strand geometry (`lightning.ts`, `strands.ts`); props between the camera and the hero are cut away (`prop-cutaway.ts`). Skill-tree icons are drawn once into an `OffscreenCanvas` and reused (`src/hud/tree-art/bake.ts`). Small, tested hooks into three.js live in `src/three-kit/`; three.js itself is never forked.
+- **Checks:** a TLA+ specification of the HUD overlay state machine (`spec/Overlays.tla`), a multi-build endgame balance band (`tools/endgame-band.test.ts`), a hidden-geometry sweep (`tools/hidden-sweep-cli.ts`), a headless walk of every body in every zone (`tools/walk-bodies.ts`), and `test/rules.test.ts`, which enforces the repository rules (no comments, no type escape hatches, every model credited).
+- **The server** behind the live site is a separate repository, not public yet: Node 22 with the built-in `node:sqlite` and no runtime dependencies. This repository holds only the protocol it speaks (`src/backend/api.ts`, `src/backend/live-protocol.ts`). Without `VITE_SERVER_URL` the client never contacts it, and when the server is slow or away the game keeps playing and saving on the device.
+- **Assets:** models, textures and animations are CC0 or CC BY packs, listed file by file with their licences in [ASSETS.md](ASSETS.md). Sound and voice files are served separately (see Sound).
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
 Also on [CrazyGames](https://www.crazygames.com/game/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [itch.io](https://marginsystems.itch.io/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) and [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Those carry the offline build: the whole solo campaign without sound or the shared world. For voiced dialogue, sound, live co-op, trading, the auction house and the ladder, play on [theloststorm.com](https://theloststorm.com).
-
-The Lost Storm is a 3D isometric action RPG built directly on Three.js, TypeScript and Vite — with no game engine on top, and all client code in this repository under the MIT licence.
-
-### What is in the game
-
-- **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60 — from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III.
-- **1,276-place Skill Tree** across five paths and twelve specialties, with nodes that reshape skills (such as Cleave turning into a momentum-scaling Firewheel or Millwheel, drawing Firewalls to detonate with Flashover, or flying as an Ember Swift).
-- **Shareable builds:** copy a `?build=` link or save a 1200×630 PNG build card straight from the Skill Tree or Character Sheet. Opening someone else's build link overlays their target nodes onto your own Skill Tree as a progress guide.
-- **Live co-op & shared Hideout** (on [theloststorm.com](https://theloststorm.com)): party up via one-click `?join=` invite links, fight together inside server-stepped party copies of zones, chat, trade, use the auction house and climb the live ladder.
-- **Desktop and phone:** mouse/keyboard with rebindable controls, plus a dedicated touch layout and lighter mobile quality tier.
-
-### Architecture highlights
-
-- **Deterministic simulation (`sim/`)** written in plain TypeScript with zero Three.js or DOM imports, so the exact same combat, pathfinding, loot and progression rules run in the browser, in Node tests, in worker-thread balance simulations (`tools/simulate.ts`), and on the server for live party copies (`sim/copy/`).
-- **Custom WebGL effects (`src/render/`)** using pooled ground-light decal shaders (`light-pool.ts`, `ground-decal.ts`), forked-lightning strand geometry (`lightning.ts`, `strands.ts`), camera-to-hero prop cutaways (`prop-cutaway.ts`), and interleaved Web Audio sound warming (`src/audio/warm.ts`).
-- **Formal & automated verification:** a TLA+ specification for the HUD overlay state machine (`spec/Overlays.tla`), a multi-build endgame balance band test (`tools/endgame-band.test.ts`), a hidden-geometry sweep (`tools/hidden-sweep-cli.ts`), and a headless Chrome body-walk test (`tools/walk-bodies.ts`).
-
-![The title screen](docs/images/title.webp)
 
 ![The Hideout at the fire](docs/images/town.webp)
 
@@ -68,7 +67,7 @@ In the bag, left mouse wears an item and right mouse drops it. Click the Warden 
 
 Progress saves to `localStorage` on its own, including the zone you are in and where you last arrived or touched a checkpoint; dying returns you there.
 
-The game is actively developed and playable through all three acts (up to level 60): the In-Between and Hall of Time, the Hideout (with its fire, trader, appraiser, auctioneer, shared stash, porter and waypoint), the Last Gate and Ledger, Act II through the Mended Ways, Stilled Reach and Storm Rim, and Act III's shuttered crossing. Two heroes to choose from, 176 skills, 1,276 skill-tree places, 134 item bases with rolled affixes, and Legendary drops.
+The game is actively developed and playable through all three acts (up to level 60): the In-Between and Hall of Time, the Hideout (with its fire, trader, appraiser, auctioneer, shared stash, porter and waypoint), the Last Gate and Ledger, Act II through the Mended Ways, Stilled Reach and Storm Rim, and Act III's shuttered crossing. Four heroes to choose from, 176 skills, 1,276 skill-tree places, 134 item bases with rolled affixes, and Legendary drops.
 
 ## Cloud save and the shared world (optional)
 
