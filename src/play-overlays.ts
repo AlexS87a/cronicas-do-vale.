@@ -1,3 +1,4 @@
+import type { Box3 } from 'three';
 import type { Command, ItemInstance, World } from '../sim/world/types.ts';
 import { element } from './dom-element.ts';
 import { findLabel } from './hud/pickup-notes.ts';
@@ -27,6 +28,7 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
     findLabel: findLabel(deps.touch),
     nameKeys: (): readonly string[] => gameSettings.keys().bindingsOf('names'),
     heightOf: (id: number): number => actors.heightOf(id),
+    boundsOf: (id: number, out: Box3): boolean => actors.boundsOf(id, out),
     labelRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) + HEAD_TOP.gap,
     onPickup: (groundId: number): void => {
       hud.hideGroundItem();

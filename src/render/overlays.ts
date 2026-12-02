@@ -14,8 +14,8 @@ import { createHealthBars, type HealthBars } from './health-bars.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { floorUp } from './terrain-lift.ts';
 import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
-import { anchorInView, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, squaredDistance, stackAtEdges } from './label-edge.ts';
-import type { EdgeStack, EdgeTag, ItemPoint, TagPlace, ViewSize } from './label-edge.ts';
+import { anchorInView, type EdgeStack, type EdgeTag, heldReach, type ItemPoint, keepApart, keepTagInView, LABEL_EDGE, placeTag, squaredDistance, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
+import { type BodyBounds, bodyRects } from './body-rects.ts';
 import { headTagRect, markEdge, plateSize, showHeadTag } from './head-tag.ts';
 import { type Folding, type LabelSpot, type RankedBox, type ScreenRect, foldPiles, settleLabels } from './label-stack.ts';
 import { matchLoot } from '../../sim/loot-filter.ts';
@@ -119,7 +119,7 @@ interface LeavingLabel {
   readonly glide: LabelGlide;
 }
 
-export interface OverlayHooks {
+export interface OverlayHooks extends BodyBounds {
   readonly findLabel: string;
   nameKeys(): readonly string[];
   heightOf(actorId: number): number;
@@ -625,6 +625,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       lootBlockers.length = 0;
       for (const rect of hudRects) lootBlockers.push(rect);
       for (const rect of plateRects) lootBlockers.push(rect);
+      bodyRects(world.monsters, camera, hooks, lootBlockers);
       boxes.length = 0;
       settled.length = 0;
       items.clear();
