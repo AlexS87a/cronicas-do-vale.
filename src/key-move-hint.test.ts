@@ -4,7 +4,7 @@ import type { ClickFacts } from './click-reading.ts';
 import type { GroundClick, KeyMoveHintState } from './key-move-hint.ts';
 import { KEY_MOVE_HINT, NO_KEY_MOVE_HINT, noteGroundClick, walksByClick } from './key-move-hint.ts';
 
-const GROUND: ClickFacts = { fresh: true, player: false, dialogue: false, ground: true, target: false, shift: false, person: 'none', item: false, chest: false, station: false, portal: false, heldExit: false, exit: false, travelling: false, keys: true, armed: true };
+const GROUND: ClickFacts = { fresh: true, player: false, dialogue: false, ground: true, target: false, shift: false, person: 'none', item: false, chest: false, station: false, portal: false, heldExit: false, latch: 'none', exit: false, travelling: false, keys: true, armed: true };
 
 function click(at: number, change: Partial<GroundClick> = {}): GroundClick {
   return { at, movement: 'keys', touch: false, moveKeyHeld: false, facts: GROUND, ...change };

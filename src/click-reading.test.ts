@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { ClickFacts, ClickKind } from './click-reading.ts';
 import { describeInput, resolveClick } from './click-reading.ts';
 
-const GROUND: ClickFacts = { fresh: true, player: false, dialogue: false, ground: true, target: false, shift: false, person: 'none', item: false, chest: false, station: false, portal: false, heldExit: false, exit: false, travelling: false, keys: false, armed: true };
+const GROUND: ClickFacts = { fresh: true, player: false, dialogue: false, ground: true, target: false, shift: false, person: 'none', item: false, chest: false, station: false, portal: false, heldExit: false, latch: 'none', exit: false, travelling: false, keys: false, armed: true };
 
 void test('a fresh press on open ground is a move with no reason', (): void => {
   assert.deepEqual(resolveClick(GROUND), { kind: 'move', reason: null });

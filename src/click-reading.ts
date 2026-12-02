@@ -4,6 +4,8 @@ export type ClickKind = 'move' | 'talk' | 'skill' | 'pickup' | 'open' | 'use' | 
 
 export type PersonPick = 'none' | 'body' | 'label';
 
+export type PressLatch = 'none' | 'move' | 'skill';
+
 export interface ClickFacts {
   readonly fresh: boolean;
   readonly player: boolean;
@@ -17,6 +19,7 @@ export interface ClickFacts {
   readonly station: boolean;
   readonly portal: boolean;
   readonly heldExit: boolean;
+  readonly latch: PressLatch;
   readonly exit: boolean;
   readonly travelling: boolean;
   readonly keys: boolean;
@@ -41,6 +44,8 @@ export function resolveClick(facts: ClickFacts): ClickResolution {
   if (facts.player) return { kind: 'player', reason: 'another player under pointer or their menu open' };
   if (facts.dialogue) return { kind: 'advance', reason: 'dialogue open' };
   if (!facts.ground) return { kind: 'none', reason: 'no ground under pointer' };
+  if (!facts.fresh && facts.latch === 'skill' && facts.armed) return { kind: 'skill', reason: 'skill press held' };
+  if (!facts.fresh && facts.latch === 'move' && !facts.exit && !(facts.shift && facts.armed)) return { kind: 'move', reason: 'move press held' };
   if (facts.target && (facts.armed || facts.keys)) return { kind: 'skill', reason: 'monster under pointer' };
   if (facts.target) return { kind: 'move', reason: 'monster under pointer, no skill on the left button' };
   if (facts.shift && facts.armed) return { kind: 'skill', reason: 'shift held' };
@@ -62,6 +67,12 @@ export function resolveClick(facts: ClickFacts): ClickResolution {
   if (facts.exit && facts.travelling) return { kind: 'none', reason: 'already travelling' };
   if (facts.exit) return { kind: 'move', reason: 'held over exit' };
   return { kind: 'move', reason: null };
+}
+
+const LATCH_OF: Readonly<Record<ClickKind, PressLatch>> = { move: 'move', skill: 'skill', talk: 'none', pickup: 'none', open: 'none', use: 'none', portal: 'none', exit: 'none', player: 'none', advance: 'none', swallowed: 'none', none: 'none' };
+
+export function latchOf(kind: ClickKind): PressLatch {
+  return LATCH_OF[kind];
 }
 
 const MOVED_BY: Readonly<Record<Movement, string>> = { click: 'moves by click', keys: 'moves by keys' };

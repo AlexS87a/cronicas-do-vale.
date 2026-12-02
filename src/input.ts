@@ -19,8 +19,8 @@ import type { Command, GroundItem, MomentState, MonsterState, NpcState, PlayerSt
 import { waypointAt } from '../sim/world/waypoints.ts';
 import { portalNear } from '../sim/world/portal.ts';
 import type { PortalEnd } from '../sim/world/portal-types.ts';
-import type { ClickFacts, ClickResolution, InputReading, PersonPick } from './click-reading.ts';
-import { describeInput, resolveClick } from './click-reading.ts';
+import type { ClickFacts, ClickResolution, InputReading, PersonPick, PressLatch } from './click-reading.ts';
+import { describeInput, latchOf, resolveClick } from './click-reading.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { PickCandidate, ScreenRect } from './pick.ts';
 import { PICK, pickActor } from './pick.ts';
@@ -130,6 +130,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   let tapping: boolean = false;
   let pressedItem: boolean = false;
   let pressedExit: string | null = null;
+  let pressedLatch: PressLatch = 'none';
   let keyHint: KeyMoveHintState = NO_KEY_MOVE_HINT;
   let hintClock: number = 0;
   let pressedPlayer: boolean = false;
@@ -430,13 +431,14 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const up: Set<string> = new Set<string>(lifted.splice(0, lifted.length));
       const leftDown: boolean = fresh.has(INPUT.leftBinding);
       if (leftDown) pressedPlayer = false;
+      if (leftDown) pressedLatch = 'none';
       const tookPlayer: boolean = leftDown && !shift && world.dialogue === null && hooks.pressPlayer(other);
       if (tookPlayer) {
         fresh.delete(INPUT.leftBinding);
         pressedPlayer = true;
       }
-      const facts = (freshPress: boolean, onItem: boolean, heldExit: boolean): ClickFacts => ({ fresh: freshPress, player: tookPlayer, dialogue: world.dialogue !== null, ground: aim !== null && ground !== null, target: target !== null, shift, person: personPick, item: onItem, chest: chest !== null, station: station !== null, portal: portal !== null, heldExit, exit: exit !== null, travelling: world.player.intent.type === 'travel', keys: byKeys, armed: (world.player.skills[leftSlot] ?? null) !== null });
-      if (tookPlayer || (leftDown && (world.dialogue !== null || aim === null || ground === null))) lastClick = resolveClick(facts(true, false, false));
+      const facts = (freshPress: boolean, onItem: boolean, heldExit: boolean, latch: PressLatch): ClickFacts => ({ fresh: freshPress, player: tookPlayer, dialogue: world.dialogue !== null, ground: aim !== null && ground !== null, target: target !== null, shift, person: personPick, item: onItem, chest: chest !== null, station: station !== null, portal: portal !== null, heldExit, latch, exit: exit !== null, travelling: world.player.intent.type === 'travel', keys: byKeys, armed: (world.player.skills[leftSlot] ?? null) !== null });
+      if (tookPlayer || (leftDown && (world.dialogue !== null || aim === null || ground === null))) lastClick = resolveClick(facts(true, false, false, 'none'));
       if (pressedPlayer && !held.has(INPUT.leftBinding)) {
         pressedPlayer = false;
         up.delete(INPUT.leftBinding);
@@ -500,10 +502,12 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const leftTick: boolean = leftFresh || (leftHeld && holdTick);
       if (leftFresh) pressedExit = exit?.id ?? null;
       else if (!leftHeld) pressedExit = null;
-      const click: ClickResolution = resolveClick(facts(leftFresh, pressedItem, pressedExit !== null));
+      if (!leftHeld) pressedLatch = 'none';
+      const click: ClickResolution = resolveClick(facts(leftFresh, pressedItem, pressedExit !== null, pressedLatch));
+      if (leftFresh) pressedLatch = latchOf(click.kind);
       if (leftFresh) {
         lastClick = click;
-        const noted: KeyMoveHintStep = noteGroundClick(keyHint, { at: hintClock, movement: settings.get().movement, touch: touching, moveKeyHeld: moveKeys.up || moveKeys.down || moveKeys.left || moveKeys.right, facts: facts(true, pressedItem, pressedExit !== null) });
+        const noted: KeyMoveHintStep = noteGroundClick(keyHint, { at: hintClock, movement: settings.get().movement, touch: touching, moveKeyHeld: moveKeys.up || moveKeys.down || moveKeys.left || moveKeys.right, facts: facts(true, pressedItem, pressedExit !== null, 'none') });
         keyHint = noted.state;
         if (noted.show) hud.showKeyMoveLine();
       }
