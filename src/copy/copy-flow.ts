@@ -33,7 +33,7 @@ export interface CopyFlow {
   drives(): boolean;
   enter(): Promise<boolean>;
   leave(): void;
-  command(command: Command): boolean;
+  command(command: Command): number | null;
   take(): CopyServerFrame[];
   resync(): void;
   subscribe(listener: () => void): () => void;
@@ -74,6 +74,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
   let held: CopyServerFrame[] = [];
   let waitingForEntry: boolean = false;
   let cancelled: boolean = false;
+  let sequence: number = 0;
 
   const current = (): CopyPhase => phase;
 
@@ -229,9 +230,12 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
           return;
       }
     },
-    command(command: Command): boolean {
-      if (phase.kind !== 'in' || waitingForEntry) return false;
-      return live.copy(copyCommandFrame(command));
+    command(command: Command): number | null {
+      if (phase.kind !== 'in' || waitingForEntry) return null;
+      const seq: number = sequence + 1;
+      if (!live.copy(copyCommandFrame(command, seq))) return null;
+      sequence = seq;
+      return seq;
     },
     take(): CopyServerFrame[] {
       const taken: CopyServerFrame[] = held;

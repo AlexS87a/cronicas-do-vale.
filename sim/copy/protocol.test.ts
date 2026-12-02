@@ -22,6 +22,7 @@ void test('a copy frame from the server is read with its frame and events', (): 
   assert.ok(frame !== null && frame.type === 'copy_frame');
   assert.equal(frame.frame.hero, world.player.id);
   assert.deepEqual(frame.events, []);
+  assert.equal(frame.ack, null);
 });
 
 void test('entering and leaving a copy are read, and malformed copy frames are refused', (): void => {
@@ -35,5 +36,5 @@ void test('entering and leaving a copy are read, and malformed copy frames are r
 });
 
 void test('a command for the copy travels as its own frame', (): void => {
-  assert.deepEqual(JSON.parse(copyCommandFrame({ type: 'stop' })), { type: 'copy_command', command: { type: 'stop' } });
+  assert.deepEqual(JSON.parse(copyCommandFrame({ type: 'stop' }, 7)), { type: 'copy_command', command: { type: 'stop' }, seq: 7 });
 });

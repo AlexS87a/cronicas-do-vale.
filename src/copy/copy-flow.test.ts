@@ -50,7 +50,7 @@ function rig(): Rig {
 const ENTERED: CopyServerFrame = { type: 'copy_enter', zone: 'under_hall', hero: 3 };
 
 function stepFrame(time: number): CopyServerFrame {
-  return { type: 'copy_frame', frame: { hero: 3, section: { time }, self: {}, lists: {}, cells: null }, events: [] };
+  return { type: 'copy_frame', frame: { hero: 3, section: { time }, self: {}, lists: {}, cells: null }, events: [], ack: null };
 }
 
 async function entered(): Promise<Rig> {
@@ -105,17 +105,18 @@ void test('a refusal before entering goes back to the home world with a note and
 
 void test('frames are held in order for the game loop, and commands go out only while inside', async (): Promise<void> => {
   const r: Rig = rig();
-  assert.equal(r.flow.command({ type: 'stop' }), false);
+  assert.equal(r.flow.command({ type: 'stop' }), null);
   await r.flow.enter();
-  assert.equal(r.flow.command({ type: 'stop' }), false);
+  assert.equal(r.flow.command({ type: 'stop' }), null);
   r.server(stepFrame(1));
   r.server(ENTERED);
   r.server(stepFrame(2));
   r.server(stepFrame(3));
   assert.deepEqual(r.flow.take(), [ENTERED, stepFrame(2), stepFrame(3)]);
   assert.deepEqual(r.flow.take(), []);
-  assert.equal(r.flow.command({ type: 'stop' }), true);
-  assert.deepEqual(r.sent, [{ type: 'copy_enter' }, { type: 'copy_command', command: { type: 'stop' } }]);
+  assert.equal(r.flow.command({ type: 'stop' }), 1);
+  assert.equal(r.flow.command({ type: 'stop' }), 2);
+  assert.deepEqual(r.sent, [{ type: 'copy_enter' }, { type: 'copy_command', command: { type: 'stop' }, seq: 1 }, { type: 'copy_command', command: { type: 'stop' }, seq: 2 }]);
 });
 
 void test('after a reconnect the flow asks again and waits for the fresh entry before holding frames', async (): Promise<void> => {
@@ -125,7 +126,7 @@ void test('after a reconnect the flow asks again and waits for the fresh entry b
   r.emit({ type: 'welcome', you: 'c2', chat: [] });
   assert.deepEqual(r.sent, [{ type: 'copy_enter' }, { type: 'copy_enter' }]);
   r.server(stepFrame(4));
-  assert.equal(r.flow.command({ type: 'stop' }), false);
+  assert.equal(r.flow.command({ type: 'stop' }), null);
   assert.deepEqual(r.flow.take(), []);
   r.server(ENTERED);
   r.server(stepFrame(5));

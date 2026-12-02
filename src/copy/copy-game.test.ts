@@ -31,9 +31,9 @@ function rig(start: CopyPhase): Rig {
     phase: (): CopyPhase => phase,
     remote: (): boolean => phase.kind === 'asking' || phase.kind === 'in' || phase.kind === 'left',
     drives: (): boolean => phase.kind !== 'off',
-    command: (command: Command): boolean => {
+    command: (command: Command): number => {
       sent.push(command);
-      return true;
+      return sent.length;
     },
     take: (): CopyServerFrame[] => held.splice(0, held.length),
     resync: (): void => {
@@ -53,6 +53,7 @@ function rig(start: CopyPhase): Rig {
       counts.reloads += 1;
     },
     timers: timers.timers,
+    clock: (): number => 0,
   });
   const move = (next: CopyPhase): void => {
     phase = next;
@@ -67,7 +68,7 @@ void test('queued commands go to the copy instead of the home world, and a broke
   const world: World = worldIn(loadContent(), 'under_hall', 2);
   const r: Rig = rig(IN);
   const queue: Command[] = [{ type: 'stop' }, { type: 'stop' }];
-  r.held.push({ type: 'copy_enter', zone: 'under_hall', hero: 4 }, { type: 'copy_frame', frame: { hero: 5, section: {}, self: {}, lists: {}, cells: null }, events: [] });
+  r.held.push({ type: 'copy_enter', zone: 'under_hall', hero: 4 }, { type: 'copy_frame', frame: { hero: 5, section: {}, self: {}, lists: {}, cells: null }, events: [], ack: null });
   assert.deepEqual(r.game.step(world, queue), []);
   assert.deepEqual(queue, []);
   assert.equal(r.sent.length, 2);

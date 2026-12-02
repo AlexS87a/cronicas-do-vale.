@@ -1,6 +1,9 @@
 import { readEvents } from '../../sim/copy/events.ts';
 import { applyFrame } from '../../sim/copy/frame.ts';
+import type { Predictor } from '../../sim/copy/predict.ts';
+import { createPredictor } from '../../sim/copy/predict.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
+import type { Command } from '../../sim/world/command-types.ts';
 import type { ZoneDef } from '../../sim/content/zone-types.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 
@@ -10,8 +13,10 @@ export interface CopyStep {
 }
 
 export interface CopyPlay {
-  apply(frames: readonly CopyServerFrame[]): CopyStep;
+  apply(frames: readonly CopyServerFrame[], at: number): CopyStep;
+  sent(seq: number, command: Command, at: number): void;
   hero(): number | null;
+  predictor(): Predictor;
 }
 
 function changedZone(events: readonly WorldEvent[]): boolean {
@@ -21,41 +26,54 @@ function changedZone(events: readonly WorldEvent[]): boolean {
 export function createCopyPlay(world: World): CopyPlay {
   let hero: number | null = null;
   let fresh: boolean = false;
+  const predictor: Predictor = createPredictor();
 
-  const applyOne = (frame: Extract<CopyServerFrame, { readonly type: 'copy_frame' }>, id: number, into: WorldEvent[]): void => {
+  const applyOne = (frame: Extract<CopyServerFrame, { readonly type: 'copy_frame' }>, id: number, into: WorldEvent[], at: number): void => {
     const was: ZoneDef = world.zone;
     applyFrame(world, frame.frame, id);
     const heard: WorldEvent[] = readEvents(world, frame.events);
-    if ((fresh || world.zone !== was) && !changedZone(heard)) into.push({ type: 'zone_changed', from: was.id, to: world.zone.id });
+    const moved: boolean = fresh || world.zone !== was;
+    if (moved && !changedZone(heard)) into.push({ type: 'zone_changed', from: was.id, to: world.zone.id });
+    if (moved || changedZone(heard)) predictor.reset();
+    predictor.heard(world, frame.ack, at);
     fresh = false;
     into.push(...heard);
   };
 
   return {
-    apply(frames: readonly CopyServerFrame[]): CopyStep {
+    apply(frames: readonly CopyServerFrame[], at: number): CopyStep {
       const events: WorldEvent[] = [];
+      if (hero !== null) predictor.restore(world.player);
       for (const frame of frames) {
         switch (frame.type) {
           case 'copy_enter':
             hero = frame.hero;
             fresh = true;
+            predictor.reset();
             continue;
           case 'copy_left':
             hero = null;
+            predictor.reset();
             continue;
           case 'copy_frame':
             if (hero === null) continue;
             try {
-              applyOne(frame, hero, events);
+              applyOne(frame, hero, events, at);
             } catch {
               hero = null;
+              predictor.reset();
               return { events, broken: true };
             }
             continue;
         }
       }
+      if (hero !== null) predictor.show(world, at);
       return { events, broken: false };
     },
+    sent(seq: number, command: Command, at: number): void {
+      if (hero !== null) predictor.sent(world, seq, command, at);
+    },
     hero: (): number | null => hero,
+    predictor: (): Predictor => predictor,
   };
 }

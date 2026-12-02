@@ -1,3 +1,4 @@
+import { HERO_WALK, setDestination, startMove, stepWalk } from './hero-walk.ts';
 import { tailwindPace } from './tailwind.ts';
 import type { RigDef, SkillDef, ZoneExit } from '../content/types.ts';
 import { forceStrike } from './moments.ts';
@@ -7,10 +8,7 @@ import { cacheAt, cacheReach, openCache } from './caches.ts';
 import type { Cache } from './caches.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
-import { isWalkable, lineWalkable } from '../nav/grid.ts';
-import { directPath, nearFace } from '../nav/path.ts';
-import { blockerInReach, chasePath, chaseStalled, freshChase, walkPath } from './chase.ts';
-import { pastBlocks, roundPast, stillRound } from './stick.ts';
+import { blockerInReach, chasePath, chaseStalled, freshChase } from './chase.ts';
 import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refundNode, respecChart, slotSkill, unequip } from './character.ts';
 import { findActor } from './combat.ts';
 import { canDash, dashAim } from './dash.ts';
@@ -23,8 +21,7 @@ import { exitAllowed } from './exits.ts';
 import { advanceDialogue, closeDialogue, DIALOGUE, replayDialogue, talkable } from './dialogue.ts';
 import { pickUp, yoursToTake } from './finds.ts';
 import { useFlask } from './flasks.ts';
-import type { Steering, SteerStep } from './movement.ts';
-import { beingKnocked, faceToward, steerAlong, stepKnock, stepTimers } from './movement.ts';
+import { stepKnock, stepTimers } from './movement.ts';
 import { blockedReason, isHeld, startSkill, steerAction, stepAction, stepPivot } from './skills.ts';
 import { aimGlide, glide, glidesWith, stepMomentum } from './momentum.ts';
 import type { ActionState, Actor, Command, GroundItem, MomentState, NoticeReason, NpcState, PlayerState, SkillCommand, World } from './types.ts';
@@ -48,96 +45,15 @@ import { isPrimary } from './heroes.ts';
 import { isMember } from './party.ts';
 
 const PLAYER = {
-  moveDeadZone: 0.7,
-  faceDeadZone: 0.1,
-  faceTurn: 0.35,
-  resumeDistance: 1.4,
-  repathInterval: 0.2,
   goldDelay: 0.45,
   stride: 2.5,
   firstStepFraction: 0.95,
-  stuckStep: 1e-4,
   spawnAhead: 7,
 } as const;
 
 const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn']);
 const HERO_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['flask', 'hold', 'steer', 'move', 'walk', 'stop', 'skill']);
 
-const STEERING: Steering = {
-  maxTurnRate: 24,
-  minTurnRate: 2,
-  turnGain: 24,
-  fullSpeedAngle: 0.35,
-  sharpAngle: 0.9,
-  sharpSpeed: 0,
-  passRadius: 0.45,
-  settleRadius: 0.3,
-};
-
-function heroSteering(world: World): Steering {
-  return { ...STEERING, maxTurnRate: world.content.player.walkTurnRate };
-}
-
-function setDestination(world: World, player: PlayerState, dest: Vec2): void {
-  player.path = walkPath(world, player.pos, dest);
-  player.repathTimer = PLAYER.repathInterval;
-}
-
-function heldAim(world: World, player: PlayerState, dest: Vec2): Vec2 {
-  const walkable: boolean = isWalkable(world.grid, dest.x, dest.z);
-  return walkable ? dest : (nearFace(world.grid, player.pos, dest) ?? dest);
-}
-
-interface HeldWay {
-  readonly path: Vec2[] | null;
-  readonly pressing: boolean;
-}
-
-function roundWay(world: World, player: PlayerState, dest: Vec2): Vec2[] | null {
-  if (lineWalkable(world.grid, player.pos, dest)) return null;
-  const openings: Vec2[] = pastBlocks(world.grid, player.pos, dest);
-  if (openings.length === 0) return null;
-  const going: boolean = player.intent.type === 'move' && player.path.length > 0;
-  if (going && (stillRound(player.path, openings) || player.repathTimer > 0)) return player.path;
-  if (player.repathTimer > 0) return null;
-  player.repathTimer = PLAYER.repathInterval;
-  return roundPast(world.grid, player.pos, openings);
-}
-
-function heldWay(world: World, player: PlayerState, dest: Vec2, around: boolean): HeldWay {
-  const round: Vec2[] | null = around ? roundWay(world, player, dest) : null;
-  if (round !== null) return { path: round, pressing: false };
-  const pressing: boolean = !isWalkable(world.grid, dest.x, dest.z);
-  const aim: Vec2 = heldAim(world, player, dest);
-  const direct: Vec2[] | null = directPath(world.grid, player.pos, aim);
-  if (direct !== null) return { path: direct, pressing };
-  if (player.repathTimer > 0) return { path: player.path.length > 0 ? player.path : null, pressing };
-  player.repathTimer = PLAYER.repathInterval;
-  return { path: walkPath(world, player.pos, aim), pressing };
-}
-
-function startMove(world: World, player: PlayerState, dest: Vec2, held: boolean, around: boolean): void {
-  const way: HeldWay = held || around ? heldWay(world, player, dest, around) : { path: walkPath(world, player.pos, dest), pressing: false };
-  const path: Vec2[] | null = way.path;
-  if (path === null) return;
-  const goal: Vec2 = path.at(-1) ?? player.pos;
-  const reach: number = distance(player.pos, goal);
-  const standing: boolean = player.path.length === 0;
-  const pressing: boolean = way.pressing;
-  const deadZone: number = pressing ? PLAYER.faceDeadZone : PLAYER.moveDeadZone;
-  const tooClose: boolean = reach < deadZone || (held && !pressing && standing && reach < PLAYER.resumeDistance);
-  if (tooClose) {
-    if (pressing) faceToward(player, { x: dest.x - player.pos.x, z: dest.z - player.pos.z }, PLAYER.faceTurn);
-    if (!held || reach < deadZone) {
-      player.intent = { type: 'idle' };
-      player.path = [];
-    }
-    return;
-  }
-  player.intent = { type: 'move', dest };
-  player.path = path;
-  if (!held && !around) player.repathTimer = PLAYER.repathInterval;
-}
 
 function fire(world: World, player: PlayerState, skill: SkillDef, aim: Vec2, slot: number): boolean {
   const reason: NoticeReason | null = blockedReason(player, skill);
@@ -193,7 +109,7 @@ function useSkill(world: World, player: PlayerState, command: SkillCommand): voi
 
 function chaseTarget(world: World, player: PlayerState, target: Actor): void {
   player.path = chasePath(world, player, target);
-  player.repathTimer = PLAYER.repathInterval;
+  player.repathTimer = HERO_WALK.repathInterval;
 }
 
 function strikeBlocker(world: World, player: PlayerState, target: Actor, skill: SkillDef, slot: number): boolean {
@@ -672,15 +588,7 @@ export function stepPlayer(world: World, player: PlayerState, dt: number): void 
   takeBufferedPress(world, player);
   if (player.action === null) {
     stepIntent(world, player, dt);
-    if (!isBusy(player) && !beingKnocked(player) && player.root <= 0 && player.tempo > 0 && player.path.length > 0) {
-      const step: SteerStep = steerAlong(world.grid, player, player.path, player.stats.moveSpeed * tailwindPace(world, player) * player.tempo * dt, dt, heroSteering(world));
-      const stuck: boolean = step.tried > PLAYER.stuckStep && step.moved <= PLAYER.stuckStep;
-      player.moving = !stuck && (player.path.length > 0 || step.moved > PLAYER.stuckStep);
-      if (stuck) {
-        player.path = [];
-        player.repathTimer = PLAYER.repathInterval;
-      } else if (player.path.length === 0) player.repathTimer = 0;
-    }
+    if (!isBusy(player)) stepWalk(world, player, dt);
   } else if (glide(world.grid, player, player.action === previous ? dt : afterLanding, world.content.player.turnRate, tailwindPace(world, player))) player.moving = true;
   player.walked = player.moving ? { x: player.pos.x - startX, z: player.pos.z - startZ } : { x: 0, z: 0 };
   if (player.moving && player.action?.skill.press?.type !== 'travel') emitSteps(world, player, Math.hypot(player.pos.x - startX, player.pos.z - startZ));

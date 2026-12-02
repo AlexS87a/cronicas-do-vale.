@@ -20,6 +20,7 @@ export interface CopyGameOptions {
   readonly flow: Pick<CopyFlow, 'phase' | 'remote' | 'drives' | 'command' | 'take' | 'resync' | 'leave' | 'subscribe'>;
   readonly reload: () => void;
   readonly timers: Timers;
+  readonly clock: () => number;
 }
 
 export function startCopyGame(options: CopyGameOptions): CopyGame {
@@ -36,9 +37,13 @@ export function startCopyGame(options: CopyGameOptions): CopyGame {
     remote: (): boolean => flow.remote(),
     drives: (): boolean => flow.drives(),
     step(world: World, queue: Command[]): WorldEvent[] {
-      for (const command of queue.splice(0, queue.length)) flow.command(command);
       if (play?.world !== world) play = { world, copy: createCopyPlay(world) };
-      const step: CopyStep = play.copy.apply(flow.take());
+      const at: number = options.clock();
+      for (const command of queue.splice(0, queue.length)) {
+        const seq: number | null = flow.command(command);
+        if (seq !== null) play.copy.sent(seq, command, at);
+      }
+      const step: CopyStep = play.copy.apply(flow.take(), at);
       if (step.broken) flow.resync();
       return step.events;
     },

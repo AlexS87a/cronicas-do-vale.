@@ -1,0 +1,214 @@
+import type { Vec2 } from '../math.ts';
+import { distance } from '../math.ts';
+import type { Command } from '../world/command-types.ts';
+import { startMove, stepWalk } from '../world/hero-walk.ts';
+import { beingKnocked } from '../world/movement.ts';
+import type { Intent, Motion, PlayerState, World } from '../world/types.ts';
+
+export const PREDICT = {
+  stepMs: 1000 / 30,
+  maxLeadMs: 400,
+  rttBlend: 0.25,
+  forgetMs: 3000,
+  pendingCap: 240,
+  settlePerSecond: 10,
+  snapDistance: 3,
+  rerouteDistance: 0.5,
+} as const;
+
+export interface Footing {
+  readonly pos: Vec2;
+  readonly facing: number;
+  readonly path: readonly Vec2[];
+  readonly intent: Intent;
+  readonly repathTimer: number;
+  readonly moving: boolean;
+  readonly motion: Motion;
+  readonly walked: Vec2;
+}
+
+interface Outcome {
+  readonly from: Vec2;
+  readonly intent: Intent;
+  readonly path: readonly Vec2[];
+  readonly repathTimer: number;
+  readonly facing: number;
+}
+
+interface Pending {
+  readonly seq: number;
+  readonly at: number;
+  readonly command: Command;
+  readonly outcome: Outcome | null;
+}
+
+interface Base {
+  readonly footing: Footing;
+  readonly at: number;
+}
+
+export interface Predictor {
+  active(): boolean;
+  lead(): number;
+  pending(): number;
+  offset(): Vec2;
+  sent(world: World, seq: number, command: Command, at: number): void;
+  restore(hero: PlayerState): void;
+  heard(world: World, ack: number | null, at: number): void;
+  show(world: World, at: number): void;
+  reset(): void;
+}
+
+export function footingOf(hero: PlayerState): Footing {
+  return {
+    pos: { x: hero.pos.x, z: hero.pos.z },
+    facing: hero.facing,
+    path: hero.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z })),
+    intent: hero.intent,
+    repathTimer: hero.repathTimer,
+    moving: hero.moving,
+    motion: hero.motion,
+    walked: { x: hero.walked.x, z: hero.walked.z },
+  };
+}
+
+export function putFooting(hero: PlayerState, footing: Footing): void {
+  hero.pos = { x: footing.pos.x, z: footing.pos.z };
+  hero.facing = footing.facing;
+  hero.path = footing.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z }));
+  hero.intent = footing.intent;
+  hero.repathTimer = footing.repathTimer;
+  hero.moving = footing.moving;
+  hero.motion = footing.motion;
+  hero.walked = { x: footing.walked.x, z: footing.walked.z };
+}
+
+function steer(world: World, hero: PlayerState, command: Command): Outcome | null {
+  const from: Vec2 = { x: hero.pos.x, z: hero.pos.z };
+  if (command.type === 'move' || command.type === 'walk') startMove(world, hero, command.dest, command.held, command.type === 'walk');
+  else if (command.type === 'stop') {
+    hero.intent = { type: 'idle' };
+    hero.path = [];
+  } else return null;
+  return { from, intent: hero.intent, path: hero.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z })), repathTimer: hero.repathTimer, facing: hero.facing };
+}
+
+function follows(hero: PlayerState): boolean {
+  return hero.alive && hero.action === null && hero.pivot === null && !beingKnocked(hero) && hero.root <= 0 && hero.tempo > 0 && (hero.intent.type === 'idle' || hero.intent.type === 'move');
+}
+
+function advance(world: World, hero: PlayerState, ms: number): void {
+  let left: number = ms;
+  while (left > 1e-6) {
+    const dt: number = Math.min(PREDICT.stepMs, left) / 1000;
+    const startX: number = hero.pos.x;
+    const startZ: number = hero.pos.z;
+    hero.moving = false;
+    hero.motion = 'still';
+    hero.repathTimer -= dt;
+    if (hero.intent.type === 'move' && hero.path.length === 0) hero.intent = { type: 'idle' };
+    hero.walked = stepWalk(world, hero, dt) ? { x: hero.pos.x - startX, z: hero.pos.z - startZ } : { x: 0, z: 0 };
+    left -= dt * 1000;
+  }
+}
+
+function settled(outcome: Outcome, hero: PlayerState): void {
+  hero.intent = outcome.intent;
+  hero.path = outcome.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z }));
+  hero.repathTimer = outcome.repathTimer;
+  hero.facing = outcome.facing;
+}
+
+export function createPredictor(): Predictor {
+  let base: Base | null = null;
+  let pending: Pending[] = [];
+  let rtt: number | null = null;
+  let live: boolean = false;
+  let offset: Vec2 = { x: 0, z: 0 };
+  let shownAt: number | null = null;
+
+  const leadMs = (): number => Math.min(rtt ?? 0, PREDICT.maxLeadMs);
+
+  const replay = (world: World, from: Base, steps: readonly Pending[], at: number): Vec2 => {
+    const hero: PlayerState = world.player;
+    putFooting(hero, from.footing);
+    if (!follows(hero) || steps.some((step: Pending): boolean => step.outcome === null)) return { x: hero.pos.x, z: hero.pos.z };
+    let time: number = Math.min(from.at - leadMs(), steps[0]?.at ?? at);
+    for (const step of steps) {
+      if (step.outcome === null) continue;
+      advance(world, hero, Math.max(0, step.at - time));
+      time = Math.max(time, step.at);
+      const outcome: Outcome = distance(hero.pos, step.outcome.from) > PREDICT.rerouteDistance ? (steer(world, hero, step.command) ?? step.outcome) : step.outcome;
+      settled(outcome, hero);
+    }
+    advance(world, hero, Math.max(0, at - time));
+    return { x: hero.pos.x, z: hero.pos.z };
+  };
+
+  const forget = (at: number): void => {
+    const kept: Pending[] = pending.filter((step: Pending): boolean => step.outcome === null || at - step.at <= PREDICT.forgetMs);
+    let over: number = kept.length - PREDICT.pendingCap;
+    pending = kept.filter((step: Pending): boolean => {
+      if (over <= 0 || step.outcome === null) return true;
+      over -= 1;
+      return false;
+    });
+  };
+
+  return {
+    active: (): boolean => live,
+    lead: leadMs,
+    pending: (): number => pending.length,
+    offset: (): Vec2 => offset,
+    sent(world: World, seq: number, command: Command, at: number): void {
+      if (!live) return;
+      const outcome: Outcome | null = steer(world, world.player, command);
+      pending.push({ seq, at, command, outcome });
+      forget(at);
+    },
+    restore(hero: PlayerState): void {
+      if (live && base !== null) putFooting(hero, base.footing);
+    },
+    heard(world: World, ack: number | null, at: number): void {
+      if (ack === null) {
+        live = false;
+        base = null;
+        pending = [];
+        offset = { x: 0, z: 0 };
+        return;
+      }
+      const before: Base | null = base;
+      const steps: Pending[] = pending;
+      const fresh: Base = { footing: footingOf(world.player), at };
+      const answered: Pending | undefined = steps.findLast((step: Pending): boolean => step.seq <= ack);
+      if (answered !== undefined) rtt = rtt === null ? at - answered.at : rtt + (at - answered.at - rtt) * PREDICT.rttBlend;
+      pending = steps.filter((step: Pending): boolean => step.seq > ack);
+      forget(at);
+      if (live && before !== null) {
+        const was: Vec2 = replay(world, before, steps, at);
+        const now: Vec2 = replay(world, fresh, pending, at);
+        offset = { x: offset.x + was.x - now.x, z: offset.z + was.z - now.z };
+        if (Math.hypot(offset.x, offset.z) > PREDICT.snapDistance) offset = { x: 0, z: 0 };
+      }
+      putFooting(world.player, fresh.footing);
+      base = fresh;
+      live = true;
+    },
+    show(world: World, at: number): void {
+      if (!live || base === null) return;
+      const since: number = shownAt === null ? 0 : Math.max(0, at - shownAt);
+      shownAt = at;
+      const keep: number = Math.exp((-PREDICT.settlePerSecond * since) / 1000);
+      offset = { x: offset.x * keep, z: offset.z * keep };
+      const shown: Vec2 = replay(world, base, pending, at);
+      world.player.pos = { x: shown.x + offset.x, z: shown.z + offset.z };
+    },
+    reset(): void {
+      live = false;
+      base = null;
+      pending = [];
+      offset = { x: 0, z: 0 };
+      shownAt = null;
+    },
+  };
+}

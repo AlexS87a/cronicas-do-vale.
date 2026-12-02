@@ -195,7 +195,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   copy.onNote((text: string): void => {
     chat.notice(text);
   });
-  const copyGame: CopyGame = startCopyGame({ flow: copy, reload: parts.reload, timers: WINDOW_TIMERS });
+  const copyGame: CopyGame = startCopyGame({ flow: copy, reload: parts.reload, timers: WINDOW_TIMERS, clock: (): number => performance.now() });
   let drawn: World['zone'] | null = null;
   return {
     copy: copyGame,

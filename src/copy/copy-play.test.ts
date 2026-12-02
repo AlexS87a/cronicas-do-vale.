@@ -57,7 +57,7 @@ void test('the first frame after entering a copy moves the home world into the c
   const home: World = worldIn(content, SCENE.homeZone, SCENE.homeSeed);
   const play: CopyPlay = createCopyPlay(home);
   const sent: CopySent = freshSent();
-  const step: CopyStep = play.apply([wire({ type: 'copy_enter', zone: server.zone.id, hero: member.id }), frameMessage(server, member.id, sent, [])]);
+  const step: CopyStep = play.apply([wire({ type: 'copy_enter', zone: server.zone.id, hero: member.id }), frameMessage(server, member.id, sent, [])], 0);
   assert.equal(step.broken, false);
   assert.deepEqual(zoneChanges(step.events), [{ type: 'zone_changed', from: SCENE.homeZone, to: SCENE.copyZone }]);
   assert.equal(home.zone, server.zone);
@@ -73,7 +73,7 @@ void test('the first frame after entering a copy moves the home world into the c
   );
   for (let at: number = 0; at < SCENE.steps; at += 1) {
     const events: WorldEvent[] = stepWorld(server, [{ type: 'move', held: false, dest: { x: server.player.pos.x + 4, z: server.player.pos.z }, by: member.id }], SCENE.dt);
-    const later: CopyStep = play.apply([frameMessage(server, member.id, sent, events)]);
+    const later: CopyStep = play.apply([frameMessage(server, member.id, sent, events)], 0);
     assert.deepEqual(zoneChanges(later.events), []);
   }
   assert.deepEqual(home.player.pos, memberOf(server).pos);
@@ -86,17 +86,17 @@ void test('a frame that carries the copy into another zone brings one zone chang
   const home: World = worldIn(content, SCENE.copyZone, SCENE.homeSeed);
   const play: CopyPlay = createCopyPlay(home);
   const sent: CopySent = freshSent();
-  play.apply([wire({ type: 'copy_enter', zone: server.zone.id, hero: member.id }), frameMessage(server, member.id, sent, [])]);
+  play.apply([wire({ type: 'copy_enter', zone: server.zone.id, hero: member.id }), frameMessage(server, member.id, sent, [])], 0);
   const next: ZoneDef | undefined = [...content.zones.values()].find((zone: ZoneDef): boolean => zone !== server.zone && zone.kind === 'wild');
   assert.ok(next !== undefined, 'there is another wild zone');
   server.events = [];
   enterZone(server, next, { type: 'start' });
   const moved: WorldEvent[] = [...server.events, ...stepWorld(server, [], SCENE.dt)];
-  const step: CopyStep = play.apply([frameMessage(server, member.id, sent, moved)]);
+  const step: CopyStep = play.apply([frameMessage(server, member.id, sent, moved)], 0);
   assert.equal(zoneChanges(step.events).length, 1);
   assert.equal(zoneChanges(step.events)[0]?.to, next.id);
   assert.equal(home.zone, next);
-  const quiet: CopyStep = play.apply([frameMessage(server, member.id, sent, stepWorld(server, [], SCENE.dt))]);
+  const quiet: CopyStep = play.apply([frameMessage(server, member.id, sent, stepWorld(server, [], SCENE.dt))], 0);
   assert.deepEqual(zoneChanges(quiet.events), []);
 });
 
@@ -105,10 +105,10 @@ void test('frames are ignored until the copy names the hero, and a frame for ano
   const member: PlayerState = memberOf(server);
   const home: World = worldIn(content, SCENE.homeZone, SCENE.homeSeed);
   const play: CopyPlay = createCopyPlay(home);
-  const early: CopyStep = play.apply([frameMessage(server, member.id, freshSent(), [])]);
+  const early: CopyStep = play.apply([frameMessage(server, member.id, freshSent(), [])], 0);
   assert.deepEqual(early, { events: [], broken: false });
   assert.equal(home.zone.id, SCENE.homeZone);
-  const wrong: CopyStep = play.apply([wire({ type: 'copy_enter', zone: server.zone.id, hero: member.id }), frameMessage(server, server.player.id, freshSent(), [])]);
+  const wrong: CopyStep = play.apply([wire({ type: 'copy_enter', zone: server.zone.id, hero: member.id }), frameMessage(server, server.player.id, freshSent(), [])], 0);
   assert.equal(wrong.broken, true);
   assert.equal(play.hero(), null);
   assert.equal(home.zone.id, SCENE.homeZone);
