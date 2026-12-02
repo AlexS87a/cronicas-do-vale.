@@ -644,7 +644,116 @@
     "color": "#f0c070",
     "gear": ["warden_lantern"],
     "wear": ["warden_jerkin", "warden_breeches", "warden_boots"],
-    "talks": [{"id": "warden_porter_packs", "once": false, "when": [], "lines": ["warden_porter_packs"]}],
+    "talks": [
+      {
+        "id": "warden_porter_broke_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 100,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_porter_broke",
+          "warden_porter_broke_later"
+        ]
+      },
+      {
+        "id": "warden_porter_rich_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_porter_rich"
+        ]
+      },
+      {
+        "id": "warden_porter_bag_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_porter_bag",
+          "warden_porter_bag_left"
+        ]
+      },
+      {
+        "id": "warden_porter_fresh_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_porter_fresh"
+        ]
+      },
+      {
+        "id": "warden_porter_deep_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_porter_deep"
+        ]
+      },
+      {
+        "id": "warden_porter_wight_man_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_porter_wight_man"
+        ]
+      },
+      {
+        "id": "warden_porter_wight_woman_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_porter_wight_woman"
+        ]
+      },
+      {
+        "id": "warden_porter_packs",
+        "once": false,
+        "when": [],
+        "lines": [
+          "warden_porter_packs",
+          "warden_porter_ready",
+          "warden_porter_back",
+          "warden_porter_behind",
+          "warden_porter_hour",
+          "warden_porter_drop"
+        ]
+      }
+    ],
     "service": "porter"
   },
   {
@@ -843,11 +952,123 @@
     ],
     "talks": [
       {
+        "id": "warden_auctioneer_broke_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 50,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_broke",
+          "warden_auctioneer_broke_first"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_rich_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_rich"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_bag_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_bag"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_unread_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "unidentified",
+            "atLeast": 1
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_unread"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_fresh_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_fresh"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_deep_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_deep"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_wight_man_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_wight_man"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_wight_woman_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_wight_woman"
+        ]
+      },
+      {
         "id": "warden_auctioneer_talk",
         "once": false,
         "when": [],
         "lines": [
-          "warden_auctioneer_trade"
+          "warden_auctioneer_trade",
+          "warden_auctioneer_want",
+          "warden_auctioneer_price",
+          "warden_auctioneer_new",
+          "warden_auctioneer_hold",
+          "warden_auctioneer_fast"
         ]
       }
     ],
