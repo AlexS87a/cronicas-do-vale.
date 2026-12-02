@@ -513,6 +513,13 @@ sh tools/half-textures.sh
 
 Rocks, bones, containers, lamps and other dressing for the underground levels, in `public/models/cave/`. Every file is one `.glb` standing on its origin: the middle of its footprint at x and z and its lowest point at y = 0, scaled to the size it should have in the world. Each went through the same steps. The model was taken from the source below, its animations and skin were dropped, it was grouped under one node that carries the scale, the origin move and, for `pickaxe_old`, a turn onto its side, and `tools/compress-models.ts` compressed it. The scans from Poly Haven were first reduced to 1400 to 2850 triangles and their textures to at most 1024 pixels by `blender/import_polyhaven.py`. The models from Poly Pizza and Kenney keep the materials of their authors; where a material was metal 0.4 by default it was made non-metallic unless it is metal, gold or iron. `stalagmites_dark` had its 2048 pixel texture reduced to 1024.
 
+The two loose rock chunks and scree shards use an additional simplification pass on their initially compressed versions from commit `7fd29ef`. Apply the pass once and recompress the three outputs.
+
+```bash
+node tools/simplify-models.ts 0.55 0.008 public/models/cave/rock_chunk_a.glb public/models/cave/rock_chunk_b.glb public/models/cave/scree_shards.glb
+node tools/compress-models.ts public/models/cave/rock_chunk_a.glb public/models/cave/rock_chunk_b.glb public/models/cave/scree_shards.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
