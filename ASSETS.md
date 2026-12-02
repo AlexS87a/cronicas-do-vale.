@@ -348,7 +348,7 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/banner_wide.glb` | Wide hanging banner with a boss | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/brazier.glb` | Iron brazier | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/brazier.glb` | Iron brazier with a flared basin, splayed legs and three curled flames | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
 | `public/models/world/cairn.glb` | Stacked stone post | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
@@ -369,8 +369,8 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/grave_slab.glb` | Grave slab | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/gravestone.glb` | Headstone | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/great_doors.glb` | Great stone doors with a carved disc | Built by `blender/build_road.py` | MIT |
-| `public/models/world/great_lamp.glb` | Great lamp, dark | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/great_lamp_lit.glb` | Great lamp, lit | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/great_lamp.glb` | Great lamp with a flared roof and angled bars, dark | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/great_lamp_lit.glb` | Great lamp with a flared roof and angled bars, lit | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column.glb` | Tall fluted hall column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_broken.glb` | Broken hall column, two drums standing | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_fallen.glb` | Fallen hall column, drums and capital on the floor | Built by `blender/build_environment.py` | MIT |
@@ -386,8 +386,8 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/pillar.glb` | Square pillar | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/plinth.glb` | Stepped plinth | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/post.glb` | Wooden post with an arm | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/post_lantern.glb` | Post with an unlit lantern | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/post_lantern_lit.glb` | Post with a lit lantern | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/post_lantern.glb` | Post with a flared, unlit hanging lantern | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/post_lantern_lit.glb` | Post with a flared, lit hanging lantern | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/reeds.glb` | Clump of reeds | Built by `blender/build_road.py` | MIT |
 | `public/models/world/rubble_large.glb` | Large rubble heap | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/rubble_small.glb` | Small rubble heap | Built by `blender/build_environment.py` | MIT |

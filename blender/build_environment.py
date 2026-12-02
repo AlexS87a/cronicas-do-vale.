@@ -261,15 +261,15 @@ def post(kit: Kit) -> None:
 
 def hanging_lantern(kit: Kit, lit: bool) -> None:
     y: float = FRONT * 1.05
-    kit.rod("iron", (0.0, y, 2.94), (0.0, y, 2.72), 0.015)
-    kit.cylinder("iron", 0.0, y, 2.6, 0.19, 0.12, segments=8, top=0.03)
-    kit.cylinder("iron", 0.0, y, 2.18, 0.15, 0.05, segments=8)
+    kit.rod("iron", (0.0, y, 2.94), (0.0, y, 2.79), 0.024, top=0.016)
+    kit.cylinder("iron", 0.0, y, 2.59, 0.24, 0.2, segments=8, top=0.06)
+    kit.cylinder("iron", 0.0, y, 2.17, 0.11, 0.08, segments=8, top=0.17)
     for index in range(4):
         angle: float = math.pi / 4.0 + index * math.pi / 2.0
-        dx: float = math.cos(angle) * 0.14
-        dy: float = math.sin(angle) * 0.14
-        kit.rod("iron", (dx, y + dy, 2.2), (dx, y + dy, 2.62), 0.014, segments=4)
-    kit.box("glow" if lit else "void", 0.0, y, 2.24, 0.17, 0.17, 0.34)
+        dx: float = math.cos(angle)
+        dy: float = math.sin(angle)
+        kit.rod("iron", (dx * 0.15, y + dy * 0.15, 2.22), (dx * 0.2, y + dy * 0.2, 2.61), 0.023, segments=4)
+    kit.cylinder("glow" if lit else "void", 0.0, y, 2.24, 0.12, 0.35, segments=4, top=0.165, yaw=math.pi / 4.0)
 
 
 def post_lantern(kit: Kit) -> None:
@@ -289,10 +289,11 @@ def great_lamp(kit: Kit, lit: bool) -> None:
     kit.cylinder("iron", 0.0, 0.0, 1.8, 0.8, 0.1, segments=12)
     for index in range(8):
         angle: float = index * math.pi / 4.0
-        kit.rod("iron", (math.cos(angle) * 0.74, math.sin(angle) * 0.74, 1.88), (math.cos(angle) * 0.6, math.sin(angle) * 0.6, 3.1), 0.035)
-    kit.cylinder("iron", 0.0, 0.0, 3.08, 0.66, 0.1, segments=12)
-    kit.cylinder("iron", 0.0, 0.0, 3.18, 0.72, 0.6, segments=12, top=0.08)
-    kit.cylinder("iron", 0.0, 0.0, 3.78, 0.08, 0.3, segments=6, top=0.02)
+        lean: float = angle + (0.16 if index % 2 == 0 else -0.16)
+        kit.rod("iron", (math.cos(angle) * 0.74, math.sin(angle) * 0.74, 1.88), (math.cos(lean) * 0.49, math.sin(lean) * 0.49, 3.06), 0.047, top=0.028)
+    kit.cylinder("iron", 0.0, 0.0, 3.02, 0.56, 0.18, segments=12, top=0.78)
+    kit.cylinder("iron", 0.0, 0.0, 3.2, 0.78, 0.58, segments=12, top=0.18)
+    kit.cylinder("iron", 0.0, 0.0, 3.78, 0.1, 0.3, segments=6, top=0.025)
     if lit:
         kit.blob("glow", 0.0, 0.0, 2.0, 0.5, 0.5, 0.22, 0.05)
         kit.flame(0.0, 0.0, 2.25, 0.5)
@@ -330,7 +331,7 @@ def brazier_flame(kit: Kit, x: float, y: float, radius: float, height: float, ya
     previous: list[BMVert] = []
     sides: int = 7
     z: float = 1.19
-    for rise, width, lean in ((0.0, 0.62, 0.0), (0.21, 1.0, -0.12), (0.50, 0.68, 0.12), (0.76, 0.33, 0.55)):
+    for rise, width, lean in ((0.0, 0.71, 0.0), (0.23, 1.0, -0.24), (0.49, 0.68, -0.4), (0.74, 0.3, 0.36)):
         ring: list[BMVert] = []
         center_x: float = x + radius * lean * math.cos(yaw)
         center_y: float = y + radius * lean * math.sin(yaw)
@@ -343,7 +344,7 @@ def brazier_flame(kit: Kit, x: float, y: float, radius: float, height: float, ya
         else:
             mesh.faces.new(tuple(reversed(ring)))
         previous = ring
-    tip: BMVert = mesh.verts.new((x + radius * 1.25 * math.cos(yaw), y + radius * 1.25 * math.sin(yaw), z + height))
+    tip: BMVert = mesh.verts.new((x + radius * 1.7 * math.cos(yaw), y + radius * 1.7 * math.sin(yaw), z + height))
     for side in range(sides):
         mesh.faces.new((previous[side - 1], previous[side], tip)).smooth = True
 
@@ -351,16 +352,16 @@ def brazier_flame(kit: Kit, x: float, y: float, radius: float, height: float, ya
 def brazier(kit: Kit) -> None:
     for index in range(3):
         angle: float = index * math.pi * 2.0 / 3.0
-        kit.rod("iron", (math.cos(angle) * 0.5, math.sin(angle) * 0.5, 0.0), (math.cos(angle) * 0.2, math.sin(angle) * 0.2, 0.95), 0.03)
-    kit.cylinder("iron", 0.0, 0.0, 0.85, 0.26, 0.3, segments=12, top=0.52)
-    kit.cylinder("iron", 0.0, 0.0, 1.15, 0.55, 0.05, segments=12)
+        kit.rod("iron", (math.cos(angle) * 0.46, math.sin(angle) * 0.46, 0.0), (math.cos(angle) * 0.3, math.sin(angle) * 0.3, 1.02), 0.052, top=0.072)
+    kit.cylinder("iron", 0.0, 0.0, 0.79, 0.19, 0.32, segments=12, top=0.52)
+    kit.cylinder("iron", 0.0, 0.0, 1.11, 0.55, 0.09, segments=12, top=0.53)
     for index in range(8):
         angle: float = index * math.tau / 8.0
         radius: float = 0.30 + kit.spread(0.025)
         kit.blob("brazier_coals", radius * math.cos(angle), radius * math.sin(angle), 1.20, 0.12, 0.095, 0.075, 0.015, detail=1, yaw=angle)
-    brazier_flame(kit, -0.08, 0.04, 0.17, 0.68, 2.1)
-    brazier_flame(kit, 0.15, 0.02, 0.11, 0.45, -0.2)
-    brazier_flame(kit, -0.01, -0.16, 0.10, 0.33, -1.3)
+    brazier_flame(kit, -0.08, 0.04, 0.18, 0.67, 0.65)
+    brazier_flame(kit, 0.15, 0.02, 0.11, 0.44, -0.38)
+    brazier_flame(kit, -0.01, -0.16, 0.105, 0.32, -1.1)
 
 
 def banner(kit: Kit, half: float, strips: int, emblem: bool) -> None:
