@@ -2,6 +2,7 @@ export type AssetVersions = ReadonlyMap<string, string>;
 
 export const ASSET_URL = {
   query: 'v',
+  attemptQuery: 'try',
   version: /^[0-9a-f]+$/,
 } as const;
 
@@ -32,6 +33,11 @@ function builtVersions(): AssetVersions {
   return built;
 }
 
-export function assetUrl(path: string): string {
-  return versionedUrl(import.meta.env.BASE_URL, path, builtVersions());
+export function attemptUrl(url: string, attempt: number): string {
+  if (attempt <= 1) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}${ASSET_URL.attemptQuery}=${attempt}`;
+}
+
+export function assetUrl(path: string, attempt: number = 1): string {
+  return attemptUrl(versionedUrl(import.meta.env.BASE_URL, path, builtVersions()), attempt);
 }

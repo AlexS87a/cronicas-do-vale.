@@ -1,5 +1,5 @@
 import type { AnimationClip, Object3D, SkinnedMesh } from 'three';
-import { BufferGeometry, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
+import { BufferGeometry, FileLoader, LoaderUtils, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
@@ -11,7 +11,8 @@ import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures
 import { groupBodies, skinnedMeshes } from './wearables.ts';
 import type { BodyGroupings } from './wearables.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
-import { STALL, withStallLimit } from './stall-limit.ts';
+import type { LoadAttempt } from './stall-limit.ts';
+import { STALL, withStallRetries } from './stall-limit.ts';
 import type { FetchLane, FetchLanes } from './fetch-lanes.ts';
 import { createFetchLanes, FETCH_LANES } from './fetch-lanes.ts';
 import { addBoxUvs } from './box-uv.ts';
@@ -117,10 +118,7 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
     if (lane === 'foreground') lanes.promote(path);
     return cached;
   }
-  const fetched: Promise<GLTF> = lanes.run(lane, path, (): Promise<GLTF> => withStallLimit((progress: () => void): Promise<GLTF> => loader.loadAsync(assetUrl(path), (event: ProgressEvent): void => {
-    progress();
-    if (event.loaded > 0) receiving?.();
-  }), createBrowserTimers(), STALL.limitMs, path));
+  const fetched: Promise<GLTF> = lanes.run(lane, path, async (): Promise<GLTF> => loader.parseAsync(await downloadModel(loader, path, receiving), LoaderUtils.extractUrlBase(assetUrl(path))));
   const started: Promise<GLTF> = fetched.then(async (gltf: GLTF): Promise<GLTF> => {
     await gate.turn();
     return shrinkModel(gltf);
@@ -130,6 +128,17 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
     pending.delete(path);
   });
   return started;
+}
+
+function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void) | undefined): Promise<string | ArrayBuffer> {
+  return withStallRetries((progress: () => void, attempt: number): LoadAttempt<string | ArrayBuffer> => {
+    const files: FileLoader = new FileLoader(loader.manager).setResponseType('arraybuffer').setRequestHeader(loader.requestHeader).setWithCredentials(loader.withCredentials);
+    const done: Promise<string | ArrayBuffer> = files.loadAsync(assetUrl(path, attempt), (event: ProgressEvent): void => {
+      progress();
+      if (event.loaded > 0) receiving?.();
+    });
+    return { done, abort: (): void => void files.abort() };
+  }, createBrowserTimers(), STALL.limitMs, path, STALL.attempts);
 }
 
 function shrinkModel(gltf: GLTF): GLTF {
