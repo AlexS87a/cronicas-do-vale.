@@ -12,6 +12,7 @@ export const CHAT_VIEW = {
   nameChars: 32,
   closeKey: 'Escape',
   swapMs: 320,
+  addressed: '→',
 } as const;
 
 export interface Submitted {
@@ -161,6 +162,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
     });
   };
 
+  const addressee = (parent: HTMLElement, name: string): void => {
+    make('span', 'chat-dir chat-addressed', parent).textContent = CHAT_VIEW.addressed;
+    make('span', 'chat-addressee', parent).textContent = name;
+  };
+
   const rowFor = (entry: ChatEntry): HTMLLIElement => {
     switch (entry.kind) {
       case 'note': {
@@ -192,6 +198,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
         if (entry.own) make('span', 'chat-name own', inner).textContent = entry.line.name;
         else nameButton(inner, entry.line.name, entry.line);
+        if (entry.line.to !== undefined) addressee(inner, entry.line.to);
         make('span', 'chat-text', inner).textContent = entry.line.text;
         return element;
       }

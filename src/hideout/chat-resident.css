@@ -6,3 +6,14 @@
 .chat-whisper .chat-name.resident {
   color: #f3d9a4;
 }
+
+.chat-addressed {
+  color: var(--text-dim);
+  padding-right: 4px;
+}
+
+.chat-addressee {
+  color: #c9b48a;
+  font-weight: 700;
+  padding-right: 6px;
+}

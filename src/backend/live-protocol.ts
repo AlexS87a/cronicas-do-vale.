@@ -90,6 +90,7 @@ export interface ChatLine {
   readonly own: boolean | null;
   readonly resident?: true;
   readonly voice?: string;
+  readonly to?: string;
 }
 
 export type WhisperDirection = 'from' | 'to';
@@ -196,7 +197,9 @@ export function readLine(value: unknown): ChatLine | null {
   const line: ChatLine = { id, from, name, text, at, own: typeof own === 'boolean' ? own : null };
   if (value['resident'] !== true) return line;
   const voice: unknown = value['voice'];
-  return typeof voice === 'string' && VOICE_KEY.test(voice) ? { ...line, resident: true, voice } : { ...line, resident: true };
+  const voiced: ChatLine = typeof voice === 'string' && VOICE_KEY.test(voice) ? { ...line, resident: true, voice } : { ...line, resident: true };
+  const to: string | null = shortText(value['to'], LIVE_LIMITS.nameChars);
+  return to === null ? voiced : { ...voiced, to };
 }
 
 function readWelcome(source: Fields): Welcome | null {
@@ -342,8 +345,8 @@ export function sayable(text: string): string | null {
   return trimmed === '' || trimmed.replaceAll(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '_').length > LIVE_LIMITS.sayChars ? null : trimmed;
 }
 
-export function sayFrame(text: string): string {
-  return JSON.stringify({ type: 'say', text });
+export function sayFrame(text: string, to: string | null = null): string {
+  return JSON.stringify(to === null ? { type: 'say', text } : { type: 'say', text, to });
 }
 
 export function whisperFrame(to: string, text: string): string {

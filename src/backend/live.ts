@@ -59,7 +59,7 @@ export interface Stand {
 
 export interface Live {
   update(stand: Stand): void;
-  say(text: string): boolean;
+  say(text: string, to?: string): boolean;
   whisper(to: string, text: string): boolean;
   mute(names: readonly string[]): void;
   canTrade(): boolean;
@@ -346,10 +346,10 @@ export function createLive(options: LiveOptions): Live {
       if (inside || (stand.zone !== null && roaming !== false)) stay(inside);
       else if (socket !== null || retry !== null || standDown) leave();
     },
-    say(text: string): boolean {
+    say(text: string, to?: string): boolean {
       const line: string | null = sayable(text);
       if (line === null || !(present || (welcomed && roaming === true))) return false;
-      send(sayFrame(line));
+      send(sayFrame(line, to === undefined || to === '' ? null : to));
       return true;
     },
     whisper(to: string, text: string): boolean {
