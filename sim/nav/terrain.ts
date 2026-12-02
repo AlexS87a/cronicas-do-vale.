@@ -244,13 +244,31 @@ function calmShare(zone: ZoneDef, calm: readonly string[], x: number, z: number)
   return eased(clamp(nearest / size, 0, 1));
 }
 
+interface WarpLattices {
+  readonly across: NoiseLattice;
+  readonly down: NoiseLattice;
+}
+
+const WARP: ZoneCache<WarpLattices> = zoneCache<WarpLattices>('terrain warp');
+
+function warpOf(zone: ZoneDef, rough: TerrainRough): WarpLattices {
+  const known: WarpLattices | undefined = WARP.get(zone);
+  if (known !== undefined) return known;
+  const width: number = zone.tiles.reduce((most: number, line: string): number => Math.max(most, line.length), 0) * zone.cellSize;
+  const depth: number = zone.tiles.length * zone.cellSize;
+  const built: WarpLattices = { across: noiseLattice(width, depth, rough.scale, 1), down: noiseLattice(width, depth, rough.scale, 2) };
+  WARP.set(zone, built);
+  return built;
+}
+
 export function terrainCell(zone: ZoneDef, x: number, z: number): TerrainCell {
   const size: number = zone.cellSize;
   const rough: TerrainRough | null = zone.terrain?.rough ?? null;
   if (rough === null || rough.reach <= 0) return { column: Math.floor(x / size), row: Math.floor(z / size) };
   const reach: number = rough.reach * calmShare(zone, rough.calm, x, z);
-  const warpedX: number = x + reach * terrainNoise(x / rough.scale, z / rough.scale, 1);
-  const warpedZ: number = z + reach * terrainNoise(x / rough.scale, z / rough.scale, 2);
+  const warp: WarpLattices = warpOf(zone, rough);
+  const warpedX: number = x + reach * latticeNoise(warp.across, x, z);
+  const warpedZ: number = z + reach * latticeNoise(warp.down, x, z);
   return { column: Math.floor(warpedX / size), row: Math.floor(warpedZ / size) };
 }
 

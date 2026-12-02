@@ -1,8 +1,8 @@
 import type { TerrainBlend, ZoneTerrain } from '../../sim/content/terrain-types.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { isFloorCell, tileAtCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
-import type { NoiseLattice, TerrainCell } from '../../sim/nav/terrain.ts';
-import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainNoise, tileHeight } from '../../sim/nav/terrain.ts';
+import type { NoiseLattice, TerrainCell, TerrainMap } from '../../sim/nav/terrain.ts';
+import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainMap, terrainNoise, tileHeight } from '../../sim/nav/terrain.ts';
 import type { Batch } from './ground.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
 import type { CornerAlphas, FloorStack } from './floor-stack.ts';
@@ -132,7 +132,10 @@ function nearTile(zone: ZoneDef, hit: TileHit, x: number, z: number, reach: numb
 }
 
 function markHit(zone: ZoneDef, mark: string): TileHit {
-  return (column: number, row: number): boolean => (mark === '/' ? rampAt(zone, column, row) : tileAtCell(zone, column, row) === mark);
+  if (mark !== '/') return (column: number, row: number): boolean => tileAtCell(zone, column, row) === mark;
+  const map: TerrainMap | null = terrainMap(zone);
+  if (map === null) return (): boolean => false;
+  return (column: number, row: number): boolean => map.surfaces[row * map.columns + column]?.kind === 'ramp';
 }
 
 function signedNear(zone: ZoneDef, mark: string, x: number, z: number, reach: number): number {
