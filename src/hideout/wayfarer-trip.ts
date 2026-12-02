@@ -50,7 +50,7 @@ export function createWayfarerTrip(send: (frame: string) => boolean, draw: (even
       if (next === null) {
         if (shown !== null) draw({ type: 'left', id: shown.id });
       } else if (shown === null) draw({ type: 'joined', player: next });
-      else draw({ type: 'moves', moves: [next], at: now });
+      else draw({ type: 'moves', moves: [latest?.placedAt === undefined ? next : { ...next, placedAt: latest.placedAt }], at: now });
       shown = next;
     },
   };

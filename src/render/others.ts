@@ -16,7 +16,7 @@ import { createWayfarerBlink } from './wayfarer-blink.ts';
 import type { Blink } from './wayfarer-blink.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { Track, TrackPose, TrackSample } from './other-track.ts';
-import { createTrack, fadeToward, placeTrack, poseAt, pushSample, TRACK } from './other-track.ts';
+import { createTrack, fadeToward, placeTrack, pushSample, stepTrack, trackTime } from './other-track.ts';
 import type { Sight } from './sight.ts';
 import type { ElementSize } from './element-size.ts';
 import { watchSize } from './element-size.ts';
@@ -27,7 +27,7 @@ import type { MapCharacter } from '../minimap/marks.ts';
 import { SEES_ALL } from './sight.ts';
 import type { GestureClips } from './gesture-clips.ts';
 import type { ClipTimes, GestureCue, GestureState } from './other-gesture.ts';
-import { createGestureState, gestureNeeds, placeAct, plantedBy, queueAct, shownPose, stepGesture } from './other-gesture.ts';
+import { createGestureState, gestureNeeds, holdsPlace, placeAct, plantedBy, queueAct, shownPose, stepGesture } from './other-gesture.ts';
 
 export const OTHERS = {
   hiddenBelow: 0.01,
@@ -177,7 +177,7 @@ function needsOf(content: Content, dressed: Dressed): CharacterNeeds {
 }
 
 function poseFrom(pose: TrackPose): ActorPose {
-  return { pos: { x: pose.x, z: pose.z }, facing: pose.facing, motion: pose.speed >= TRACK.walkFrom ? 'stride' : 'still', gait: pose.speed, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+  return { pos: { x: pose.x, z: pose.z }, facing: pose.facing, motion: pose.moving ? 'stride' : 'still', gait: pose.speed, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
 }
 
 function disposeFigure(figure: Figure): void {
@@ -305,9 +305,10 @@ export function createOthers(options: OthersOptions): Others {
     if (other.figure !== null) other.figure.presence.target = 0;
   };
 
-  const move = (step: LiveMove, at: number): void => {
+  const move = (step: LiveMove, arrival: number): void => {
     const other: Other | undefined = others.get(step.id);
     if (other === undefined || !other.here) return;
+    const at: number = trackTime(other.track, arrival, step.placedAt);
     pushSample(other.track, { at, x: step.x, z: step.z, facing: step.facing });
     queueAct(other.gesture, at, step.act ?? null);
   };
@@ -328,12 +329,12 @@ export function createOthers(options: OthersOptions): Others {
     const gestures: GestureClips | undefined = options.gestures;
     const times: ClipTimes = (name: string): number | null => (loaded === null || gestures === undefined ? null : (gestures.clip(loaded, name)?.duration ?? null));
     if (loaded !== null && gestureNeeds(other.gesture)) gestures?.want(loaded);
-    stepGesture(other.gesture, at, dt, pose, pose.speed >= TRACK.walkFrom, times);
+    stepGesture(other.gesture, at, dt, pose, pose.moving, times);
     if (other.figure !== null) {
       cueFigure(other.figure, other.gesture.cue);
       other.figure.view.rig.setPlanted(plantedBy(other.gesture));
     }
-    return shownPose(other.gesture, pose, dt);
+    return shownPose(other.gesture, pose);
   };
 
   const shownTarget = (id: string): Other | null => {
@@ -402,22 +403,22 @@ export function createOthers(options: OthersOptions): Others {
     },
     update(dt: number, floor: number): void {
       sight.refresh();
-      const at: number = options.clock() - TRACK.delayMs;
+      const now: number = options.clock();
       const show = (figure: Figure, pose: TrackPose): number => {
         figure.presence.value = fadeToward(figure.presence.value, figure.presence.target, dt);
         const presence: number = figure.presence.value;
         figure.ghost.dissolve.value = 1 - presence;
         figure.view.setShadowOpacity(presence);
-        figure.blink?.update(at);
+        figure.blink?.update(now);
         figure.view.rig.root.visible = presence > OTHERS.hiddenBelow;
         figure.view.sync(dt, poseFrom(pose), { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height) });
         return presence;
       };
       for (const other of others.values()) {
-        const tracked: TrackPose | null = poseAt(other.track, at);
+        const tracked: TrackPose | null = stepTrack(other.track, dt, holdsPlace(other.gesture));
         if (tracked === null) continue;
         if (other.here) redress(other, tracked.facing);
-        const pose: TrackPose = gesture(other, at, dt, tracked);
+        const pose: TrackPose = gesture(other, other.track.head, dt, tracked);
         other.shown.value = fadeToward(other.shown.value, other.shown.target, dt);
         for (let index: number = other.old.length - 1; index >= 0; index -= 1) {
           const figure: Figure | undefined = other.old[index];

@@ -2,13 +2,11 @@ import type { GestureDef, PostureDef } from '../../sim/content/gestures.ts';
 import { gestureOf } from '../../sim/content/gestures.ts';
 import type { LiveAct } from '../backend/live-protocol.ts';
 import type { TrackPose } from './other-track.ts';
-import { ACTOR, easeInOut } from './actor-view.ts';
+import { ACTOR } from './actor-view.ts';
 
 export const GESTURE = {
   blend: ACTOR.recoverFade,
   staleMs: 2000,
-  catchUpSeconds: 0.45,
-  catchUpFrom: 0.01,
 } as const;
 
 export interface GestureCue {
@@ -37,22 +35,16 @@ interface ActSample {
   readonly act: LiveAct | null;
 }
 
-interface CatchUp {
-  readonly from: Seat;
-  left: number;
-}
-
 export interface GestureState {
   cue: GestureCue;
   phase: Phase;
   readonly pending: ActSample[];
   shown: LiveAct | null;
-  catchUp: CatchUp | null;
   last: Seat | null;
 }
 
 export function createGestureState(): GestureState {
-  return { cue: { serial: 0, once: null, hold: null }, phase: { kind: 'still' }, pending: [], shown: null, catchUp: null, last: null };
+  return { cue: { serial: 0, once: null, hold: null }, phase: { kind: 'still' }, pending: [], shown: null, last: null };
 }
 
 function cue(state: GestureState, once: string | null, hold: string | null): void {
@@ -78,6 +70,10 @@ export function plantedBy(state: GestureState): readonly string[] {
   return phase.kind === 'seated' || phase.kind === 'rising' ? phase.posture.plants : [];
 }
 
+export function holdsPlace(state: GestureState): boolean {
+  return state.phase.kind === 'rising';
+}
+
 export function gestureNeeds(state: GestureState): boolean {
   return latest(state) !== null || state.shown !== null;
 }
@@ -85,7 +81,6 @@ export function gestureNeeds(state: GestureState): boolean {
 export function placeAct(state: GestureState, act: LiveAct | null): void {
   if (state.pending.length === 0 && state.phase.kind !== 'rising' && sameAct(state.shown, act)) return;
   state.pending.length = 0;
-  state.catchUp = null;
   state.last = null;
   state.shown = act;
   const gesture: GestureDef | null = act === null ? null : gestureOf(act.id);
@@ -179,13 +174,12 @@ export function stepGesture(state: GestureState, now: number, dt: number, pose: 
       return;
     case 'seated':
       if (!moving) return;
-      rise(state, phase.posture, seat, null);
+      rise(state, phase.posture, { x: pose.x, z: pose.z, facing: pose.facing }, null);
       timeLeft(state, clips);
       return;
     case 'rising': {
       phase.left -= dt;
       if (phase.left > 0) return;
-      if (Math.hypot(pose.x - phase.seat.x, pose.z - phase.seat.z) > GESTURE.catchUpFrom) state.catchUp = { from: phase.seat, left: GESTURE.catchUpSeconds };
       state.phase = { kind: 'still' };
       cue(state, null, null);
       if (phase.after !== null) start(state, phase.after.act, seat);
@@ -196,22 +190,13 @@ export function stepGesture(state: GestureState, now: number, dt: number, pose: 
   }
 }
 
-export function shownPose(state: GestureState, pose: TrackPose, dt: number): TrackPose {
-  const shown: TrackPose = placed(state, pose, dt);
+export function shownPose(state: GestureState, pose: TrackPose): TrackPose {
+  const shown: TrackPose = placed(state, pose);
   state.last = { x: shown.x, z: shown.z, facing: shown.facing };
   return shown;
 }
 
-function placed(state: GestureState, pose: TrackPose, dt: number): TrackPose {
+function placed(state: GestureState, pose: TrackPose): TrackPose {
   const phase: Phase = state.phase;
-  if (phase.kind === 'rising') return { x: phase.seat.x, z: phase.seat.z, facing: phase.seat.facing, speed: 0 };
-  const catchUp: CatchUp | null = state.catchUp;
-  if (catchUp === null) return pose;
-  catchUp.left = Math.max(0, catchUp.left - dt);
-  const share: number = easeInOut(1 - catchUp.left / GESTURE.catchUpSeconds);
-  if (catchUp.left <= 0) state.catchUp = null;
-  const dx: number = pose.x - catchUp.from.x;
-  const dz: number = pose.z - catchUp.from.z;
-  const speed: number = Math.max(pose.speed, Math.hypot(dx, dz) / GESTURE.catchUpSeconds);
-  return { x: catchUp.from.x + dx * share, z: catchUp.from.z + dz * share, facing: pose.facing, speed };
+  return phase.kind === 'rising' ? { x: phase.seat.x, z: phase.seat.z, facing: phase.seat.facing, speed: 0, moving: false } : pose;
 }

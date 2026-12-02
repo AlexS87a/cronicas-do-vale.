@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LiveAct } from '../backend/live-protocol.ts';
 import type { ClipTimes, GestureCue, GestureState } from './other-gesture.ts';
-import { createGestureState, GESTURE, gestureNeeds, placeAct, queueAct, shownPose, stepGesture } from './other-gesture.ts';
+import { createGestureState, GESTURE, gestureNeeds, holdsPlace, placeAct, queueAct, shownPose, stepGesture } from './other-gesture.ts';
 import type { TrackPose } from './other-track.ts';
 
 const DT: number = 1 / 60;
@@ -15,7 +15,7 @@ const NOTHING: ClipTimes = (): number | null => null;
 
 const NO_EXIT: ClipTimes = (clip: string): number | null => (clip === 'Sitting_Exit' ? null : LOADED(clip));
 
-const STILL: TrackPose = { x: 4, z: 5, facing: 1, speed: 0 };
+const STILL: TrackPose = { x: 4, z: 5, facing: 1, speed: 0, moving: false };
 
 function act(id: string, at: number = 0): LiveAct {
   return { id, at };
@@ -29,7 +29,7 @@ function run(state: GestureState, seconds: number, pose: TrackPose = STILL, clip
   let now: number = from;
   for (let elapsed: number = 0; elapsed < seconds; elapsed += DT) {
     now += DT * 1000;
-    stepGesture(state, now, DT, pose, pose.speed > 0.2, clips);
+    stepGesture(state, now, DT, pose, pose.moving, clips);
   }
   return now;
 }
@@ -82,27 +82,29 @@ void test('sitting enters, talks while seated without standing, and stands throu
   assert.equal(state.phase.kind, 'still');
 });
 
-void test('a seated body that starts walking stands up in place first, then eases onto its track without a jump', (): void => {
+void test('a seated body that starts walking stands up where it sits and holds its track until it is up', (): void => {
   const state: GestureState = createGestureState();
   placeAct(state, act('sit'));
   assert.deepEqual(cueOf(state), { once: null, hold: 'Sitting_Idle_Loop' });
   let x: number = STILL.x;
-  let shown: TrackPose = shownPose(state, STILL, DT);
+  let shown: TrackPose = shownPose(state, STILL);
   let now: number = 0;
   let largest: number = 0;
+  let held: number = 0;
   for (let frame: number = 0; frame < 150; frame += 1) {
-    x += 3 * DT;
+    if (!holdsPlace(state)) x += 1.5 * DT;
+    else held += 1;
     now += DT * 1000;
-    const pose: TrackPose = { ...STILL, x, speed: 3 };
+    const pose: TrackPose = { ...STILL, x, speed: 1.5, moving: true };
     stepGesture(state, now, DT, pose, true, LOADED);
-    const next: TrackPose = shownPose(state, pose, DT);
+    const next: TrackPose = shownPose(state, pose);
     if (frame === 0) assert.deepEqual(cueOf(state), { once: 'Sitting_Exit', hold: null });
-    if (frame < 30) assert.equal(next.x, STILL.x);
     largest = Math.max(largest, Math.abs(next.x - shown.x));
     shown = next;
   }
+  assert.ok(held > 30, `held the track for ${held} frames`);
   assert.equal(shown.x, x);
-  assert.ok(largest < 0.3, `the body moved ${largest} m in one frame`);
+  assert.ok(largest <= 1.5 * DT + 1e-9, `the body moved ${largest} m in one frame`);
   queueAct(state, now, act('sit'));
   run(state, DT, { ...STILL, x }, LOADED, now);
   assert.equal(state.cue.hold, null);
@@ -113,7 +115,7 @@ void test('walking cancels a held loop, and the loop does not come back until th
   queueAct(state, 0, act('talk', 1));
   let now: number = run(state, DT);
   assert.deepEqual(cueOf(state), { once: null, hold: 'Idle_Talking_Loop' });
-  now = run(state, 0.5, { ...STILL, speed: 3 }, LOADED, now);
+  now = run(state, 0.5, { ...STILL, speed: 3, moving: true }, LOADED, now);
   assert.deepEqual(cueOf(state), { once: null, hold: null });
   queueAct(state, now, act('talk', 1));
   now = run(state, 0.5, STILL, LOADED, now);
@@ -166,7 +168,7 @@ void test('an act waits for its clips, and a one-shot that waited too long is le
 void test('a body that stood up before its exit clip arrived never plays that exit later', (): void => {
   const state: GestureState = createGestureState();
   placeAct(state, act('sit'));
-  run(state, 0.2, { ...STILL, speed: 3 }, NO_EXIT);
+  run(state, 0.2, { ...STILL, speed: 3, moving: true }, NO_EXIT);
   assert.equal(state.phase.kind, 'still');
   assert.deepEqual(cueOf(state), { once: null, hold: null });
 });

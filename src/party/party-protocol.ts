@@ -69,7 +69,7 @@ export type WayfarerState = 'reserved' | 'home' | 'busy' | 'absent' | 'left';
 
 export type PartyFrame =
   | { readonly type: 'party_wayfarer'; readonly state: WayfarerState }
-  | { readonly type: 'party_wayfarer_pose'; readonly zone: string; readonly player: LivePlayer }
+  | { readonly type: 'party_wayfarer_pose'; readonly zone: string; readonly player: LivePlayer; readonly placedAt?: number }
   | { readonly type: 'party_state'; readonly members: readonly PartyMember[]; readonly open: boolean }
   | { readonly type: 'party_found'; readonly parties: readonly PartyListing[] }
   | { readonly type: 'party_invited'; readonly id: number; readonly from: string; readonly level: number | null; readonly expiresAt: number }

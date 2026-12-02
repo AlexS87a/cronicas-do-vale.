@@ -65,6 +65,7 @@ export interface LiveMove {
   readonly z: number;
   readonly facing: number;
   readonly act?: LiveAct;
+  readonly placedAt?: number;
 }
 
 export type EnterRefusal = 'no_such_zone' | 'no_character' | 'off_floor';
@@ -208,6 +209,10 @@ function readWelcome(source: Fields): Welcome | null {
   return you === null || chat === null ? null : { you, chat };
 }
 
+function readPlacedAt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 function readMove(value: unknown): LiveMove | null {
   if (!Array.isArray(value)) return null;
   const entry: readonly unknown[] = value;
@@ -215,7 +220,10 @@ function readMove(value: unknown): LiveMove | null {
   const x: number | null = finite(entry[1]);
   const z: number | null = finite(entry[2]);
   const facing: number | null = finite(entry[3]);
-  return id === null || x === null || z === null || facing === null ? null : withAct({ id, x, z, facing }, readAct(entry[4], entry[5]));
+  if (id === null || x === null || z === null || facing === null) return null;
+  const placedAt: number | null = readPlacedAt(entry[6]);
+  const move: LiveMove = withAct({ id, x, z, facing }, readAct(entry[4], entry[5]));
+  return placedAt === null ? move : { ...move, placedAt };
 }
 
 function readEach<T>(value: unknown, read: (entry: unknown) => T | null, limit: number = LIVE_LIMITS.players): readonly T[] | null {
@@ -240,7 +248,9 @@ function readFields(source: Fields): ServerFrame | null {
     case 'party_wayfarer_pose': {
       const zone: string | null = shortText(source['zone'], LIVE_LIMITS.idChars);
       const player: LivePlayer | null = readPlayer(source['player']);
-      return zone === null || player?.resident !== true ? null : { type: 'party', frame: { type: 'party_wayfarer_pose', zone, player } };
+      const placedAt: number | null = readPlacedAt(source['placedAt']);
+      if (zone === null || player?.resident !== true) return null;
+      return { type: 'party', frame: placedAt === null ? { type: 'party_wayfarer_pose', zone, player } : { type: 'party_wayfarer_pose', zone, player, placedAt } };
     }
     case 'friends':
       return { type: 'friends' };
