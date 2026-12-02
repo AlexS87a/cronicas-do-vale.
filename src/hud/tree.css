@@ -61,6 +61,11 @@
     visibility 0s linear var(--spring-snappy-ms);
 }
 
+.hud.chart-open .hud-globe *,
+.hud.chart-open .badge-pulse {
+  animation-play-state: paused;
+}
+
 .tree-head {
   display: flex;
   flex-wrap: wrap;
@@ -169,23 +174,23 @@
   stroke-width: 2;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  opacity: 0;
+  stroke-opacity: 0;
   transition:
     stroke-dashoffset var(--spring-smooth-ms) var(--spring-smooth),
     stroke var(--spring-smooth-ms) var(--spring-smooth),
-    opacity var(--spring-smooth-ms) var(--spring-smooth);
+    stroke-opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .tree-flow.open {
   stroke: var(--tree-open);
   stroke-dashoffset: 0;
-  opacity: 0.45;
+  stroke-opacity: 0.45;
 }
 
 .tree-flow.lit {
   stroke: color-mix(in srgb, var(--tint) 85%, #ffffff);
   stroke-dashoffset: 0;
-  opacity: 1;
+  stroke-opacity: 1;
 }
 
 .tree-socket {
@@ -468,6 +473,10 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
   transition:
     opacity var(--spring-snappy-ms) var(--spring-snappy),
     visibility 0s linear var(--spring-snappy-ms);
+}
+
+body :where(#app):has(> .hud.chart-open) > #overlays * {
+  animation-play-state: paused;
 }
 
 .chart-restart {

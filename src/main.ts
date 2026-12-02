@@ -499,7 +499,7 @@ async function start(): Promise<void> {
     const worldDt: number = dt * momentScale(moment, now / 1000);
     const queuedAtStart: number = stage.gpuQueued();
     const gate: FrameGate = frameGate({ playing, blocking: transition.blocking, lost: touch.lost || elsewhere.replaced, menuOpen: pauseMenu.isOpen, hidden: (HOST.pauseWhenHidden && document.hidden) || portal.paused(), presenting: transition.presenting, covered: lobbyFlow?.active === true, gpuQueued: queuedAtStart });
-    if (gate.present) {
+    if (gate.present && !hud.coversScene()) {
       overlays.readHud(dt);
       objectiveMarker.readHud(dt);
     }
@@ -552,7 +552,7 @@ async function start(): Promise<void> {
       ward.update(dt, world);
       stage.follow(aim.x, aim.z, world.zone.floorHeight + standLift(world.zone, world.content.props, aim.x, aim.z), dt);
       setCutawayCompany(cutawayCompany({ x: world.player.pos.x, z: world.player.pos.z, floor: 0 }, world.monsters, (x: number, z: number): number => world.zone.floorHeight + standLift(world.zone, world.content.props, x, z)));
-      overlays.update(dt, world, input.hoveredId, hideout?.tags());
+      if (!hud.coversScene()) overlays.update(dt, world, input.hoveredId, hideout?.tags());
       weather.update(dt, world.player.pos.x, world.player.pos.z, glitchSettings.get().reduceFlashes);
       rain.update(dt, world.player.pos.x, world.player.pos.z, weather.flash, zoneView);
       zoneView.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash });
@@ -563,7 +563,7 @@ async function start(): Promise<void> {
       }
       const kick: number = markers.update(dt, now / 1000, world);
       if (kick > 0) camera.addTrauma(kick);
-      objectiveMarker.update(dt, now / 1000, world);
+      if (!hud.coversScene()) objectiveMarker.update(dt, now / 1000, world);
       stage.setFlash(weather.light);
       minimap.update(dt);
     }

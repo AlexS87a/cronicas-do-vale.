@@ -47,7 +47,7 @@
 }
 
 .tree-viewport.choosing .tree-flow:not(.lit):not(.open) {
-  opacity: 0.4;
+  stroke-opacity: 0.4;
 }
 
 @keyframes chart-halo {

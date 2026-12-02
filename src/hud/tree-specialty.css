@@ -15,15 +15,15 @@
   transition:
     stroke var(--spring-smooth-ms) var(--spring-smooth),
     stroke-width var(--spring-smooth-ms) var(--spring-smooth),
-    opacity var(--spring-smooth-ms) var(--spring-smooth);
+    stroke-opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .tree-track.closed {
-  opacity: 0.25;
+  stroke-opacity: 0.25;
 }
 
 .tree-flow.closed {
-  opacity: 0;
+  stroke-opacity: 0;
 }
 
 .tree-socket.common.allocated {
