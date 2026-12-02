@@ -208,7 +208,7 @@
     {"id": "fire_lesson", "when": [{"type": "flag", "flag": "fire_lesson", "is": "given"}], "points": 1}
   ],
   "retired": {
-    "places": {"blade_still_water": "blade_millrace"},
+    "places": {"blade_still_water": "blade_millrace", "skirmisher_5": "wind_restless_mist"},
     "skills": {"still_water": "millrace", "forkline": "static_field", "fire_slam": "firewall"}
   }
 }
