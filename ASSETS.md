@@ -532,6 +532,13 @@ node tools/simplify-models.ts 0.55 0.008 public/models/cave/rock_chunk_a.glb pub
 node tools/compress-models.ts public/models/cave/rock_chunk_a.glb public/models/cave/rock_chunk_b.glb public/models/cave/scree_shards.glb
 ```
 
+The root cluster, shelf mushrooms, and stalagmites go from 8,294 to 5,486 triangles. Start with the compressed originals in commit `6181a11`, apply this pass once, then recompress. The cave and basalt variants of the stalagmites still share the same model and get their materials from `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.60 0.007 public/models/cave/earth_roots_b.glb public/models/cave/mushroom_shelf.glb public/models/cave/stalagmites_dark.glb
+node tools/compress-models.ts public/models/cave/earth_roots_b.glb public/models/cave/mushroom_shelf.glb public/models/cave/stalagmites_dark.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
