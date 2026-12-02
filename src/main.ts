@@ -678,7 +678,7 @@ async function start(): Promise<void> {
   reset.addEventListener('click', (): void => {
     void startOver();
   });
-  const flow: LobbyFlow = createLobbyFlow({ warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look: (): LobbyLook => pick.look(), view: (): SheetView => ({ name: heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: entered, heroes: pick.choice() }), enterColour: (): string => world.zone.ambience.background, begin: (): void => {
+  const flow: LobbyFlow = createLobbyFlow({ entered: (): boolean => entered, warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look: (): LobbyLook => pick.look(), view: (): SheetView => ({ name: heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: entered, heroes: pick.choice() }), enterColour: (): string => world.zone.ambience.background, begin: (): void => {
     entered = true;
     begin();
   }, ready: (): Promise<void> => Promise.all([effects.ready, bootWarm, switcher.ready()]).then((): void => undefined), startOver: (): void => void startOver(), characters: { serverUrl, persist: (): void => { launch.keepPlayed(); persist(); }, hold: (held: boolean): void => void (saveHeld = held), flush: (): void => backend.flush(), retire: (): void => backend.retire(), switched: (): Promise<void> => switcher.switched(), level: (): number | null => (entered ? world.player.level : null), hero: (): string | null => pick.chosen }, chooseHero: (id: string): void => void pick.choose(id), previewHero: (id: string | null): void => void pick.preview(id), openSettings: (): void => pauseMenu.open('graphics'), openFeedback: launch.feedback, bed: lobbyBed });
@@ -690,7 +690,7 @@ async function start(): Promise<void> {
     entered = true;
     begin();
   }
-  wireEnter({ enter, begin: openLobby, failed: (): boolean => failed, step: createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby, account: (): Promise<boolean> => backend.account() }) });
+  wireEnter({ enter, begin: openLobby, failed: (): boolean => failed, step: HOST.quickStart ? null : createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby, account: (): Promise<boolean> => backend.account() }) });
 }
 
 document.documentElement.dataset['boot'] = RETRY.started;

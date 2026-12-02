@@ -21,6 +21,8 @@ import { createLobbyScreen, LOBBY_SCREEN } from './lobby-screen.ts';
 import type { LobbyScreen, LobbyView, SheetView } from './lobby-screen.ts';
 import { createLobbyStage } from './lobby-stage.ts';
 import type { LobbyLook, LobbyStage } from './lobby-stage.ts';
+import { HOST } from '../host.ts';
+import { startsInPlay } from '../quick-start.ts';
 
 export const LOBBY_FLOW = {
   settleFrames: 2,
@@ -31,6 +33,7 @@ export const LOBBY_FLOW = {
 } as const;
 
 export interface LobbyFlowParts {
+  readonly entered: () => boolean;
   readonly root: HTMLElement;
   readonly veil: HTMLElement;
   readonly title: HTMLElement;
@@ -100,6 +103,8 @@ function lend(screen: LobbyScreen, hud: HTMLElement, selector: string, open: () 
 
 export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   const characters: CharacterControls = createCharacterControls(parts.content, parts.characters);
+  const straight = (): boolean => startsInPlay(HOST, parts.entered());
+  let wentStraight: boolean = false;
   const view = (): LobbyView => {
     const sheet: SheetView = parts.view();
     return { ...sheet, ...characters.view(sheet.name) };
@@ -278,13 +283,21 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     },
     open(): Promise<void> {
       if (active) return Promise.resolve();
-      return swap(true, (): void => {
-        parts.title.classList.add('gone');
-      }, null);
+      if (!straight()) return swap(true, leaveTitle, null);
+      wentStraight = true;
+      return swap(
+        false,
+        (): void => {
+          leaveTitle();
+          parts.begin();
+        },
+        parts.enterColour(),
+        parts.ready,
+      );
     },
     toTitle,
     warm(): Promise<void> {
-      return warmStage();
+      return straight() || wentStraight ? Promise.resolve() : warmStage();
     },
     restage(): void {
       stage.dress(parts.look());
