@@ -32,6 +32,7 @@ import type { TitleBoot } from './title-boot.ts';
 import { bootTitle } from './title-boot.ts';
 import type { GameServices } from './game-services.ts';
 import { startGameServices } from './game-services.ts';
+import { mountTitleBuildLine } from './hud/title-build-line.ts';
 import { createPlayOverlays } from './play-overlays.ts';
 import { startGameGlitches } from './game-glitches.ts';
 import { createGameAudio } from './game-audio.ts';
@@ -195,6 +196,7 @@ async function start(): Promise<void> {
   const unsupported: string | null = unsupportedReason(probeBrowser(window, Array.prototype));
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
   const { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys }: GameServices = startGameServices({ title, serverUrl, watching: watchAsked !== null });
+  mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier));
   const camera: IsoCamera = createIsoCamera(stage.camera, canvas);
   const loader: GLTFLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

@@ -147,6 +147,12 @@ export function clearStoredBuild(store: KeyValueStore): void {
   store.remove(BUILD_SHARE.storageKey);
 }
 
+export function sharedBuildLine(content: Content, build: SharedBuild, touch: boolean): string | null {
+  if (build.allocated.length === 0) return null;
+  const where: string = touch ? 'Open Skills in game to follow it' : 'Open the Skill Tree (T) in game to follow it';
+  return `Shared build: ${summarizeBuild(content, build).title}. ${where}`;
+}
+
 export function summarizeBuild(content: Content, build: SharedBuild): BuildSummary {
   const byId: ReadonlyMap<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>(content.skillTree.map((node: SkillTreeNodeDef): [string, SkillTreeNodeDef] => [node.id, node]));
   const pathCounts: Map<string, number> = new Map<string, number>();

@@ -9,8 +9,9 @@ import { createBrowserStore } from '../storage.ts';
 import type { BuildCardStats } from './build-card.ts';
 import { downloadBuildCard } from './build-card.ts';
 import type { BuildSummary, SharedBuild } from './build-share.ts';
-import { BUILD_SHARE, buildShareUrl, captureSharedBuild, clearStoredBuild, summarizeBuild } from './build-share.ts';
+import { BUILD_SHARE, buildShareUrl, captureSharedBuild, readStoredBuild, summarizeBuild } from './build-share.ts';
 import { el, label } from './dom.ts';
+import { forgetSharedBuild } from './title-build-line.ts';
 import shareCss from './tree-share.css?inline';
 
 export const TREE_SHARE = {
@@ -120,9 +121,9 @@ export function attachTreeShare(head: HTMLElement, viewport: HTMLElement, conten
   else head.appendChild(holder);
 
   const session = createSessionStore();
-  let shared: SharedBuild | null = captureSharedBuild(window.location.search, content, session);
+  const captured: SharedBuild | null = captureSharedBuild(window.location.search, content, session);
   const storedBuild: string | null = session.read(BUILD_SHARE.storageKey);
-  if (shared !== null && storedBuild !== null && session.write(BUILD_SHARE.storageKey, storedBuild)) stripSearchParam(BUILD_SHARE.param);
+  if (captured !== null && storedBuild !== null && session.write(BUILD_SHARE.storageKey, storedBuild)) stripSearchParam(BUILD_SHARE.param);
 
   const pill: HTMLDivElement = el('div', 'tree-guide-pill', viewport);
   pill.setAttribute('role', 'status');
@@ -133,6 +134,7 @@ export function attachTreeShare(head: HTMLElement, viewport: HTMLElement, conten
   clear.textContent = 'Clear';
 
   const applyGuide = (): void => {
+    const shared: SharedBuild | null = readStoredBuild(content, session);
     if (shared === null || shared.allocated.length === 0) {
       pill.hidden = true;
       for (const node of nodes) node.button.classList.remove('shared-target');
@@ -150,9 +152,7 @@ export function attachTreeShare(head: HTMLElement, viewport: HTMLElement, conten
 
   clear.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();
-    shared = null;
-    clearStoredBuild(session);
-    stripSearchParam(BUILD_SHARE.param);
+    forgetSharedBuild(session);
     applyGuide();
   });
 
