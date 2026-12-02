@@ -49,9 +49,15 @@ export const OVERLAY_MOTION = {
   fallbackMs: 260,
 } as const;
 
-export function cssMotionMs(element: Element): number {
-  const value: number | null = durationMs(getComputedStyle(element).getPropertyValue(OVERLAY_MOTION.token));
-  return value !== null && value > 0 ? value : OVERLAY_MOTION.fallbackMs;
+export function keptMotionMs(read: () => string): () => number {
+  let kept: number | null = null;
+  return (): number => {
+    if (kept !== null) return kept;
+    const value: number | null = durationMs(read());
+    if (value === null || value <= 0) return OVERLAY_MOTION.fallbackMs;
+    kept = value;
+    return value;
+  };
 }
 
 export function whenDropped(manager: OverlayManager, id: OverlayId, drop: () => void): void {
