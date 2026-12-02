@@ -576,6 +576,10 @@ body[data-hud-gate='closed'] .tc-stick.intro {
   opacity: 0;
 }
 
+body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .hud-hint {
+  opacity: 0;
+}
+
 body.touch:has(> :where(#app) > :where(#hud) > .reader-veil:not(.leaving)) .tc-stick {
   opacity: 0;
 }

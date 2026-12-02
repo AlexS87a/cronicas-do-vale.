@@ -63,6 +63,10 @@ export function hudHidden(world: World): boolean {
   return world.zone.flash !== null || !hudBegun(world);
 }
 
+export function hintShown(world: World): boolean {
+  return world.dialogue === null && world.zone.flash === null;
+}
+
 export function partShown(world: World, part: HudPart): boolean {
   return !hudHidden(world) && hudView(world).parts.includes(part);
 }
