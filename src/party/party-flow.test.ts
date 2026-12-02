@@ -109,3 +109,9 @@ void test('invites run out, and a dropped socket forgets the party until the ser
   r.emit({ type: 'gone' });
   assert.deepEqual(r.flow.state().members, []);
 });
+
+void test('an invite link with the reserved name still follows the ordinary player invitation path', (): void => {
+  const r: Rig = rig();
+  assert.equal(r.flow.invite('Wayfarer'), true);
+  assert.deepEqual(r.sent, [{ type: 'party_invite', to: 'Wayfarer' }]);
+});

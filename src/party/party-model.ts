@@ -143,6 +143,17 @@ export function partyStep(state: PartyState, frame: PartyFrame): PartyStep {
       return { state, note: noteText(state, frame.kind, frame.name) };
     case 'party_refused':
       return { state, note: refusalText(frame.reason, frame.name) };
+    case 'party_wayfarer': {
+      const notes = {
+        reserved: 'The Wayfarer will join you. Choose a floor at the Descent Table within two minutes.',
+        home: 'The Wayfarer is in the Hideout.',
+        left: 'The Wayfarer is staying with the rest of your party.',
+        busy: 'The Wayfarer is already travelling with another party.',
+        absent: 'Invite the Wayfarer while you are both in the Hideout.',
+      };
+      return { state, note: notes[frame.state] };
+    }
+    case 'party_wayfarer_pose':
     case 'party_said':
       return { state, note: null };
   }

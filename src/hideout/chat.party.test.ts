@@ -49,6 +49,7 @@ void test('after /p with no text, plain lines go to the party until the party is
 });
 
 void test('invite, kick, lead and leave become party actions', (): void => {
+  assert.deepEqual(typed(EVERYONE, '/invite wayfarer').action, { kind: 'wayfarer_invite' });
   assert.deepEqual(typed(EVERYONE, '/invite Ash').action, { kind: 'party_invite', name: 'Ash' });
   assert.deepEqual(typed(IN_PARTY, '/kick Ash').action, { kind: 'party_kick', name: 'Ash' });
   assert.deepEqual(typed(IN_PARTY, '/lead Ash').action, { kind: 'party_lead', name: 'Ash' });

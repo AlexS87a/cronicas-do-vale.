@@ -6,7 +6,9 @@ import type { World } from '../../sim/world/types.ts';
 import { createBrowserHideoutServer } from '../backend/browser.ts';
 import type { HideoutServer } from '../backend/browser.ts';
 import type { Timers } from '../backend/backend.ts';
-import type { LiveEvent } from '../backend/live.ts';
+import { createWayfarerTrip } from './wayfarer-trip.ts';
+import type { WayfarerTrip } from './wayfarer-trip.ts';
+import type { LiveEvent, Stand } from '../backend/live.ts';
 import type { ChatLine } from '../backend/live-protocol.ts';
 import { LIVE_ZONE } from '../backend/live-protocol.ts';
 import type { CharacterLibrary, Dresser } from '../render/character-loader.ts';
@@ -125,6 +127,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     sight: parts.sight,
     gestures: createGestureClips(fetchGestureClip(parts.loader, parts.gate)),
   });
+  const trip: WayfarerTrip = createWayfarerTrip((frame: string): boolean => server.live.party(frame), (event: LiveEvent): void => others.handle(event));
   const trade: PlayerTrade = createTradeFlow({ live: server.live, world: (): World | null => current, sync: parts.sync, clock: (): number => Date.now(), timers: WINDOW_TIMERS });
   parts.screen.attachPlayerTrade(trade);
   const menu: HideoutMenu = startHideoutMenu({ server, chat, mutes, others, root: parts.hud, frame: parts.labels, events: window, openDirect: (name: string): void => chat.openDirect(name), openProfile: parts.openProfile, trade: { ready: (): boolean => trade.ready(), busy: (): boolean => tradeBusy(trade.state()), start: (target: OtherTarget): void => trade.ask(target.id, target.name) }, party: { standing: (name: string): PartyStanding => partyStanding(party.state(), party.available(), name), invite: (name: string): void => {
@@ -184,6 +187,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   };
   const voice: ResidentVoice = createResidentVoice({ serverUrl: server.url, fetch: server.fetch, standsAt, speak: parts.speak, heard: heardVoice });
   server.live.subscribe((event: LiveEvent): void => {
+    trip.hear(event);
     others.handle(event);
     speech = heard(speech, event);
     const spoken: SpokenLine | null = spokenOf(speech, event);
@@ -203,7 +207,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       current = world;
       step = dt;
       copyGame.played(playing);
-      server.live.update({ zone: playing ? world.zone.id : null, x: world.player.pos.x, z: world.player.pos.z, facing: world.player.facing });
+      const stand: Stand = { zone: playing ? world.zone.id : null, x: world.player.pos.x, z: world.player.pos.z, facing: world.player.facing };
+      server.live.update(stand);
       if (playing) party.where(world.zone.id, world.player.level);
       chat.frame(playing, world.zone.id === LIVE_ZONE);
       const inHideout: boolean = playing && world.zone.id === LIVE_ZONE;
@@ -216,6 +221,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         bubbles.clear();
         speech = { ...speech, bubbles: [] };
       }
+      trip.frame(stand, performance.now(), drawn !== world.zone);
       drawn = world.zone;
       others.update(dt, world.zone.floorHeight);
       menu.frame(inHideout, world.player.pos);

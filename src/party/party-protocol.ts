@@ -1,6 +1,6 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
-import type { ChatLine } from '../backend/live-protocol.ts';
+import type { ChatLine, LivePlayer } from '../backend/live-protocol.ts';
 
 export const PARTY_VERSION: number = 1;
 
@@ -52,7 +52,11 @@ export const PARTY_NOTES: readonly PartyNoteKind[] = ['invited', 'joined', 'left
 
 export const PARTY_REFUSALS: readonly PartyRefusal[] = ['unsupported', 'no_such_player', 'offline', 'self', 'in_party', 'full', 'not_leader', 'not_in_party', 'ignored', 'slow_down', 'expired', 'bad_text', 'name_needed', 'blocked', 'pending'];
 
+export type WayfarerState = 'reserved' | 'home' | 'busy' | 'absent' | 'left';
+
 export type PartyFrame =
+  | { readonly type: 'party_wayfarer'; readonly state: WayfarerState }
+  | { readonly type: 'party_wayfarer_pose'; readonly zone: string; readonly player: LivePlayer }
   | { readonly type: 'party_state'; readonly members: readonly PartyMember[] }
   | { readonly type: 'party_invited'; readonly id: number; readonly from: string; readonly level: number | null; readonly expiresAt: number }
   | { readonly type: 'party_note'; readonly kind: PartyNoteKind; readonly name: string }
@@ -116,6 +120,10 @@ export type LineReader = (value: unknown) => ChatLine | null;
 
 export function readPartyFrame(source: Fields, readLine: LineReader): PartyFrame | null {
   switch (source['type']) {
+    case 'party_wayfarer': {
+      const state: WayfarerState | null = known<WayfarerState>(['reserved', 'home', 'busy', 'absent', 'left'], source['state']);
+      return state === null ? null : { type: 'party_wayfarer', state };
+    }
     case 'party_state': {
       const members: readonly PartyMember[] | null = readMembers(source['members']);
       return members === null ? null : { type: 'party_state', members };
