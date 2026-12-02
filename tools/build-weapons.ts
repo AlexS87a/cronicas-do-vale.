@@ -10,6 +10,7 @@ import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import { Vector3 } from 'three';
 import type { Fields } from '../sim/content/read.ts';
 import { choice, each, fields, items, numeric, text } from '../sim/content/read.ts';
+import { DEFAULT_SIMPLIFY, simplifyDocument } from './simplify-model.ts';
 import type { Axis, Hold, WeaponGoal, WeaponPlacement } from './weapon-fit.ts';
 import { AXES, placeWeapon } from './weapon-fit.ts';
 
@@ -19,6 +20,7 @@ const BUILD = {
   texture: '512',
   webpQuality: '84',
   simplifyError: 0.02,
+  attributeError: 0.003,
   leastRoughness: 0.55,
   mostMetal: 0.6,
   channelTop: 255,
@@ -31,6 +33,7 @@ interface WeaponPlan {
   readonly file: string;
   readonly parts: readonly number[] | null;
   readonly keep: number;
+  readonly attributeKeep: number;
   readonly goal: WeaponGoal;
 }
 
@@ -55,6 +58,7 @@ function readPlan(): WeaponPlan[] {
               return part;
             }),
       keep: weapon['keep'] === undefined ? 1 : numeric(weapon, 'keep', at),
+      attributeKeep: weapon['attributeKeep'] === undefined ? 1 : numeric(weapon, 'attributeKeep', at),
       goal: { hold: readHold(fields(weapon['hold'], `${at}.hold`), `${at}.hold`), align: weapon['align'] === true, length: numeric(weapon, 'length', at), grip: numeric(weapon, 'grip', at) },
     };
   });
@@ -121,6 +125,7 @@ async function buildWeapon(io: NodeIO, folder: string, plan: WeaponPlan): Promis
   scene.addChild(document.createNode(plan.id).setMesh(mesh));
   if (plan.keep < 1) await document.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: plan.keep, error: BUILD.simplifyError }));
   await document.transform(prune(), unpartition());
+  if (plan.attributeKeep < 1) await simplifyDocument(document, { ...DEFAULT_SIMPLIFY, ratio: plan.attributeKeep, error: BUILD.attributeError });
   const textures: string = mkdtempSync(join(tmpdir(), 'weapons-'));
   const rough: Set<Texture> = roughened(document);
   root.listTextures().forEach((texture: Texture, index: number): void => shrinkTexture(texture, textures, index, rough.has(texture)));

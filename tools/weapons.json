@@ -1,5 +1,5 @@
 [
-  {"id": "plain_crossbow", "file": "sketchfab-cb-zbrojmistrz-a6f552629f53470f86be97deaddbd129.glb", "parts": [1, 2], "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.72, "grip": 0.3},
+  {"id": "plain_crossbow", "file": "sketchfab-cb-zbrojmistrz-a6f552629f53470f86be97deaddbd129.glb", "parts": [1, 2], "attributeKeep": 0.5, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.72, "grip": 0.3},
   {"id": "light_crossbow", "file": "sketchfab-cb-chellewwxy01-3a2010edc90346448017be61940eedfc.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.76, "grip": 0.3},
   {"id": "pale_crossbow", "file": "sketchfab-cb-makivic-697aa7fee7894ad2aa0e87ebc1b9d631.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "-z", "up": "+y", "rise": 0}, "length": 0.76, "grip": 0.3},
   {"id": "banded_crossbow", "file": "sketchfab-cb-chellewwxy02-5126230f8e7e4def9bc573c6c5ba24cc.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.8, "grip": 0.3},
@@ -13,8 +13,8 @@
   {"id": "orb_staff", "file": "sketchfab-st-aldraz-e2c5a4676ef9408a8cb2ed9aa7454ffa.glb", "parts": null, "keep": 0.15, "hold": {"kind": "pole", "forward": "+y", "side": "+x"}, "length": 1.8, "grip": 0.36},
   {"id": "skull_staff", "file": "sketchfab-st-royzarcane-a461e28a3c3745b9b9908aff5fef0753.glb", "parts": null, "hold": {"kind": "pole", "forward": "+y", "side": "+x"}, "length": 1.95, "grip": 0.36},
   {"id": "crystal_staff", "file": "sketchfab-st-avramania-3b71fc881aaf4602ad53605474baf0ff.glb", "parts": null, "hold": {"kind": "pole", "forward": "+y", "side": "+x"}, "length": 1.85, "grip": 0.36},
-  {"id": "rootwood_rod", "file": "sketchfab-st-danepaulson-80c720a6388846848065d91c7f4a74a3.glb", "parts": null, "hold": {"kind": "pole", "forward": "+y", "side": "+x"}, "length": 0.95, "grip": 0.3},
-  {"id": "arming_sword", "file": "sketchfab-sw-sketh-f58b4cf0bb1943c3a6a059cec7c40c4f.glb", "parts": null, "hold": {"kind": "pole", "forward": "-x", "side": "+y"}, "length": 1.0, "grip": 0.1},
+  {"id": "rootwood_rod", "file": "sketchfab-st-danepaulson-80c720a6388846848065d91c7f4a74a3.glb", "parts": null, "attributeKeep": 0.5, "hold": {"kind": "pole", "forward": "+y", "side": "+x"}, "length": 0.95, "grip": 0.3},
+  {"id": "arming_sword", "file": "sketchfab-sw-sketh-f58b4cf0bb1943c3a6a059cec7c40c4f.glb", "parts": null, "attributeKeep": 0.5, "hold": {"kind": "pole", "forward": "-x", "side": "+y"}, "length": 1.0, "grip": 0.1},
   {"id": "short_sword", "file": "sketchfab-sw-peternox-silver-d5189211a1d348b0a9d7ddc052a22989.glb", "parts": [0], "hold": {"kind": "pole", "forward": "+x", "side": "+y"}, "length": 0.82, "grip": 0.12},
   {"id": "side_sword", "file": "sketchfab-sw-peternox-silver-d5189211a1d348b0a9d7ddc052a22989.glb", "parts": [1], "hold": {"kind": "pole", "forward": "+x", "side": "+y"}, "length": 1.05, "grip": 0.1},
   {"id": "silver_dagger", "file": "sketchfab-sw-peternox-silver-d5189211a1d348b0a9d7ddc052a22989.glb", "parts": [2], "hold": {"kind": "pole", "forward": "+x", "side": "+y"}, "length": 0.48, "grip": 0.14},
