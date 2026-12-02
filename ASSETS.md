@@ -335,6 +335,8 @@ node tools/atlas-model.ts public/models/weapons/heavy_crossbow.glb
 
 The weapon build plan sets the triangle ratio for the arming sword, worn crossbow, and keeper rod. Their simplifier locks borders and weights the normals and UVs after the builder places each grip. The original meshes for comparison are in commit `7fd29ef`.
 
+The Warden Broadsword, Gale Repeater, and Longwatch Arbalest use the same attribute-aware pass. The Longwatch Arbalest runs it after its existing coarse reduction. The pre-simplification meshes for these three are also in commit `7fd29ef`.
+
 ## Clothing and armour
 
 Clothes are the modular parts in `public/models/wear/<frame>/` listed in the table above. A file holds every part of an outfit; an entry in `data/wearables.json` names its model and the parts it shows in `pieces`, so one file gives several wearables. A part is bound to the wearer's skeleton by joint name when it is put on.
