@@ -3,6 +3,3 @@ node_modules
 realm-data
 .env*
 dist*
-rl
-blender
-spec
