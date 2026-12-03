@@ -539,6 +539,14 @@ node tools/simplify-models.ts 0.60 0.007 public/models/cave/earth_roots_b.glb pu
 node tools/compress-models.ts public/models/cave/earth_roots_b.glb public/models/cave/mushroom_shelf.glb public/models/cave/stalagmites_dark.glb
 ```
 
+The lidded basket, pale jug, and gold bag go from 7,752 to 5,964 triangles. Start with their compressed originals in commit `cfc2330`, simplify each once, then recompress. Cache rewards and opened appearances are defined in `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.50 0.009 public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb
+node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
+node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
